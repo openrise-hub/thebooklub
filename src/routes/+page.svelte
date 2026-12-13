@@ -8,6 +8,7 @@ import Button from "$lib/components/Button.svelte";
 import Card from "$lib/components/Card.svelte";
 import Input from "$lib/components/Input.svelte";
 import LanguageSwitch from "$lib/components/LanguageSwitch.svelte";
+import MultiClubHub from "$lib/components/MultiClubHub.svelte";
 import ThemeSwitch from "$lib/components/ThemeSwitch.svelte";
 import { ROUTES } from "$lib/constants/routes";
 import { useI18n } from "$lib/i18n";
@@ -91,7 +92,11 @@ async function handleJoinSubmit(event?: SubmitEvent) {
 	const joinRes = await resolvePendingClubJoin();
 	isSubmitting = false;
 
-	if (joinRes?.success && joinRes.redirectUrl) {
+	if (joinRes?.success && joinRes.status === "pending") {
+		clubCode = "";
+		noticeMessage = t("hub_join_request_sent", { clubName: joinRes.clubName || "club" });
+		await invalidateAll();
+	} else if (joinRes?.success && joinRes.redirectUrl) {
 		await goto(joinRes.redirectUrl);
 	} else {
 		errorMessage = joinRes?.error || t("landing_error_club_not_found");
@@ -104,6 +109,11 @@ async function handleAuthSuccess() {
 	await invalidateAll();
 
 	const joinRes = await resolvePendingClubJoin();
+	if (joinRes?.success && joinRes.status === "pending") {
+		noticeMessage = t("hub_join_request_sent", { clubName: joinRes.clubName || "club" });
+		await invalidateAll();
+		return;
+	}
 	if (joinRes?.success && joinRes.redirectUrl) {
 		await goto(joinRes.redirectUrl);
 		return;
@@ -175,6 +185,12 @@ async function handleSignOut() {
 	</header>
 
 	<main id="main-content" class="landing-main" tabindex="-1">
+		{#if data.user}
+			<MultiClubHub
+				myClubs={data.myClubs ?? []}
+				pendingJoinRequests={data.pendingJoinRequests ?? []}
+			/>
+		{/if}
 		<div class="landing-hero-container">
 			<div class="hero-brand-block">
 				<div class="hero-icon" aria-hidden="true">

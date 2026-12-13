@@ -13,5 +13,6 @@ export const ROUTES = {
 	API_CLUB_CADENCE: (id: string) => `/api/club/${id}/cadence`,
 	API_CLUB_DISCUSSIONS: (id: string) => `/api/club/${id}/discussions`,
 	API_CLUB_REVIEWS: (id: string) => `/api/club/${id}/reviews`,
+	API_CLUB_MEMBERS: (id: string) => `/api/club/${id}/members`,
 	API_CRON_PURGE: "/api/cron/purge",
 } as const;

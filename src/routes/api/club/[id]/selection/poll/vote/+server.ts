@@ -1,10 +1,68 @@
+import { sanitizeRankedBallot, tallyRankedChoice } from "$lib/club/ranked-choice";
+import type { CandidateBook } from "$lib/club/selection";
 import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
-import { pollVotes, selectionNominations, selectionPolls } from "$lib/server/db/schema";
-import { safeJsonParse } from "$lib/server/json";
+import {
+	pollVotes,
+	rankedBallots,
+	selectionNominations,
+	selectionPolls,
+} from "$lib/server/db/schema";
+import { safeJsonParse, safeParseStringArray } from "$lib/server/json";
 import { parseJsonObjectBody, readString } from "$lib/server/validation";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
+
+async function submitRankedBallot(
+	db: Awaited<ReturnType<typeof getDb>>,
+	pollId: string,
+	clubId: string,
+	userId: string,
+	candidates: CandidateBook[],
+	validCandidateIds: Set<string>,
+	rawRankings: unknown,
+	now: number,
+) {
+	if (!Array.isArray(rawRankings)) {
+		return json({ error: "Rankings array is required for ranked-choice polls" }, { status: 400 });
+	}
+	const stringRankings = rawRankings.filter((item): item is string => typeof item === "string");
+	const rankings = sanitizeRankedBallot(stringRankings, validCandidateIds);
+	if (rankings.length === 0) {
+		return json({ error: "Select at least one valid candidate to rank" }, { status: 400 });
+	}
+
+	await db
+		.insert(rankedBallots)
+		.values({
+			id: `rbal-${crypto.randomUUID()}`,
+			pollId,
+			userId,
+			rankings: JSON.stringify(rankings),
+			createdAt: now,
+		})
+		.onConflictDoUpdate({
+			target: [rankedBallots.pollId, rankedBallots.userId],
+			set: { rankings: JSON.stringify(rankings), createdAt: now },
+		});
+
+	const allBallotRows = await db
+		.select({ rankings: rankedBallots.rankings })
+		.from(rankedBallots)
+		.where(eq(rankedBallots.pollId, pollId));
+
+	const allBallots = allBallotRows.map((row) => safeParseStringArray(row.rankings));
+	const rankedTally = tallyRankedChoice(candidates, allBallots);
+
+	return json({
+		success: true,
+		clubId,
+		mode: "ranked",
+		rankings,
+		rankedTally,
+		timestamp: new Date(now).toISOString(),
+	});
+}
 
 export const POST: RequestHandler = async ({ params, request, locals }) => {
 	const user = locals.user;
@@ -31,11 +89,6 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		return json({ error: access.error }, { status: access.status });
 	}
 
-	const candidateId = readString(parsed.data.candidateId)?.trim();
-	if (!candidateId) {
-		return json({ error: "Missing candidate ID" }, { status: 400 });
-	}
-
 	const activePoll = await db
 		.select()
 		.from(selectionPolls)
@@ -57,11 +110,29 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		.from(selectionNominations)
 		.where(eq(selectionNominations.clubId, clubId));
 
-	const validCandidateIds = new Set(
-		nominations
-			.map((n) => safeJsonParse<{ id?: string } | null>(n.bookData, null)?.id)
-			.filter((id): id is string => typeof id === "string" && id.length > 0),
-	);
+	const candidates = nominations
+		.map((n) => safeJsonParse<CandidateBook | null>(n.bookData, null))
+		.filter((c): c is CandidateBook => c !== null && typeof c.id === "string" && c.id.length > 0);
+
+	const validCandidateIds = new Set(candidates.map((c) => c.id));
+
+	if (poll.mode === "ranked") {
+		return submitRankedBallot(
+			db,
+			poll.id,
+			clubId,
+			user.id,
+			candidates,
+			validCandidateIds,
+			parsed.data.rankings,
+			now,
+		);
+	}
+
+	const candidateId = readString(parsed.data.candidateId)?.trim();
+	if (!candidateId) {
+		return json({ error: "Missing candidate ID" }, { status: 400 });
+	}
 
 	if (validCandidateIds.size > 0 && !validCandidateIds.has(candidateId)) {
 		return json({ error: "Candidate does not belong to this poll" }, { status: 400 });
@@ -84,6 +155,7 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 	return json({
 		success: true,
 		clubId,
+		mode: "poll",
 		votedCandidateId: candidateId,
 		timestamp: new Date(now).toISOString(),
 	});

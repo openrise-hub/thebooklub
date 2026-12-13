@@ -17,6 +17,7 @@ export const clubs = sqliteTable("clubs", {
 	cadence: text("cadence").notNull(),
 	inviteCode: text("invite_code").notNull().unique(),
 	advancedReviews: integer("advanced_reviews", { mode: "boolean" }).notNull().default(false),
+	requireApproval: integer("require_approval", { mode: "boolean" }).notNull().default(false),
 	createdBy: text("created_by")
 		.notNull()
 		.references(() => users.id, { onDelete: "cascade" }),
@@ -40,6 +41,28 @@ export const clubMembers = sqliteTable(
 	(table) => [
 		uniqueIndex("club_members_club_user_unique").on(table.clubId, table.userId),
 		index("club_members_club_idx").on(table.clubId),
+	],
+);
+
+export const clubJoinRequests = sqliteTable(
+	"club_join_requests",
+	{
+		id: text("id").primaryKey(),
+		clubId: text("club_id")
+			.notNull()
+			.references(() => clubs.id, { onDelete: "cascade" }),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		message: text("message"),
+		status: text("status").notNull().default("pending"),
+		reviewedBy: text("reviewed_by"),
+		createdAt: integer("created_at").notNull(),
+		reviewedAt: integer("reviewed_at"),
+	},
+	(table) => [
+		uniqueIndex("club_join_requests_club_user_unique").on(table.clubId, table.userId),
+		index("club_join_requests_club_status_idx").on(table.clubId, table.status),
 	],
 );
 
@@ -137,6 +160,7 @@ export const selectionPolls = sqliteTable(
 		clubId: text("club_id")
 			.notNull()
 			.references(() => clubs.id, { onDelete: "cascade" }),
+		mode: text("mode").notNull().default("poll"),
 		status: text("status").notNull().default("active"),
 		expiresAt: integer("expires_at").notNull(),
 		winnerCandidateId: text("winner_candidate_id"),
@@ -161,12 +185,30 @@ export const pollVotes = sqliteTable(
 	(table) => [uniqueIndex("poll_votes_poll_user_unique").on(table.pollId, table.userId)],
 );
 
+export const rankedBallots = sqliteTable(
+	"ranked_ballots",
+	{
+		id: text("id").primaryKey(),
+		pollId: text("poll_id")
+			.notNull()
+			.references(() => selectionPolls.id, { onDelete: "cascade" }),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		rankings: text("rankings").notNull(),
+		createdAt: integer("created_at").notNull(),
+	},
+	(table) => [uniqueIndex("ranked_ballots_poll_user_unique").on(table.pollId, table.userId)],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Club = typeof clubs.$inferSelect;
 export type NewClub = typeof clubs.$inferInsert;
 export type ClubMember = typeof clubMembers.$inferSelect;
 export type NewClubMember = typeof clubMembers.$inferInsert;
+export type ClubJoinRequestRecord = typeof clubJoinRequests.$inferSelect;
+export type NewClubJoinRequest = typeof clubJoinRequests.$inferInsert;
 export type ReadingCycleRecord = typeof readingCycles.$inferSelect;
 export type NewReadingCycle = typeof readingCycles.$inferInsert;
 export type DiscussionRecord = typeof discussions.$inferSelect;
@@ -179,3 +221,5 @@ export type SelectionPollRecord = typeof selectionPolls.$inferSelect;
 export type NewSelectionPoll = typeof selectionPolls.$inferInsert;
 export type PollVoteRecord = typeof pollVotes.$inferSelect;
 export type NewPollVote = typeof pollVotes.$inferInsert;
+export type RankedBallotRecord = typeof rankedBallots.$inferSelect;
+export type NewRankedBallot = typeof rankedBallots.$inferInsert;

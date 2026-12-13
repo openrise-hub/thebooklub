@@ -1,6 +1,10 @@
 import { createCandidateBook, validateCandidateCount } from "$lib/club/selection";
-import { DEFAULT_POLL_HOURS, DEFAULT_SELECTION_MODE } from "$lib/constants/selection";
-import { requireClubAdmin, requireClubMember } from "$lib/server/club-auth";
+import {
+	DEFAULT_POLL_HOURS,
+	DEFAULT_SELECTION_MODE,
+	type SelectionMode,
+} from "$lib/constants/selection";
+import { requireClubMember, requireClubModerator } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
 import { selectionNominations, selectionPolls } from "$lib/server/db/schema";
 import { safeJsonParse } from "$lib/server/json";
@@ -40,6 +44,12 @@ function parseCandidateInputs(raw: unknown): RawCandidateInput[] | null {
 		});
 	}
 	return parsed;
+}
+
+function resolveSelectionMode(raw: string | undefined): SelectionMode {
+	if (raw === "poll") return "poll";
+	if (raw === "ranked") return "ranked";
+	return DEFAULT_SELECTION_MODE;
 }
 
 export const GET: RequestHandler = async ({ params, locals }) => {
@@ -82,7 +92,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 				? {
 						id: activePoll[0].id,
 						clubId,
-						mode: "poll",
+						mode: activePoll[0].mode === "ranked" ? "ranked" : "poll",
 						status: activePoll[0].status,
 						candidates,
 						pollEndsAt: new Date(activePoll[0].expiresAt).toISOString(),
@@ -109,11 +119,11 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 	}
 
 	const db = await getDb();
-	const access = await requireClubAdmin(
+	const access = await requireClubModerator(
 		db,
 		clubId,
 		user.id,
-		"Only club administrators can configure book selection",
+		"Only club administrators or moderators can configure book selection",
 	);
 	if (!access.ok) {
 		return json({ error: access.error }, { status: access.status });
@@ -129,8 +139,7 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		return json({ error: validation.error }, { status: 400 });
 	}
 
-	const modeRaw = readString(parsed.data.mode);
-	const mode = modeRaw === "poll" ? "poll" : DEFAULT_SELECTION_MODE;
+	const mode = resolveSelectionMode(readString(parsed.data.mode));
 	const candidates = rawCandidates.map((c, idx) => createCandidateBook(c, idx));
 	const requestedHours = readFiniteNumber(parsed.data.pollDurationHours) ?? DEFAULT_POLL_HOURS;
 	const pollDurationHours = Math.min(168, Math.max(1, requestedHours));
@@ -138,6 +147,7 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 	const now = Date.now();
 	const pollEndsAt = now + pollDurationHours * 60 * 60 * 1000;
 	const sessionId = `selection-${crypto.randomUUID()}`;
+	const isTimedBallot = mode === "poll" || mode === "ranked";
 
 	await db.transaction(async (tx) => {
 		await tx.delete(selectionNominations).where(eq(selectionNominations.clubId, clubId));
@@ -153,10 +163,11 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		}
 
 		await tx.delete(selectionPolls).where(eq(selectionPolls.clubId, clubId));
-		if (mode === "poll") {
+		if (isTimedBallot) {
 			await tx.insert(selectionPolls).values({
 				id: sessionId,
 				clubId,
+				mode,
 				status: "active",
 				expiresAt: pollEndsAt,
 				createdAt: now,
@@ -170,8 +181,8 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		mode,
 		status: "active",
 		candidates,
-		pollDurationHours: mode === "poll" ? pollDurationHours : undefined,
-		pollEndsAt: mode === "poll" ? new Date(pollEndsAt).toISOString() : undefined,
+		pollDurationHours: isTimedBallot ? pollDurationHours : undefined,
+		pollEndsAt: isTimedBallot ? new Date(pollEndsAt).toISOString() : undefined,
 		seed: Math.floor(Math.random() * 1000000),
 		createdAt: new Date(now).toISOString(),
 	};

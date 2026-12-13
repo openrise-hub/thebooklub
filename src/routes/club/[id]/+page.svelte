@@ -5,7 +5,12 @@ import type { PollCandidate } from "$lib/club/poll";
 import { calculateProgressPercent, createProgressSynchronizer } from "$lib/club/progress";
 import { calculateAverageRating, calculateCriteriaAverages } from "$lib/club/review";
 import type { CandidateBook } from "$lib/club/selection";
-import { activateClubCycle, castClubPollVote, spinClubRoulette } from "$lib/club/selection-api";
+import {
+	activateClubCycle,
+	castClubPollVote,
+	castClubRankedVote,
+	spinClubRoulette,
+} from "$lib/club/selection-api";
 import Avatar from "$lib/components/Avatar.svelte";
 import Button from "$lib/components/Button.svelte";
 import Card from "$lib/components/Card.svelte";
@@ -172,6 +177,11 @@ function handleDashboardRouletteSpin(): Promise<{ winnerIndex: number }> {
 
 async function handleDashboardPollVote(candidateId: string): Promise<void> {
 	await castClubPollVote(data.club.id, candidateId);
+	await invalidateAll();
+}
+
+async function handleDashboardRankedVote(rankings: string[]): Promise<void> {
+	await castClubRankedVote(data.club.id, rankings);
 	await invalidateAll();
 }
 
@@ -348,7 +358,19 @@ onDestroy(() => {
 										<div class="selection-error" role="alert">{selectionError}</div>
 									{/if}
 
-									{#if data.activePoll}
+									{#if data.activePoll?.mode === "ranked"}
+										{#await import("$lib/components/RankedChoicePoll.svelte") then { default: RankedChoicePoll }}
+											<RankedChoicePoll
+												candidates={data.activePoll.candidates}
+												endsAt={data.activePoll.endsAt}
+												userRankings={data.activePoll.userRankings}
+												rankedTally={data.activePoll.rankedTally}
+												onrankvote={handleDashboardRankedVote}
+												onsetactive={data.club.userRole === "admin" ? handleActivateWinner : undefined}
+												disabled={isActivatingCycle}
+											/>
+										{/await}
+									{:else if data.activePoll}
 										<SelectionPoll
 											candidates={data.activePoll.candidates}
 											endsAt={data.activePoll.endsAt}
@@ -362,7 +384,10 @@ onDestroy(() => {
 											candidates={data.selectionCandidates}
 											onspin={handleDashboardRouletteSpin}
 											onsetactive={data.club.userRole === "admin" ? handleActivateWinner : undefined}
-											disabled={data.club.userRole !== "admin" || isActivatingCycle}
+											disabled={
+												(data.club.userRole !== "admin" && data.club.userRole !== "moderator") ||
+												isActivatingCycle
+											}
 										/>
 									{:else}
 										<div class="panel-placeholder">
@@ -395,6 +420,7 @@ onDestroy(() => {
 										inviteCode={data.club.inviteCode}
 										cadence={data.club.cadence}
 										userRole={data.club.userRole}
+										requireApproval={data.club.requireApproval}
 										currentUser={signedInUser}
 										activeCycle={data.activeCycle}
 										onopenqr={() => (isQrModalOpen = true)}

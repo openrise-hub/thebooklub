@@ -1,4 +1,5 @@
 import type { PollCandidate } from "$lib/club/poll";
+import type { RankedChoiceTally } from "$lib/club/ranked-choice";
 import type { CandidateBook } from "$lib/club/selection";
 
 export async function spinClubRoulette(
@@ -27,6 +28,25 @@ export async function castClubPollVote(clubId: string, candidateId: string): Pro
 	if (!res.ok || !result.success) {
 		throw new Error(result.error || "Failed to record vote");
 	}
+}
+
+export async function castClubRankedVote(
+	clubId: string,
+	rankings: string[],
+): Promise<{ rankings: string[]; rankedTally: RankedChoiceTally }> {
+	const res = await fetch(`/api/club/${clubId}/selection/poll/vote`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ rankings }),
+	});
+	const result = await res.json();
+	if (!res.ok || !result.success) {
+		throw new Error(result.error || "Failed to submit ranked ballot");
+	}
+	return {
+		rankings: result.rankings,
+		rankedTally: result.rankedTally,
+	};
 }
 
 export async function activateClubCycle(

@@ -16,6 +16,16 @@ export type ClubAccessResult =
 			error: string;
 	  };
 
+export function normalizeClubRole(rawRole: string | null | undefined): ClubMemberRole {
+	if (rawRole === "admin") return "admin";
+	if (rawRole === "moderator") return "moderator";
+	return "member";
+}
+
+export function isClubStaffRole(role: ClubMemberRole): boolean {
+	return role === "admin" || role === "moderator";
+}
+
 export async function requireClubMember(
 	db: Awaited<ReturnType<typeof getDb>>,
 	clubId: string,
@@ -36,13 +46,31 @@ export async function requireClubMember(
 		return { ok: false, status: 403, error: "You are not a member of this club" };
 	}
 
-	const role: ClubMemberRole = memberRows[0].role === "admin" ? "admin" : "member";
+	const role = normalizeClubRole(memberRows[0].role);
 	return {
 		ok: true,
 		club: clubRows[0],
 		member: memberRows[0],
 		role,
 	};
+}
+
+export async function requireClubModerator(
+	db: Awaited<ReturnType<typeof getDb>>,
+	clubId: string,
+	userId: string,
+	forbiddenError = "Only club administrators or moderators can perform this action",
+): Promise<ClubAccessResult> {
+	const access = await requireClubMember(db, clubId, userId);
+	if (!access.ok) {
+		return access;
+	}
+
+	if (!isClubStaffRole(access.role)) {
+		return { ok: false, status: 403, error: forbiddenError };
+	}
+
+	return access;
 }
 
 export async function requireClubAdmin(

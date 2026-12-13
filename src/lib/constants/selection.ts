@@ -1,4 +1,4 @@
-export const SELECTION_MODES = ["roulette", "poll"] as const;
+export const SELECTION_MODES = ["roulette", "poll", "ranked"] as const;
 export type SelectionMode = (typeof SELECTION_MODES)[number];
 
 export const SELECTION_STATUSES = ["draft", "active", "completed"] as const;
@@ -8,18 +8,18 @@ export const SELECTION_THEME_COLORS = ["purple", "blue", "green", "yellow", "red
 export type SelectionThemeColor = (typeof SELECTION_THEME_COLORS)[number];
 
 export const SELECTION_COLOR_PALETTE = [
-	"#46178f", // purple
-	"#1368ce", // blue
-	"#26890c", // green
-	"#ffa602", // yellow
-	"#e21b3c", // red
-	"#6a2cd8", // violet
-	"#0c468c", // deep blue
-	"#195b07", // dark green
-	"#b87700", // dark yellow
-	"#9e1329", // dark red
-	"#242834", // elevated dark
-	"#7a3e26", // terracotta
+	"#46178f",
+	"#1368ce",
+	"#26890c",
+	"#ffa602",
+	"#e21b3c",
+	"#6a2cd8",
+	"#0c468c",
+	"#195b07",
+	"#b87700",
+	"#9e1329",
+	"#242834",
+	"#7a3e26",
 ] as const;
 
 export const POLL_DURATION_PRESETS_HOURS = [1, 6, 12, 24, 48, 72] as const;

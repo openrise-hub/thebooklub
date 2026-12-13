@@ -1,8 +1,15 @@
 import type { CadenceType } from "$lib/constants/cadence";
 import type { ClubMemberRole } from "$lib/server/auth";
-import { requireClubMember } from "$lib/server/club-auth";
+import { isClubStaffRole, normalizeClubRole, requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
-import { clubMembers, discussions, readingCycles, reviews, users } from "$lib/server/db/schema";
+import {
+	clubJoinRequests,
+	clubMembers,
+	discussions,
+	readingCycles,
+	reviews,
+	users,
+} from "$lib/server/db/schema";
 import { safeJsonParse, safeParseStringArray } from "$lib/server/json";
 import { loadClubSelectionState } from "$lib/server/selection-loader";
 import type { ReadingCycle } from "$lib/types/cycle";
@@ -37,7 +44,7 @@ async function fetchClubMembers(
 			username: m.username,
 			avatarUrl: m.avatarUrl,
 			currentPage: m.currentPage,
-			role: (m.role === "admin" ? "admin" : "member") as ClubMemberRole,
+			role: normalizeClubRole(m.role),
 		}));
 	}
 
@@ -195,6 +202,20 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		activeCycle,
 	);
 
+	const pendingRequestCount = isClubStaffRole(access.role)
+		? (
+				await db
+					.select({ id: clubJoinRequests.id })
+					.from(clubJoinRequests)
+					.where(
+						and(
+							eq(clubJoinRequests.clubId, access.club.id),
+							eq(clubJoinRequests.status, "pending"),
+						),
+					)
+			).length
+		: 0;
+
 	return {
 		club: {
 			id: access.club.id,
@@ -202,7 +223,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			cadence: access.club.cadence as CadenceType,
 			inviteCode: access.club.inviteCode,
 			advancedReviews: access.club.advancedReviews,
+			requireApproval: access.club.requireApproval,
+			createdBy: access.club.createdBy,
 			userRole: access.role,
+			pendingRequestCount,
 		},
 		activeCycle,
 		members,

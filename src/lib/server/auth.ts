@@ -9,7 +9,7 @@ import type { RequestEvent } from "@sveltejs/kit";
 
 export { getGravatarUrl };
 
-export type ClubMemberRole = "admin" | "member";
+export type ClubMemberRole = "admin" | "moderator" | "member";
 
 export interface UserSession {
 	id: string;
