@@ -2,6 +2,7 @@
 import { DEFAULT_ZOOM, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "$lib/constants/storage";
 import { STORAGE_KEYS } from "$lib/constants/ui";
 import { t } from "$lib/i18n";
+import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/svelte/dialog";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { onDestroy, onMount, untrack } from "svelte";
 import Button from "./Button.svelte";
@@ -368,33 +369,34 @@ onDestroy(() => {
 
 <svelte:window onkeydown={handleKeydown} />
 
-{#if isOpen}
-	<div
-		class="pdf-viewer-overlay"
-		role="dialog"
-		aria-modal="true"
-		aria-label="PDF Reader: {bookTitle}"
-		bind:this={viewerContainer}
-	>
-		<header class="reader-toolbar">
-			<div class="toolbar-section toolbar-left">
-				<Button
-					variant="neutral"
-					size="sm"
-					onclick={onclose}
-					ariaLabel="Close reader"
-				>
-					<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-					<span class="btn-text">{t("common_close")}</span>
-				</Button>
+<Dialog
+	open={isOpen}
+	onOpenChange={(next) => {
+		if (!next) onclose?.();
+	}}
+>
+	<DialogBackdrop class="booklub-pdf-backdrop" />
+	<DialogContent class="booklub-pdf-dialog" aria-label={`PDF Reader: ${bookTitle}`}>
+		<div class="pdf-viewer-overlay" bind:this={viewerContainer}>
+			<header class="reader-toolbar">
+				<div class="toolbar-section toolbar-left">
+					<Button
+						variant="neutral"
+						size="sm"
+						onclick={onclose}
+						ariaLabel="Close reader"
+					>
+						<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+						<span class="btn-text">{t("common_close")}</span>
+					</Button>
 
-				<div class="book-info">
-					<span class="book-title-heading">{bookTitle}</span>
-					{#if bookAuthor}
-						<span class="book-author-sub">{bookAuthor}</span>
-					{/if}
+					<div class="book-info">
+						<DialogTitle class="book-title-heading">{bookTitle}</DialogTitle>
+						{#if bookAuthor}
+							<span class="book-author-sub">{bookAuthor}</span>
+						{/if}
+					</div>
 				</div>
-			</div>
 
 			<div class="toolbar-section toolbar-center">
 				<Button
@@ -516,15 +518,36 @@ onDestroy(() => {
 			{/if}
 		</div>
 	</div>
-{/if}
+	</DialogContent>
+</Dialog>
 
 <style>
-	.pdf-viewer-overlay {
+	:global(.booklub-pdf-backdrop) {
 		position: fixed;
 		inset: 0;
 		background-color: var(--bg-primary);
+	}
+
+	:global(.booklub-pdf-dialog) {
+		position: fixed;
+		inset: 0;
+		width: 100vw;
+		height: 100vh;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: none;
+		background-color: var(--bg-primary);
 		color: var(--text-primary);
-		z-index: 1000;
+		overscroll-behavior: contain;
+	}
+
+	.pdf-viewer-overlay {
+		width: 100%;
+		height: 100%;
+		background-color: var(--bg-primary);
+		color: var(--text-primary);
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
@@ -564,10 +587,11 @@ onDestroy(() => {
 		min-width: 0;
 	}
 
-	.book-title-heading {
+	:global(.book-title-heading) {
 		font-family: var(--font-sans);
 		font-weight: 900;
 		font-size: 0.95rem;
+		margin: 0;
 		text-transform: uppercase;
 		letter-spacing: -0.01em;
 		color: var(--text-primary);

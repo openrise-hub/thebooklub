@@ -103,7 +103,7 @@ function handleSetActive() {
 							<text
 								x={slice.textX}
 								y={slice.textY}
-								fill="#FFFFFF"
+								fill={slice.candidate.themeColor === "yellow" ? "#1A1A1A" : "#FFFFFF"}
 								font-size="12"
 								font-weight="900"
 								font-family="sans-serif"

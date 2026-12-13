@@ -87,7 +87,7 @@ async function handleVote(candidateId: string) {
 			</span>
 		</div>
 
-		<div class="countdown-badge" class:is-closed={countdown.isExpired} aria-live="polite">
+		<div class="countdown-badge" class:is-closed={countdown.isExpired} role="timer">
 			<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
 				<circle cx="12" cy="12" r="10"/>
 				<polyline points="12 6 12 12 16 14"/>
@@ -102,7 +102,6 @@ async function handleVote(candidateId: string) {
 		</div>
 	{/if}
 
-	<!-- Poll Outcome Banner (When Expired) -->
 	{#if countdown.isExpired}
 		<div class="outcome-banner-box">
 			{#if pollOutcome.isTie}
@@ -147,7 +146,6 @@ async function handleVote(candidateId: string) {
 		</div>
 	{/if}
 
-	<!-- Candidate Cards Grid -->
 	<div class="poll-grid" role="group" aria-label="Candidate Books">
 		{#each tallies as candidate (candidate.id)}
 			{@const isUserChoice = userVotedId === candidate.id}
@@ -191,7 +189,6 @@ async function handleVote(candidateId: string) {
 					</div>
 				</div>
 
-				<!-- Vote Progress / Result Bar -->
 				<div class="tally-bar-container">
 					<div class="tally-labels">
 						<span class="tally-label-text">
@@ -222,7 +219,6 @@ async function handleVote(candidateId: string) {
 					</div>
 				</div>
 
-				<!-- Action Button -->
 				<div class="vote-action-wrapper">
 					{#if !userVotedId && !countdown.isExpired}
 						<Button
@@ -308,7 +304,8 @@ async function handleVote(candidateId: string) {
 		box-shadow: 0 3px 0 var(--border-color);
 		font-weight: 800;
 		font-size: 0.85rem;
-		color: var(--color-yellow-shadow);
+		color: var(--text-primary);
+		font-variant-numeric: tabular-nums;
 	}
 
 	.countdown-badge.is-closed {
@@ -333,19 +330,19 @@ async function handleVote(candidateId: string) {
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
-		background-color: #fff9e6;
-		color: #1a1a1a;
-		border: 3px solid #ffa602;
+		background-color: var(--bg-surface-elevated);
+		color: var(--text-primary);
+		border: 3px solid var(--color-yellow-base);
 		border-radius: var(--radius-md);
 		padding: 16px;
-		box-shadow: 0 4px 0 #1a1a1a;
+		box-shadow: 0 4px 0 var(--border-color);
 	}
 
 	.tie-tag {
 		font-size: 0.75rem;
 		font-weight: 900;
 		text-transform: uppercase;
-		color: #b87700;
+		color: var(--color-yellow-base);
 	}
 
 	.tie-title {
@@ -355,7 +352,7 @@ async function handleVote(candidateId: string) {
 
 	.tie-sub {
 		font-size: 0.85rem;
-		color: #5e6573;
+		color: var(--text-muted);
 		font-weight: 700;
 	}
 
@@ -365,19 +362,19 @@ async function handleVote(candidateId: string) {
 		align-items: center;
 		flex-wrap: wrap;
 		gap: 14px;
-		background-color: #eaf8e6;
-		color: #1a1a1a;
-		border: 3px solid #26890c;
+		background-color: var(--bg-surface-elevated);
+		color: var(--text-primary);
+		border: 3px solid var(--color-green-base);
 		border-radius: var(--radius-md);
 		padding: 16px;
-		box-shadow: 0 4px 0 #1a1a1a;
+		box-shadow: 0 4px 0 var(--border-color);
 	}
 
 	.winner-tag {
 		font-size: 0.72rem;
 		font-weight: 900;
 		text-transform: uppercase;
-		color: #195b07;
+		color: var(--color-green-base);
 	}
 
 	.winner-title {
@@ -388,7 +385,7 @@ async function handleVote(candidateId: string) {
 	.winner-sub {
 		font-size: 0.85rem;
 		font-weight: 700;
-		color: #5e6573;
+		color: var(--text-muted);
 	}
 
 	.poll-grid {
@@ -555,12 +552,12 @@ async function handleVote(candidateId: string) {
 
 	.confirmed-vote-badge {
 		text-align: center;
-		padding: 8px;
+		padding: 10px;
 		font-size: 0.82rem;
 		font-weight: 900;
-		background-color: var(--bg-surface-elevated);
+		background-color: var(--brand-primary);
 		border: 2px solid var(--border-color);
 		border-radius: var(--radius-sm);
-		color: var(--brand-primary);
+		color: var(--brand-text);
 	}
 </style>

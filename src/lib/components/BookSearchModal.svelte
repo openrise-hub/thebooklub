@@ -211,12 +211,13 @@ function handleConfirmSelection() {
 					{searchError}
 				</div>
 			{:else if searchResults.length > 0}
-				<div class="results-container" role="listbox" aria-label="Book search results">
+				<div class="results-container" role="group" aria-label="Book search results">
 					{#each searchResults as book (book.id)}
 						<button
 							type="button"
 							class="book-card-tile"
 							class:selected={selectedBook?.id === book.id}
+							aria-pressed={selectedBook?.id === book.id}
 							onclick={() => handleSelectBook(book)}
 						>
 							<div class="book-cover-wrap">

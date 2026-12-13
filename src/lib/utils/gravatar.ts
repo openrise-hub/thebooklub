@@ -12,17 +12,10 @@ export interface GravatarOptions {
 	rating?: "g" | "pg" | "r" | "x";
 }
 
-/**
- * Normalizes an email address according to Gravatar specifications:
- * leading and trailing whitespace trimmed, and all letters in lowercase.
- */
 export function normalizeEmail(email: string): string {
 	return email.trim().toLowerCase();
 }
 
-/**
- * Generates a SHA-256 hex digest for an email address using Web Crypto.
- */
 export async function hashEmail(email: string): Promise<string> {
 	const normalized = normalizeEmail(email);
 	const encoder = new TextEncoder();
@@ -32,9 +25,6 @@ export async function hashEmail(email: string): Promise<string> {
 	return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/**
- * Resolves a numeric pixel size from a number or AvatarSizeName key.
- */
 export function resolveAvatarSize(size?: number | AvatarSizeName): number {
 	if (typeof size === "number" && Number.isFinite(size) && size > 0) {
 		return Math.round(size);
@@ -45,9 +35,6 @@ export function resolveAvatarSize(size?: number | AvatarSizeName): number {
 	return DEFAULT_AVATAR_SIZE;
 }
 
-/**
- * Constructs a fully qualified Gravatar URL for a given email address.
- */
 export async function getGravatarUrl(
 	email: string,
 	options: GravatarOptions = {},
@@ -60,9 +47,6 @@ export async function getGravatarUrl(
 	return `https://www.gravatar.com/avatar/${hash}?d=${encodeURIComponent(fallback)}&s=${size}${rating}`;
 }
 
-/**
- * Constructs a Gravatar URL when the email hash is already computed.
- */
 export function getGravatarUrlFromHash(hash: string, options: GravatarOptions = {}): string {
 	const size = resolveAvatarSize(options.size);
 	const fallback = options.fallback || DEFAULT_AVATAR_FALLBACK;
@@ -71,9 +55,6 @@ export function getGravatarUrlFromHash(hash: string, options: GravatarOptions = 
 	return `https://www.gravatar.com/avatar/${hash}?d=${encodeURIComponent(fallback)}&s=${size}${rating}`;
 }
 
-/**
- * Extracts up to 2 uppercase initials from a display name or email address.
- */
 export function extractInitials(name?: string): string {
 	if (!name || name.trim().length === 0) {
 		return "?";
@@ -93,16 +74,13 @@ export function extractInitials(name?: string): string {
 
 const AVATAR_BG_PALETTE = [
 	"var(--brand-primary)",
-	"var(--color-blue)",
-	"var(--color-green)",
-	"var(--color-yellow)",
-	"var(--color-red)",
-	"var(--color-purple)",
+	"var(--color-blue-base)",
+	"var(--color-green-base)",
+	"var(--color-yellow-base)",
+	"var(--color-red-base)",
+	"var(--color-purple-base)",
 ];
 
-/**
- * Computes a deterministic background color from a string seed (e.g. username).
- */
 export function getAvatarSeedColor(seed?: string): string {
 	if (!seed || seed.trim().length === 0) {
 		return AVATAR_BG_PALETTE[0];

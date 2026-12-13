@@ -405,8 +405,7 @@ async function handleSubmit(event: SubmitEvent) {
 		font-family: inherit;
 	}
 
-	.message-textarea:focus {
-		outline: none;
+	.message-textarea:focus-visible {
 		border-color: var(--color-purple);
 	}
 

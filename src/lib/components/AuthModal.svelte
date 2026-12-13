@@ -2,6 +2,7 @@
 import { page } from "$app/state";
 import { t } from "$lib/i18n";
 import type { UserSession } from "$lib/server/auth";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/svelte/tabs";
 import { SignIn, SignUp, useClerkContext } from "svelte-clerk";
 import Button from "./Button.svelte";
 import Input from "./Input.svelte";
@@ -53,9 +54,11 @@ function handleClose() {
 	onclose();
 }
 
-function switchMode(newMode: "login" | "register") {
-	mode = newMode;
-	errorMessage = "";
+function handleTabChange(next: string | null) {
+	if (next === "login" || next === "register") {
+		mode = next;
+		errorMessage = "";
+	}
 }
 
 async function handleSubmit(event: SubmitEvent) {
@@ -117,95 +120,89 @@ async function handleSubmit(event: SubmitEvent) {
 			</div>
 		{/if}
 
-		<div class="auth-tabs">
-			<button
-				type="button"
-				class="auth-tab"
-				class:active={mode === "register"}
-				onclick={() => switchMode("register")}
-			>
-				{t("auth_create_account_tab")}
-			</button>
-			<button
-				type="button"
-				class="auth-tab"
-				class:active={mode === "login"}
-				onclick={() => switchMode("login")}
-			>
-				{t("auth_sign_in_tab")}
-			</button>
-		</div>
+		<Tabs value={mode} onValueChange={handleTabChange}>
+			<TabsList aria-label="Authentication mode" class="booklub-auth-tabs">
+				<TabsTab value="register" class="booklub-auth-tab">
+					{t("auth_create_account_tab")}
+				</TabsTab>
+				<TabsTab value="login" class="booklub-auth-tab">
+					{t("auth_sign_in_tab")}
+				</TabsTab>
+			</TabsList>
 
-		{#if page.data?.authProvider === "clerk"}
-			<div class="clerk-auth-wrapper">
-				{#if mode === "register"}
-					<SignUp
-						routing="hash"
-						fallbackRedirectUrl="/"
-						forceRedirectUrl="/"
-					/>
-				{:else}
-					<SignIn
-						routing="hash"
-						fallbackRedirectUrl="/"
-						forceRedirectUrl="/"
-					/>
-				{/if}
-			</div>
-		{:else}
-			<form onsubmit={handleSubmit} class="auth-form">
-				{#if errorMessage}
-					<div class="error-alert" role="alert">
-						{errorMessage}
+			<TabsPanel value={mode} class="booklub-auth-panel">
+				{#if page.data?.authProvider === "clerk"}
+					<div class="clerk-auth-wrapper">
+						{#if mode === "register"}
+							<SignUp
+								routing="hash"
+								fallbackRedirectUrl="/"
+								forceRedirectUrl="/"
+							/>
+						{:else}
+							<SignIn
+								routing="hash"
+								fallbackRedirectUrl="/"
+								forceRedirectUrl="/"
+							/>
+						{/if}
 					</div>
+				{:else}
+					<form onsubmit={handleSubmit} class="auth-form">
+						{#if errorMessage}
+							<div class="error-alert" role="alert">
+								{errorMessage}
+							</div>
+						{/if}
+
+						{#if mode === "register"}
+							<Input
+								id="auth-username"
+								label={t("auth_username_label")}
+								placeholder="reader_hero"
+								bind:value={username}
+								required
+								disabled={isLoading}
+							/>
+						{/if}
+
+						<Input
+							id="auth-email"
+							label={t("auth_email_label")}
+							type="email"
+							placeholder="you@example.com"
+							bind:value={email}
+							required
+							disabled={isLoading}
+						/>
+
+						<Input
+							id="auth-password"
+							label={t("auth_password_label")}
+							type="password"
+							placeholder="••••••••"
+							bind:value={password}
+							required
+							disabled={isLoading}
+						/>
+
+						<Button
+							type="submit"
+							variant="purple"
+							size="lg"
+							fullWidth
+							disabled={isLoading}
+						>
+							{isLoading
+								? t("common_loading")
+								: mode === "register"
+									? (pendingCode ? `${t("auth_create_account_tab")} & ${t("common_join")}` : t("auth_create_account_tab"))
+									: (pendingCode ? `${t("auth_sign_in_tab")} & ${t("common_join")}` : t("auth_sign_in_tab"))}
+						</Button>
+					</form>
 				{/if}
-
-				{#if mode === "register"}
-					<Input
-						id="auth-username"
-						label={t("auth_username_label")}
-						placeholder="reader_hero"
-						bind:value={username}
-						required
-						disabled={isLoading}
-					/>
-				{/if}
-
-				<Input
-					id="auth-email"
-					label={t("auth_email_label")}
-					type="email"
-					placeholder="you@example.com"
-					bind:value={email}
-					required
-					disabled={isLoading}
-				/>
-
-				<Input
-					id="auth-password"
-					label={t("auth_password_label")}
-					type="password"
-					placeholder="••••••••"
-					bind:value={password}
-					required
-					disabled={isLoading}
-				/>
-
-				<Button
-					type="submit"
-					variant="purple"
-					size="lg"
-					fullWidth
-					disabled={isLoading}
-				>
-					{isLoading
-						? t("common_loading")
-						: mode === "register"
-							? (pendingCode ? `${t("auth_create_account_tab")} & ${t("common_join")}` : t("auth_create_account_tab"))
-							: (pendingCode ? `${t("auth_sign_in_tab")} & ${t("common_join")}` : t("auth_sign_in_tab"))}
-				</Button>
-			</form>
-		{/if}
+			</TabsPanel>
+		</Tabs>
 	</div>
 </Modal>
 
@@ -241,7 +238,7 @@ async function handleSubmit(event: SubmitEvent) {
 		font-size: 1.25rem;
 	}
 
-	.auth-tabs {
+	:global(.booklub-auth-tabs) {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 8px;
@@ -251,10 +248,11 @@ async function handleSubmit(event: SubmitEvent) {
 		border: var(--border-chunky);
 	}
 
-	.auth-tab {
+	:global(.booklub-auth-tab) {
+		min-height: 44px;
 		font-family: var(--font-sans);
 		font-weight: 800;
-		font-size: 0.95rem;
+		font-size: 0.92rem;
 		text-transform: uppercase;
 		letter-spacing: 0.03em;
 		padding: 10px 12px;
@@ -263,14 +261,18 @@ async function handleSubmit(event: SubmitEvent) {
 		background: transparent;
 		color: var(--text-muted);
 		cursor: pointer;
-		transition: background-color 0.1s ease, color 0.1s ease;
+		transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
 	}
 
-	.auth-tab.active {
+	:global(.booklub-auth-tab[data-selected]) {
 		background-color: var(--bg-surface);
 		color: var(--text-primary);
 		border-color: var(--border-color);
 		box-shadow: 0 2px 0 var(--border-color);
+	}
+
+	:global(.booklub-auth-panel) {
+		margin-top: 16px;
 	}
 
 	.auth-form {

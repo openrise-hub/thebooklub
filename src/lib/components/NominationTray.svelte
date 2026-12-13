@@ -354,24 +354,25 @@ function handleMoveDown(index: number) {
 
 	.reorder-group {
 		display: flex;
-		flex-direction: column;
-		gap: 2px;
+		flex-direction: row;
+		gap: 6px;
 	}
 
 	.reorder-btn {
-		display: flex;
+		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 26px;
-		height: 22px;
+		min-width: 44px;
+		min-height: 44px;
 		background-color: var(--bg-surface-elevated);
-		border: 1.5px solid var(--border-color);
-		border-radius: 4px;
-		font-size: 0.65rem;
+		border: 2px solid var(--border-color);
+		border-radius: 8px;
+		font-size: 0.78rem;
 		font-weight: 900;
 		color: var(--text-primary);
 		cursor: pointer;
-		outline: none;
+		transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out),
+			transform 120ms var(--ease-out);
 	}
 
 	.reorder-btn:disabled {
