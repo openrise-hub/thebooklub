@@ -46,10 +46,10 @@ const { clubName, stackedTitle = true, leading, badges, actions }: Props = $prop
 		top: 0;
 		z-index: 50;
 		width: 100%;
-		padding: 12px 18px 16px;
+		padding: 8px 16px 12px;
 		background-color: var(--bg-surface);
 		border-bottom: var(--border-chunky);
-		box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 	}
 
 	.club-page-header::after {
@@ -58,7 +58,7 @@ const { clubName, stackedTitle = true, leading, badges, actions }: Props = $prop
 		left: 0;
 		right: 0;
 		bottom: 0;
-		height: 5px;
+		height: 4px;
 		background: var(--kahoot-ribbon);
 	}
 
@@ -95,7 +95,7 @@ const { clubName, stackedTitle = true, leading, badges, actions }: Props = $prop
 
 	.club-name {
 		font-family: var(--font-display);
-		font-size: 1.3rem;
+		font-size: 1.05rem;
 		font-weight: 800;
 		text-transform: uppercase;
 		letter-spacing: -0.01em;

@@ -33,7 +33,7 @@ describe("t() Translation Function", () => {
 	});
 
 	it("resolves English messages correctly by default", () => {
-		expect(t("app_name")).toBe("The Book Club");
+		expect(t("app_name")).toBe("TheBookLub");
 		expect(t("common_join")).toBe("Join");
 		expect(t("wizard_title")).toBe("Create a Reading Club");
 		expect(t("nav_dashboard")).toBe("Dashboard");
@@ -41,7 +41,7 @@ describe("t() Translation Function", () => {
 
 	it("resolves Spanish messages when locale is set to es", () => {
 		setLocale("es");
-		expect(t("app_name")).toBe("El Club de Lectura");
+		expect(t("app_name")).toBe("TheBookLub");
 		expect(t("common_join")).toBe("Unirse");
 		expect(t("wizard_title")).toBe("Crear un Club de Lectura");
 		expect(t("nav_dashboard")).toBe("Panel");

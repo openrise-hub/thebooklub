@@ -68,9 +68,9 @@ const {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
-		min-height: 44px;
-		min-width: 44px;
+		gap: 6px;
+		min-height: 40px;
+		min-width: 40px;
 		font-family: var(--font-display);
 		font-weight: 800;
 		text-transform: uppercase;
@@ -83,7 +83,7 @@ const {
 			transform 110ms var(--ease-out),
 			box-shadow 110ms var(--ease-out),
 			filter 140ms var(--ease-out);
-		box-shadow: var(--bevel-highlight), 0 6px 0 var(--btn-shadow);
+		box-shadow: var(--bevel-highlight), 0 4px 0 var(--btn-shadow);
 	}
 
 	.btn-shape {
@@ -91,25 +91,27 @@ const {
 	}
 
 	.size-sm {
-		padding: 8px 14px;
-		font-size: 0.85rem;
-		min-height: 44px;
+		padding: 6px 12px;
+		font-size: 0.78rem;
+		min-height: 36px;
 		border-radius: var(--radius-sm);
-		box-shadow: var(--bevel-highlight), 0 4px 0 var(--btn-shadow);
+		box-shadow: var(--bevel-highlight), 0 3px 0 var(--btn-shadow);
 	}
 
 	.size-md {
-		padding: 12px 22px;
-		font-size: 0.98rem;
+		padding: 9px 16px;
+		font-size: 0.88rem;
+		min-height: 40px;
 		border-radius: var(--radius-md);
-		box-shadow: var(--bevel-highlight), 0 6px 0 var(--btn-shadow);
+		box-shadow: var(--bevel-highlight), 0 4px 0 var(--btn-shadow);
 	}
 
 	.size-lg {
-		padding: 16px 28px;
-		font-size: 1.15rem;
-		border-radius: var(--radius-lg);
-		box-shadow: var(--bevel-highlight), 0 8px 0 var(--btn-shadow);
+		padding: 11px 20px;
+		font-size: 0.96rem;
+		min-height: 44px;
+		border-radius: var(--radius-md);
+		box-shadow: var(--bevel-highlight), 0 4px 0 var(--btn-shadow);
 	}
 
 	.full-width {
@@ -166,12 +168,12 @@ const {
 
 	.size-sm:active:not(:disabled) {
 		transform: translateY(2px) scale(0.985);
-		box-shadow: var(--bevel-highlight), 0 2px 0 var(--btn-shadow);
+		box-shadow: var(--bevel-highlight), 0 1px 0 var(--btn-shadow);
 	}
 
 	.size-lg:active:not(:disabled) {
-		transform: translateY(5px) scale(0.985);
-		box-shadow: var(--bevel-highlight), 0 3px 0 var(--btn-shadow);
+		transform: translateY(3px) scale(0.985);
+		box-shadow: var(--bevel-highlight), 0 1px 0 var(--btn-shadow);
 	}
 
 	.chunky-button:focus-visible {
