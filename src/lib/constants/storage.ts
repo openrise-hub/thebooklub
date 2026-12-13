@@ -4,6 +4,9 @@ export const MAX_PDF_SIZE_BYTES = 25 * 1024 * 1024;
 export const ALLOWED_PDF_MIME_TYPES = ["application/pdf"] as const;
 export type AllowedPdfMimeType = (typeof ALLOWED_PDF_MIME_TYPES)[number];
 
+export const ALLOWED_EBOOK_MIME_TYPES = ["application/pdf", "application/epub+zip"] as const;
+export type AllowedEbookMimeType = (typeof ALLOWED_EBOOK_MIME_TYPES)[number];
+
 export const PRESIGNED_UPLOAD_EXPIRY_SECONDS = 900;
 export const PRESIGNED_READ_EXPIRY_SECONDS = 3600;
 

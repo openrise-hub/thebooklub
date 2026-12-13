@@ -99,5 +99,8 @@ export function isClubScopedPdfKey(clubId: string, fileKey: string): boolean {
 	if (!sanitizedClub) {
 		return false;
 	}
-	return fileKey.startsWith(`clubs/${sanitizedClub}/`) && fileKey.endsWith(".pdf");
+	return (
+		fileKey.startsWith(`clubs/${sanitizedClub}/`) &&
+		(fileKey.endsWith(".pdf") || fileKey.endsWith(".epub"))
+	);
 }

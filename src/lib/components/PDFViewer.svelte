@@ -1,12 +1,15 @@
 <script lang="ts">
+import { ROUTES } from "$lib/constants/routes";
 import { DEFAULT_ZOOM, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "$lib/constants/storage";
 import { STORAGE_KEYS } from "$lib/constants/ui";
 import { useI18n } from "$lib/i18n";
+import { enqueueOfflineAction, getCachedBook, saveCachedBook } from "$lib/offline/reader-cache";
 import { Dialog, DialogBackdrop, DialogContent } from "@ui-sdk/svelte/dialog";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { onDestroy, onMount, untrack } from "svelte";
 import Button from "./Button.svelte";
 import PdfToolbar from "./PdfToolbar.svelte";
+import ReaderHighlightsDrawer from "./ReaderHighlightsDrawer.svelte";
 
 interface PdfPageProxy {
 	getViewport: (options: { scale: number }) => {
@@ -41,6 +44,8 @@ interface Props {
 	bookTitle: string;
 	bookAuthor?: string;
 	pdfUrl: string;
+	cacheKey?: string;
+	currentUserId?: string | null;
 	initialPage?: number;
 	totalPages?: number;
 	onclose?: () => void;
@@ -53,6 +58,8 @@ const {
 	bookTitle,
 	bookAuthor = "",
 	pdfUrl,
+	cacheKey = "",
+	currentUserId = null,
 	initialPage = 1,
 	totalPages = 1,
 	onclose,
@@ -68,6 +75,10 @@ let isFullscreen = $state(false);
 let isLoading = $state(true);
 let errorMessage = $state<string | null>(null);
 let pageInputValue = $state("1");
+let showHighlights = $state(false);
+let isSavedOffline = $state(false);
+let canSaveOffline = $state(false);
+let cachedPdfBytes: ArrayBuffer | null = null;
 
 let viewerContainer = $state<HTMLDivElement | null>(null);
 let canvasElement = $state<HTMLCanvasElement | null>(null);
@@ -140,6 +151,42 @@ async function resolveBinaryPdfUrl(sourceUrl: string, signal: AbortSignal): Prom
 	return data.downloadUrl;
 }
 
+async function resolvePdfSource(
+	sourceUrl: string,
+	signal: AbortSignal,
+): Promise<{ url?: string; data?: Uint8Array }> {
+	if (cacheKey) {
+		const cached = await getCachedBook(cacheKey);
+		if (cached) {
+			isSavedOffline = true;
+			canSaveOffline = true;
+			cachedPdfBytes = cached.data;
+			return { data: new Uint8Array(cached.data.slice(0)) };
+		}
+	}
+	const binaryUrl = await resolveBinaryPdfUrl(sourceUrl, signal);
+	if (cacheKey && !binaryUrl.startsWith("https://mock-r2.local/")) {
+		try {
+			const res = await fetch(binaryUrl, { signal });
+			if (res.ok) {
+				const buf = await res.arrayBuffer();
+				cachedPdfBytes = buf;
+				canSaveOffline = true;
+				return { data: new Uint8Array(buf.slice(0)) };
+			}
+		} catch {
+			return { url: binaryUrl };
+		}
+	}
+	return { url: binaryUrl };
+}
+
+async function handleSaveOffline() {
+	if (!cacheKey || !cachedPdfBytes) return;
+	const saved = await saveCachedBook(cacheKey, cachedPdfBytes, "application/pdf");
+	if (saved) isSavedOffline = true;
+}
+
 async function loadPdfDocument(startPage: number) {
 	if (!pdfUrl || typeof window === "undefined") return;
 
@@ -151,15 +198,13 @@ async function loadPdfDocument(startPage: number) {
 	activeAbortController = controller;
 
 	try {
-		const binaryUrl = await resolveBinaryPdfUrl(pdfUrl, controller.signal);
+		const source = await resolvePdfSource(pdfUrl, controller.signal);
 		if (controller.signal.aborted) return;
 
 		const pdfjsLib = await import("pdfjs-dist");
 		pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
-		const loadingTask = pdfjsLib.getDocument({
-			url: binaryUrl,
-		}) as unknown as PdfLoadingTask;
+		const loadingTask = pdfjsLib.getDocument(source) as unknown as PdfLoadingTask;
 		activeLoadingTask = loadingTask;
 
 		const doc = await loadingTask.promise;
@@ -233,6 +278,12 @@ async function renderCurrentPage() {
 		pageInputValue = String(currentPage);
 		savePageToStorage(currentPage);
 		onpagechange?.(currentPage, numPages);
+		if (typeof navigator !== "undefined" && !navigator.onLine) {
+			enqueueOfflineAction(ROUTES.API_CLUB_PROGRESS(clubId), "POST", {
+				currentPage,
+				totalPages: numPages,
+			}).catch(() => {});
+		}
 	} catch (err: unknown) {
 		const errorObj = err as { name?: string };
 		if (errorObj?.name !== "RenderingCancelledException") {
@@ -389,6 +440,9 @@ onDestroy(() => {
 				{isFitToWidth}
 				{isFullscreen}
 				{isLoading}
+				{showHighlights}
+				{isSavedOffline}
+				{canSaveOffline}
 				{onclose}
 				onprevpage={handlePrevPage}
 				onnextpage={handleNextPage}
@@ -397,39 +451,51 @@ onDestroy(() => {
 				onzoomout={handleZoomOut}
 				ontogglefit={handleToggleFitToWidth}
 				ontogglefullscreen={handleToggleFullscreen}
+				ontogglehighlights={() => (showHighlights = !showHighlights)}
+				onsaveoffline={cacheKey ? handleSaveOffline : undefined}
 			/>
 
-			<div class="reader-canvas-container">
-				{#if errorMessage}
-					<div class="reader-error-card">
-						<div class="error-icon" aria-hidden="true">
-							<svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-						</div>
-						<h3 class="error-title">Document Error</h3>
-						<p class="error-description">{errorMessage}</p>
-						<div class="error-actions">
-							<Button variant="purple" size="md" onclick={handleRetryFromBeginning}>
-								Reload Document from Page 1
-							</Button>
-							{#if onclose}
-								<Button variant="neutral" size="md" onclick={onclose}>
-									{t("common_close")}
+			<div class="reader-workspace">
+				<div class="reader-canvas-container">
+					{#if errorMessage}
+						<div class="reader-error-card">
+							<div class="error-icon" aria-hidden="true">
+								<svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+							</div>
+							<h3 class="error-title">Document Error</h3>
+							<p class="error-description">{errorMessage}</p>
+							<div class="error-actions">
+								<Button variant="purple" size="md" onclick={handleRetryFromBeginning}>
+									Reload Document from Page 1
 								</Button>
-							{/if}
+								{#if onclose}
+									<Button variant="neutral" size="md" onclick={onclose}>
+										{t("common_close")}
+									</Button>
+								{/if}
+							</div>
 						</div>
-					</div>
-				{:else}
-					<div class="canvas-scroll-viewport">
-						<div class="canvas-wrapper" class:loading={isLoading}>
-							<canvas bind:this={canvasElement} class="pdf-canvas"></canvas>
-							{#if isLoading}
-								<div class="canvas-loading-spinner" aria-label="Rendering page...">
-									<div class="chunky-spinner"></div>
-									<span class="loading-text">Loading Page {currentPage}...</span>
-								</div>
-							{/if}
+					{:else}
+						<div class="canvas-scroll-viewport">
+							<div class="canvas-wrapper" class:loading={isLoading}>
+								<canvas bind:this={canvasElement} class="pdf-canvas"></canvas>
+								{#if isLoading}
+									<div class="canvas-loading-spinner" aria-label="Rendering page...">
+										<div class="chunky-spinner"></div>
+										<span class="loading-text">Loading Page {currentPage}...</span>
+									</div>
+								{/if}
+							</div>
 						</div>
-					</div>
+					{/if}
+				</div>
+
+				{#if showHighlights}
+					<ReaderHighlightsDrawer
+						{clubId}
+						{currentPage}
+						{currentUserId}
+					/>
 				{/if}
 			</div>
 		</div>
@@ -468,6 +534,13 @@ onDestroy(() => {
 		overflow: hidden;
 	}
 
+	.reader-workspace {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		overflow: hidden;
+	}
+
 	.reader-canvas-container {
 		flex: 1;
 		overflow: hidden;
@@ -476,6 +549,12 @@ onDestroy(() => {
 		justify-content: center;
 		position: relative;
 		background-color: var(--bg-surface-elevated);
+	}
+
+	@media (max-width: 900px) {
+		.reader-workspace {
+			flex-direction: column;
+		}
 	}
 
 	.canvas-scroll-viewport {

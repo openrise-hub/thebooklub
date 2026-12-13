@@ -98,13 +98,24 @@ async function handleSaveCadence(event: SubmitEvent) {
 	}
 }
 
-async function uploadFileToPresignedUrl(uploadUrl: string, file: File): Promise<string | null> {
+function resolveUploadMimeType(file: File): string {
+	if (file.type === "application/epub+zip" || file.name.toLowerCase().endsWith(".epub")) {
+		return "application/epub+zip";
+	}
+	return file.type || "application/pdf";
+}
+
+async function uploadFileToPresignedUrl(
+	uploadUrl: string,
+	file: File,
+	contentType: string,
+): Promise<string | null> {
 	if (uploadUrl.startsWith("https://mock-r2.local/")) {
 		return null;
 	}
 	const putRes = await fetch(uploadUrl, {
 		method: "PUT",
-		headers: { "Content-Type": file.type || "application/pdf" },
+		headers: { "Content-Type": contentType },
 		body: file,
 	});
 	return putRes.ok ? null : "Upload to object storage failed.";
@@ -133,23 +144,28 @@ async function handlePdfFileSelect(event: Event) {
 	pdfError = null;
 
 	try {
+		const contentType = resolveUploadMimeType(file);
 		const presignRes = await fetch(ROUTES.API_CLUB_PDF(clubId), {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
 				cycleId: activeCycle.id,
-				contentType: file.type || "application/pdf",
+				contentType,
 				fileSize: file.size,
 				fileName: file.name,
 			}),
 		});
 		const presignData = await presignRes.json();
 		if (!presignRes.ok || !presignData.success) {
-			pdfError = presignData.error || "Unable to prepare PDF upload";
+			pdfError = presignData.error || "Unable to prepare document upload";
 			return;
 		}
 
-		const uploadErr = await uploadFileToPresignedUrl(String(presignData.uploadUrl), file);
+		const uploadErr = await uploadFileToPresignedUrl(
+			String(presignData.uploadUrl),
+			file,
+			contentType,
+		);
 		if (uploadErr) {
 			pdfError = uploadErr;
 			return;
@@ -296,7 +312,7 @@ async function handleDeletePdf() {
 			<label class="upload-label">
 				<input
 					type="file"
-					accept="application/pdf"
+					accept="application/pdf,application/epub+zip,.epub"
 					onchange={handlePdfFileSelect}
 					disabled={isUploadingPdf}
 					class="file-input"

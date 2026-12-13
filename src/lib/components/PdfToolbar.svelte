@@ -14,6 +14,9 @@ interface Props {
 	isFitToWidth: boolean;
 	isFullscreen: boolean;
 	isLoading: boolean;
+	showHighlights?: boolean;
+	isSavedOffline?: boolean;
+	canSaveOffline?: boolean;
 	onclose?: () => void;
 	onprevpage: () => void;
 	onnextpage: () => void;
@@ -22,6 +25,8 @@ interface Props {
 	onzoomout: () => void;
 	ontogglefit: () => void;
 	ontogglefullscreen: () => void;
+	ontogglehighlights?: () => void;
+	onsaveoffline?: () => void;
 }
 
 let {
@@ -34,6 +39,9 @@ let {
 	isFitToWidth,
 	isFullscreen,
 	isLoading,
+	showHighlights = false,
+	isSavedOffline = false,
+	canSaveOffline = false,
 	onclose,
 	onprevpage,
 	onnextpage,
@@ -42,6 +50,8 @@ let {
 	onzoomout,
 	ontogglefit,
 	ontogglefullscreen,
+	ontogglehighlights,
+	onsaveoffline,
 }: Props = $props();
 const { t } = useI18n();
 </script>
@@ -129,6 +139,27 @@ const { t } = useI18n();
 		>
 			{t("pdf_fit_width")}
 		</Button>
+
+		{#if onsaveoffline}
+			<Button
+				variant={isSavedOffline ? "green" : "neutral"}
+				size="sm"
+				disabled={!canSaveOffline || isSavedOffline}
+				onclick={onsaveoffline}
+			>
+				{isSavedOffline ? t("reader_saved_offline") : t("reader_save_offline")}
+			</Button>
+		{/if}
+
+		{#if ontogglehighlights}
+			<Button
+				variant={showHighlights ? "purple" : "neutral"}
+				size="sm"
+				onclick={ontogglehighlights}
+			>
+				{t("highlights_title")}
+			</Button>
+		{/if}
 
 		<Button
 			variant="neutral"
