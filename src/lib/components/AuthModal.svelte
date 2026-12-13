@@ -1,6 +1,6 @@
 <script lang="ts">
 import { page } from "$app/state";
-import { t } from "$lib/i18n";
+import { useI18n } from "$lib/i18n";
 import type { UserSession } from "$lib/server/auth";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/svelte/tabs";
 import { SignIn, SignUp, useClerkContext } from "svelte-clerk";
@@ -16,6 +16,7 @@ interface Props {
 }
 
 let { isOpen = false, pendingCode = "", onclose, onsuccess }: Props = $props();
+const { t } = useI18n();
 
 let clerkCtx: ReturnType<typeof useClerkContext> | null = null;
 try {

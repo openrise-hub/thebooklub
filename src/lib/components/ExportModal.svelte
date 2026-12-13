@@ -1,5 +1,6 @@
 <script lang="ts">
 import { EXPORT_MIME_TYPES } from "$lib/constants/export";
+import { useI18n } from "$lib/i18n";
 import {
 	type ClubExportPayload,
 	downloadTextBlob,
@@ -22,13 +23,14 @@ interface Props {
 }
 
 const { isOpen = false, clubName, payload, onclose }: Props = $props();
+const { t } = useI18n();
 
 let exportedFormat = $state<string | null>(null);
 let feedbackTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
 function flashFeedback(name: string) {
 	exportedFormat = name;
-	toast.success("Export downloaded", { description: `${name.toUpperCase()} export saved` });
+	toast.success(t("export_downloaded"), { description: `${name.toUpperCase()} export saved` });
 	if (feedbackTimeoutId) clearTimeout(feedbackTimeoutId);
 	feedbackTimeoutId = setTimeout(() => {
 		exportedFormat = null;
@@ -71,7 +73,7 @@ onDestroy(() => {
 });
 </script>
 
-<Modal {isOpen} title="Export Club Data" {onclose}>
+<Modal {isOpen} title={t("export_modal_title")} {onclose}>
 	<div class="export-modal-content">
 		<div class="export-header-section">
 			<h3 class="club-title">{clubName}</h3>
@@ -107,8 +109,8 @@ onDestroy(() => {
 					</svg>
 				</div>
 				<div class="card-text">
-					<h4 class="card-title">Complete JSON Backup</h4>
-					<p class="card-subtitle">Full backup including club settings, all cycles, reviews, and reading progress.</p>
+					<h4 class="card-title">{t("export_json_title")}</h4>
+					<p class="card-subtitle">{t("export_json_desc")}</p>
 				</div>
 			</div>
 
@@ -119,15 +121,15 @@ onDestroy(() => {
 				ariaLabel="Download full club backup as JSON"
 			>
 				{#if exportedFormat === "json"}
-					<span>✓ Downloaded!</span>
+					<span>✓ {t("common_success")}</span>
 				{:else}
-					<span>Download JSON</span>
+					<span>{t("export_download_json")}</span>
 				{/if}
 			</Button>
 		</div>
 
 		<div class="csv-section">
-			<h4 class="section-title">Spreadsheet Exports (CSV)</h4>
+			<h4 class="section-title">{t("export_csv_section_title")}</h4>
 			<div class="csv-buttons-grid">
 				<div class="csv-item">
 					<div class="csv-item-info">

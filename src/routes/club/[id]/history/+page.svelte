@@ -6,11 +6,12 @@ import Modal from "$lib/components/Modal.svelte";
 import ThemeSwitch from "$lib/components/ThemeSwitch.svelte";
 import { CRITERIA_MAX_SCORE, STAR_MAX_RATING } from "$lib/constants/ratings";
 import { ROUTES } from "$lib/constants/routes";
-import { t } from "$lib/i18n";
+import { useI18n } from "$lib/i18n";
 import type { ArchivedReadingCycle } from "$lib/types/cycle";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
+const { t } = useI18n();
 
 let selectedCycleForReviews = $state<ArchivedReadingCycle | null>(null);
 let selectedCycleForDiscussions = $state<ArchivedReadingCycle | null>(null);
@@ -86,9 +87,9 @@ function closeDiscussionsModal() {
 		<div class="history-content">
 			<div class="page-intro">
 				<div class="intro-text-group">
-					<h2 class="page-title">Past Reading Cycles</h2>
+					<h2 class="page-title">{t("history_past_cycles_heading")}</h2>
 					<p class="page-subtitle">
-						Explore past completed books, member reviews, rubrics, and discussion logs in read-only archive mode.
+						{t("history_page_subtitle")}
 					</p>
 				</div>
 
@@ -96,18 +97,18 @@ function closeDiscussionsModal() {
 					<div class="stats-ribbon">
 						<div class="stat-card">
 							<span class="stat-value">{totalBooksRead}</span>
-							<span class="stat-label">Books Read</span>
+							<span class="stat-label">{t("history_books_read")}</span>
 						</div>
 						<div class="stat-card">
 							<span class="stat-value star-stat">
 								<svg class="star-icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
 								{averageClubScore}
 							</span>
-							<span class="stat-label">Avg Rating</span>
+							<span class="stat-label">{t("history_avg_rating")}</span>
 						</div>
 						<div class="stat-card">
 							<span class="stat-value">{totalArchivedReviews}</span>
-							<span class="stat-label">Reviews</span>
+							<span class="stat-label">{t("history_reviews_label")}</span>
 						</div>
 					</div>
 				{/if}
@@ -119,12 +120,12 @@ function closeDiscussionsModal() {
 						<div class="empty-icon-box" aria-hidden="true">
 							<svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
 						</div>
-						<h3 class="empty-title">No Completed Cycles Yet</h3>
+						<h3 class="empty-title">{t("history_empty_heading")}</h3>
 						<p class="empty-description">
-							Once your club finishes its active reading cycle, past books, community ratings, and full discussion archives will be preserved here permanently.
+							{t("history_empty_desc")}
 						</p>
 						<a href={ROUTES.CLUB_DASHBOARD(data.club.id)} class="chunky-link-btn purple-link">
-							Go to Active Dashboard
+							{t("history_go_dashboard")}
 						</a>
 					</div>
 				</Card>
@@ -153,7 +154,7 @@ function closeDiscussionsModal() {
 											{cycle.cadence} cycle
 										</span>
 										<span class="badge status-tag" class:purged={cycle.status === "purged"}>
-											{cycle.status === "purged" ? "PDF Purged" : "Completed"}
+											{cycle.status === "purged" ? t("history_pdf_purged") : t("cadence_status_completed")}
 										</span>
 										<span class="badge date-tag">
 											{formatDateRange(cycle.startDate, cycle.endDate)}
@@ -187,7 +188,7 @@ function closeDiscussionsModal() {
 											size="md"
 											onclick={() => openReviewsModal(cycle)}
 										>
-											Read Reviews ({cycle.reviews?.length ?? cycle.totalReviews ?? 0})
+											{t("history_read_reviews", { count: cycle.reviews?.length ?? cycle.totalReviews ?? 0 })}
 										</Button>
 
 										<Button
@@ -195,7 +196,7 @@ function closeDiscussionsModal() {
 											size="md"
 											onclick={() => openDiscussionsModal(cycle)}
 										>
-											View Discussion Archive ({cycle.discussions?.length ?? 0})
+											{t("history_view_discussion_archive", { count: cycle.discussions?.length ?? 0 })}
 										</Button>
 
 										{#if cycle.book.buyUrl}
@@ -205,7 +206,7 @@ function closeDiscussionsModal() {
 												rel="noopener noreferrer"
 												class="chunky-link-btn neutral-link"
 											>
-												Book Info &rarr;
+												{t("history_book_info")} &rarr;
 											</a>
 										{/if}
 									</div>

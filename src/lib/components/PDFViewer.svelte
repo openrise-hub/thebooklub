@@ -1,7 +1,7 @@
 <script lang="ts">
 import { DEFAULT_ZOOM, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "$lib/constants/storage";
 import { STORAGE_KEYS } from "$lib/constants/ui";
-import { t } from "$lib/i18n";
+import { useI18n } from "$lib/i18n";
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/svelte/dialog";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { onDestroy, onMount, untrack } from "svelte";
@@ -57,6 +57,7 @@ const {
 	onclose,
 	onpagechange,
 }: Props = $props();
+const { t } = useI18n();
 
 let currentPage = $state(1);
 let numPages = $state(1);

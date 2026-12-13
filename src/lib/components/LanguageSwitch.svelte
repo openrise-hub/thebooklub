@@ -1,46 +1,34 @@
 <script lang="ts">
-import {
-	DEFAULT_LOCALE,
-	LOCALE_LABELS,
-	SUPPORTED_LOCALES,
-	type SupportedLocale,
-} from "$lib/constants/i18n";
-import { getLocale, setLocale } from "$lib/i18n";
+import { LOCALE_LABELS, SUPPORTED_LOCALES, type SupportedLocale } from "$lib/constants/i18n";
+import { useI18n } from "$lib/i18n";
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/svelte/segmented-control";
-import { onMount } from "svelte";
 
 interface Props {
 	class?: string;
 }
 
 const { class: customClass = "" }: Props = $props();
-
-let currentLocale = $state<SupportedLocale>(DEFAULT_LOCALE);
-
-onMount(() => {
-	currentLocale = getLocale();
-});
+const i18n = useI18n();
 
 function handleLocaleChange(next: string | null) {
 	if (!next || !SUPPORTED_LOCALES.includes(next as SupportedLocale)) return;
 	const locale = next as SupportedLocale;
-	if (currentLocale === locale) return;
-	currentLocale = locale;
-	setLocale(locale);
+	if (i18n.locale === locale) return;
+	i18n.setLocale(locale);
 }
 </script>
 
 <SegmentedControl
-	value={currentLocale}
+	value={i18n.locale}
 	onValueChange={handleLocaleChange}
-	aria-label="Language selector"
+	aria-label={i18n.t("language_selector_aria")}
 	class={`booklub-language-switch ${customClass}`.trim()}
 >
 	{#each SUPPORTED_LOCALES as locale (locale)}
 		<SegmentedControlItem
 			value={locale}
 			class="booklub-locale-btn"
-			aria-label={`Switch to ${LOCALE_LABELS[locale]}`}
+			aria-label={i18n.t("language_switch_to", { language: LOCALE_LABELS[locale] })}
 		>
 			<span class="locale-code">{locale.toUpperCase()}</span>
 		</SegmentedControlItem>

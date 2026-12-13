@@ -10,10 +10,11 @@ import Input from "$lib/components/Input.svelte";
 import LanguageSwitch from "$lib/components/LanguageSwitch.svelte";
 import ThemeSwitch from "$lib/components/ThemeSwitch.svelte";
 import { ROUTES } from "$lib/constants/routes";
-import { t } from "$lib/i18n";
+import { useI18n } from "$lib/i18n";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
+const { t } = useI18n();
 
 let clubCode = $state("");
 let errorMessage = $state("");
@@ -56,7 +57,7 @@ $effect(() => {
 	}
 
 	if (page.url.searchParams.get("unverified") === "true") {
-		noticeMessage = "Please verify your email address before accessing club pages.";
+		noticeMessage = t("landing_unverified_desc");
 	}
 });
 
@@ -93,7 +94,7 @@ async function handleJoinSubmit(event?: SubmitEvent) {
 	if (joinRes?.success && joinRes.redirectUrl) {
 		await goto(joinRes.redirectUrl);
 	} else {
-		errorMessage = joinRes?.error || "Club not found for this invite code";
+		errorMessage = joinRes?.error || t("landing_error_club_not_found");
 	}
 }
 

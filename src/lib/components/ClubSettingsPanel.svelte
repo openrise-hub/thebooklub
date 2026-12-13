@@ -3,6 +3,7 @@ import { invalidateAll } from "$app/navigation";
 import { USER_TYPE_PDF_UPLOADER } from "$lib/constants/auth";
 import { CADENCE_TYPES, type CadenceType } from "$lib/constants/cadence";
 import { ROUTES } from "$lib/constants/routes";
+import { useI18n } from "$lib/i18n";
 import type { ClubMemberRole, UserSession } from "$lib/server/auth";
 import type { ReadingCycle } from "$lib/types/cycle";
 import Button from "./Button.svelte";
@@ -32,6 +33,8 @@ const {
 	onopenexport,
 	onopensocial,
 }: Props = $props();
+
+const { t } = useI18n();
 
 let selectedCadence = $state<CadenceType>("weekly");
 let extendDays = $state(7);
@@ -187,20 +190,20 @@ async function handleDeletePdf() {
 
 <div class="settings-panel">
 	<section class="settings-card">
-		<h3 class="settings-heading">Share &amp; Export ({clubName})</h3>
+		<h3 class="settings-heading">{t("settings_share_title")} ({clubName})</h3>
 		<p class="settings-desc">
-			Invite readers with code <strong>{inviteCode}</strong>, download a full JSON/CSV archive, or generate a shareable book card.
+			{t("settings_share_desc")} (<strong>{inviteCode}</strong>)
 		</p>
 		<div class="settings-actions-row">
 			<Button variant="blue" size="md" onclick={onopenqr}>
-				Invite QR Code
+				{t("nav_invite")}
 			</Button>
 			<Button variant="purple" size="md" onclick={onopenexport}>
-				Export Club Data
+				{t("dashboard_export_club_data")}
 			</Button>
 			{#if activeCycle && onopensocial}
 				<Button variant="yellow" size="md" onclick={onopensocial}>
-					Share Social Card
+					{t("dashboard_share_book_card")}
 				</Button>
 			{/if}
 		</div>
@@ -208,22 +211,24 @@ async function handleDeletePdf() {
 
 	{#if isAdmin}
 		<section class="settings-card">
-			<h3 class="settings-heading">Reading Cadence &amp; Deadline</h3>
+			<h3 class="settings-heading">{t("settings_cadence_title")}</h3>
 			<p class="settings-desc">
-				Extend the active cycle deadline or switch the default reading cadence.
+				{t("settings_cadence_desc")}
 			</p>
 			<form onsubmit={handleSaveCadence} class="cadence-form">
 				<div class="cadence-row">
 					<label class="field-group">
-						<span class="field-label">Cadence</span>
+						<span class="field-label">{t("settings_cadence_label")}</span>
 						<select bind:value={selectedCadence} class="field-input">
-							{#each CADENCE_TYPES as type}
-								<option value={type}>{type}</option>
+							{#each CADENCE_TYPES as type (type)}
+								<option value={type}>
+									{type === "weekly" ? t("cadence_weekly") : type === "monthly" ? t("cadence_monthly") : t("cadence_custom")}
+								</option>
 							{/each}
 						</select>
 					</label>
 					<label class="field-group">
-						<span class="field-label">Extend Deadline (Days)</span>
+						<span class="field-label">{t("settings_extend_days_label")}</span>
 						<input
 							type="number"
 							min="1"
@@ -241,7 +246,7 @@ async function handleDeletePdf() {
 				{/if}
 				<div>
 					<Button type="submit" variant="green" size="md" disabled={isSavingCadence}>
-						{isSavingCadence ? "Saving..." : "Update Cadence & Extend Deadline"}
+						{isSavingCadence ? t("settings_saving_cadence") : t("settings_update_cadence_btn")}
 					</Button>
 				</div>
 			</form>
@@ -249,25 +254,25 @@ async function handleDeletePdf() {
 	{/if}
 
 	<section class="settings-card">
-		<h3 class="settings-heading">Club PDF Document</h3>
+		<h3 class="settings-heading">{t("settings_pdf_title")}</h3>
 		{#if !activeCycle}
 			<p class="settings-desc">
-				Start an active reading cycle from the Selection Hub before attaching a club PDF.
+				{t("settings_pdf_no_active_cycle")}
 			</p>
 		{:else if activeCycle.pdfKey}
 			<p class="settings-desc">
-				A PDF document is currently attached to <strong>{activeCycle.book.title}</strong>.
+				{t("settings_pdf_desc")} (<strong>{activeCycle.book.title}</strong>)
 			</p>
 			{#if canDeletePdf}
 				<div class="settings-actions-row">
 					<Button variant="red" size="md" disabled={isDeletingPdf} onclick={handleDeletePdf}>
-						{isDeletingPdf ? "Removing..." : "Remove PDF"}
+						{isDeletingPdf ? t("settings_pdf_removing") : t("settings_pdf_remove_btn")}
 					</Button>
 				</div>
 			{/if}
 		{:else if canUploadPdf}
 			<p class="settings-desc">
-				Upload a PDF copy (up to 25 MB) for <strong>{activeCycle.book.title}</strong>.
+				{t("settings_pdf_desc")} (<strong>{activeCycle.book.title}</strong>)
 			</p>
 			<label class="upload-label">
 				<input
@@ -280,7 +285,7 @@ async function handleDeletePdf() {
 			</label>
 		{:else}
 			<p class="settings-desc">
-				Only authorized club uploaders can attach PDFs to reading cycles.
+				{t("settings_pdf_uploader_only")}
 			</p>
 		{/if}
 		{#if pdfError}

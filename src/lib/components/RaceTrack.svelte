@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type RaceMember, formatRacerTooltip, groupMembersByPosition } from "$lib/club/progress";
+import { useI18n } from "$lib/i18n";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/svelte/tooltip";
 import Avatar from "./Avatar.svelte";
 
@@ -9,14 +10,15 @@ interface Props {
 }
 
 const { members = [], totalPages = 1 }: Props = $props();
+const { t } = useI18n();
 
-const checkpoints = [
-	{ label: "Start", percent: 0 },
+const checkpoints = $derived([
+	{ label: t("social_checkpoint_start"), percent: 0 },
 	{ label: "25%", percent: 25 },
 	{ label: "50%", percent: 50 },
 	{ label: "75%", percent: 75 },
-	{ label: "Finish", percent: 100 },
-];
+	{ label: t("social_checkpoint_finish"), percent: 100 },
+]);
 
 const safeTotalPages = $derived(Math.max(1, totalPages));
 const racerGroups = $derived(groupMembersByPosition(members, safeTotalPages));
@@ -35,10 +37,12 @@ const leadPage = $derived(
 					<path d="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6z"/>
 				</svg>
 			</span>
-			<h3 class="race-title">Social Reading Race</h3>
+			<h3 class="race-title">{t("social_race_track_title")}</h3>
 		</div>
 		<span class="race-stats">
-			{members.length} {members.length === 1 ? "Reader" : "Readers"} on the track
+			{t("social_readers_on_track", {
+				count: `${members.length} ${members.length === 1 ? t("social_reader_singular") : t("social_reader_plural")}`,
+			})}
 		</span>
 	</div>
 

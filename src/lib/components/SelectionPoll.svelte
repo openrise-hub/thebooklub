@@ -6,6 +6,7 @@ import {
 	formatPollCountdown,
 } from "$lib/club/poll";
 import { POLL_TICK_INTERVAL_MS } from "$lib/constants/selection";
+import { useI18n } from "$lib/i18n";
 import { onDestroy, onMount } from "svelte";
 import Button from "./Button.svelte";
 
@@ -28,6 +29,7 @@ let {
 	onspintiebreaker,
 	disabled = false,
 }: Props = $props();
+const { t } = useI18n();
 
 let isVoting = $state(false);
 let voteError = $state<string | null>(null);
@@ -78,11 +80,11 @@ async function handleVote(candidateId: string) {
 			<h3 class="poll-heading">Club Selection Ballot</h3>
 			<span class="ballot-status-badge" class:expired={countdown.isExpired}>
 				{#if countdown.isExpired}
-					Ballot Closed
+					{t("selection_ballot_closed")}
 				{:else if userVotedId}
-					Vote Recorded • Secret Ballot
+					{t("selection_vote_recorded")}
 				{:else}
-					Secret Ballot Active
+					{t("selection_secret_ballot_active")}
 				{/if}
 			</span>
 		</div>
@@ -120,7 +122,7 @@ async function handleVote(candidateId: string) {
 							onclick={() => onspintiebreaker(pollOutcome.tiedCandidates)}
 							ariaLabel="Spin tie-breaker roulette between tied books"
 						>
-							🎡 Spin Tie-Breaker Roulette
+							{t("selection_spin_tie_breaker")}
 						</Button>
 					{/if}
 				</div>
@@ -138,7 +140,7 @@ async function handleVote(candidateId: string) {
 							onclick={() => onsetactive(pollOutcome.winner!)}
 							ariaLabel="Set {pollOutcome.winner.title} as active reading cycle"
 						>
-							Set as Active Cycle
+							{t("selection_set_active_cycle")}
 						</Button>
 					{/if}
 				</div>
@@ -229,7 +231,7 @@ async function handleVote(candidateId: string) {
 							onclick={() => handleVote(candidate.id)}
 							ariaLabel="Vote for {candidate.title}"
 						>
-							Vote for this Book
+							{t("selection_vote_button")}
 						</Button>
 					{:else if isUserChoice}
 						<div class="confirmed-vote-badge">
