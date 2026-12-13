@@ -1,6 +1,8 @@
+import type { CandidateBook } from "$lib/club/selection";
 import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
 import { selectionNominations } from "$lib/server/db/schema";
+import { safeJsonParse } from "$lib/server/json";
 import { error, redirect } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";
@@ -30,7 +32,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		.from(selectionNominations)
 		.where(eq(selectionNominations.clubId, actualClubId));
 
-	const candidates = nominations.map((n) => JSON.parse(n.bookData));
+	const candidates = nominations
+		.map((n) => safeJsonParse<CandidateBook | null>(n.bookData, null))
+		.filter((c): c is CandidateBook => c !== null);
 
 	return {
 		clubId: actualClubId,

@@ -1,4 +1,6 @@
 import type { UserSession } from "$lib/server/auth";
+import { getDb } from "$lib/server/db/index";
+import { selectionNominations, selectionPolls } from "$lib/server/db/schema";
 import { seedTestClub, seedTestMember, seedTestUser } from "$lib/server/test-fixtures";
 import type { RequestEvent } from "@sveltejs/kit";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -36,6 +38,31 @@ beforeAll(async () => {
 	await seedTestUser(memberUser);
 	await seedTestClub({ clubId, inviteCode: "VOTE-0123", createdBy: memberUser.id });
 	await seedTestMember({ clubId, userId: memberUser.id, role: "member" });
+
+	const db = await getDb();
+	const now = Date.now();
+	await db
+		.insert(selectionNominations)
+		.values({
+			id: "vote-nom-1",
+			clubId,
+			bookData: JSON.stringify({ id: "cand-456", title: "Dune", author: "Frank Herbert" }),
+			colorIndex: 0,
+			nominatedBy: memberUser.id,
+			createdAt: now,
+		})
+		.onConflictDoNothing();
+
+	await db
+		.insert(selectionPolls)
+		.values({
+			id: "vote-poll-1",
+			clubId,
+			status: "active",
+			expiresAt: now + 3600 * 1000,
+			createdAt: now,
+		})
+		.onConflictDoNothing();
 });
 
 describe("POST /api/club/[id]/selection/poll/vote", () => {
@@ -65,7 +92,7 @@ describe("POST /api/club/[id]/selection/poll/vote", () => {
 
 	it("rejects missing club ID", async () => {
 		const event = createMockVoteEvent({
-			body: { candidateId: "cand-1" },
+			body: { candidateId: "cand-456" },
 		});
 
 		const res = await POST(event);

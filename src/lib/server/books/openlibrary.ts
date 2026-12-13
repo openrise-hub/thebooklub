@@ -4,6 +4,9 @@ import {
 	OPEN_LIBRARY_SEARCH_URL,
 } from "$lib/constants/books";
 import type { NormalizedBook } from "$lib/types/book";
+import { sanitizeHttpUrl } from "$lib/utils/url";
+
+const BOOK_FETCH_TIMEOUT_MS = 8000;
 
 interface OpenLibraryDoc {
 	key: string;
@@ -33,7 +36,9 @@ export async function fetchOpenLibrary(
 	});
 
 	try {
-		const res = await customFetch(`${OPEN_LIBRARY_SEARCH_URL}?${params.toString()}`);
+		const res = await customFetch(`${OPEN_LIBRARY_SEARCH_URL}?${params.toString()}`, {
+			signal: AbortSignal.timeout(BOOK_FETCH_TIMEOUT_MS),
+		});
 		if (!res.ok) return [];
 
 		const data: OpenLibraryApiResponse = await res.json();
@@ -44,8 +49,12 @@ export async function fetchOpenLibrary(
 				doc.number_of_pages_median && doc.number_of_pages_median > 0
 					? doc.number_of_pages_median
 					: null;
-			const coverUrl = doc.cover_i ? `${OPEN_LIBRARY_COVER_BASE_URL}/${doc.cover_i}-L.jpg` : null;
+			const coverUrl = doc.cover_i
+				? sanitizeHttpUrl(`${OPEN_LIBRARY_COVER_BASE_URL}/${doc.cover_i}-L.jpg`)
+				: null;
 			const cleanId = doc.key.replace(/^\/works\//, "");
+			const safeKey = doc.key.startsWith("/") ? doc.key : `/${doc.key}`;
+			const infoUrl = sanitizeHttpUrl(`https://openlibrary.org${safeKey}`) ?? undefined;
 
 			return {
 				id: cleanId,
@@ -56,7 +65,7 @@ export async function fetchOpenLibrary(
 				pageCount,
 				requiresManualPages: pageCount === null,
 				coverUrl,
-				infoUrl: `https://openlibrary.org${doc.key}`,
+				infoUrl,
 				buyUrl: undefined,
 				isbn: doc.isbn?.[0],
 				sourceProvider: "open_library",

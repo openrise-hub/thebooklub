@@ -2,6 +2,7 @@ import { getDb } from "$lib/server/db/index";
 import { readingCycles } from "$lib/server/db/schema";
 import type { ServerEnv } from "$lib/server/env";
 import { validateEnv } from "$lib/server/env";
+import { safeParseStringArray } from "$lib/server/json";
 import { runPurgeProtocol } from "$lib/server/purge";
 import { constantTimeEqualStrings } from "$lib/server/timing-safe";
 import type { ReadingCycle } from "$lib/types/cycle";
@@ -33,17 +34,6 @@ function isAuthorizedCron(request: Request, cronSecret?: string): boolean {
 	return false;
 }
 
-function parseBookAuthors(raw: string): string[] {
-	try {
-		const parsed: unknown = JSON.parse(raw);
-		return Array.isArray(parsed)
-			? parsed.filter((item): item is string => typeof item === "string")
-			: [];
-	} catch {
-		return [];
-	}
-}
-
 async function executeCronPurge(env: ServerEnv) {
 	const db = await getDb();
 	const dbCycles = await db.select().from(readingCycles).where(isNotNull(readingCycles.pdfKey));
@@ -54,7 +44,7 @@ async function executeCronPurge(env: ServerEnv) {
 		book: {
 			id: c.bookId,
 			title: c.bookTitle,
-			authors: parseBookAuthors(c.bookAuthors),
+			authors: safeParseStringArray(c.bookAuthors),
 			description: c.bookDescription ?? undefined,
 			pageCount: c.bookPageCount,
 			requiresManualPages: false,
@@ -72,11 +62,18 @@ async function executeCronPurge(env: ServerEnv) {
 
 	const report = await runPurgeProtocol(env, targetCycles);
 
-	for (const res of report.results) {
-		if (res.action === "purged") {
+	for (let i = 0; i < report.results.length; i++) {
+		const res = report.results[i];
+		const updated = report.updatedCycles[i];
+		if (res.action === "purged" && res.deletedFromStorage) {
 			await db
 				.update(readingCycles)
 				.set({ status: "purged", pdfKey: null })
+				.where(eq(readingCycles.id, res.cycleId));
+		} else if (updated && updated.status !== targetCycles[i].status) {
+			await db
+				.update(readingCycles)
+				.set({ status: updated.status })
 				.where(eq(readingCycles.id, res.cycleId));
 		}
 	}

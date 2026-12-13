@@ -1,6 +1,8 @@
 import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
-import { pollVotes, selectionPolls } from "$lib/server/db/schema";
+import { pollVotes, selectionNominations, selectionPolls } from "$lib/server/db/schema";
+import { safeJsonParse } from "$lib/server/json";
+import { parseJsonObjectBody, readString } from "$lib/server/validation";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 
@@ -18,14 +20,9 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		);
 	}
 
-	let body: {
-		candidateId?: string;
-	};
-
-	try {
-		body = await request.json();
-	} catch {
-		return json({ error: "Invalid JSON payload" }, { status: 400 });
+	const parsed = await parseJsonObjectBody(request);
+	if (!parsed.ok) {
+		return json({ error: parsed.error }, { status: 400 });
 	}
 
 	const db = await getDb();
@@ -34,8 +31,8 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		return json({ error: access.error }, { status: access.status });
 	}
 
-	const candidateId = body.candidateId;
-	if (!candidateId || typeof candidateId !== "string") {
+	const candidateId = readString(parsed.data.candidateId)?.trim();
+	if (!candidateId) {
 		return json({ error: "Missing candidate ID" }, { status: 400 });
 	}
 
@@ -45,39 +42,49 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		.where(and(eq(selectionPolls.clubId, clubId), eq(selectionPolls.status, "active")))
 		.limit(1);
 
-	const now = Date.now();
-	if (activePoll.length > 0) {
-		const poll = activePoll[0];
-		if (poll.expiresAt <= now) {
-			return json({ error: "Poll has expired" }, { status: 400 });
-		}
-
-		const existingVote = await db
-			.select()
-			.from(pollVotes)
-			.where(and(eq(pollVotes.pollId, poll.id), eq(pollVotes.userId, user.id)))
-			.limit(1);
-
-		if (existingVote.length > 0) {
-			await db
-				.update(pollVotes)
-				.set({ candidateId, createdAt: now })
-				.where(eq(pollVotes.id, existingVote[0].id));
-		} else {
-			await db.insert(pollVotes).values({
-				id: `vote-${crypto.randomUUID().slice(0, 8)}`,
-				pollId: poll.id,
-				userId: user.id,
-				candidateId,
-				createdAt: now,
-			});
-		}
+	if (activePoll.length === 0) {
+		return json({ error: "No active poll found for this club" }, { status: 404 });
 	}
+
+	const poll = activePoll[0];
+	const now = Date.now();
+	if (poll.expiresAt <= now) {
+		return json({ error: "Poll has expired" }, { status: 400 });
+	}
+
+	const nominations = await db
+		.select({ bookData: selectionNominations.bookData })
+		.from(selectionNominations)
+		.where(eq(selectionNominations.clubId, clubId));
+
+	const validCandidateIds = new Set(
+		nominations
+			.map((n) => safeJsonParse<{ id?: string } | null>(n.bookData, null)?.id)
+			.filter((id): id is string => typeof id === "string" && id.length > 0),
+	);
+
+	if (validCandidateIds.size > 0 && !validCandidateIds.has(candidateId)) {
+		return json({ error: "Candidate does not belong to this poll" }, { status: 400 });
+	}
+
+	await db
+		.insert(pollVotes)
+		.values({
+			id: `vote-${crypto.randomUUID()}`,
+			pollId: poll.id,
+			userId: user.id,
+			candidateId,
+			createdAt: now,
+		})
+		.onConflictDoUpdate({
+			target: [pollVotes.pollId, pollVotes.userId],
+			set: { candidateId, createdAt: now },
+		});
 
 	return json({
 		success: true,
 		clubId,
 		votedCandidateId: candidateId,
-		timestamp: new Date().toISOString(),
+		timestamp: new Date(now).toISOString(),
 	});
 };

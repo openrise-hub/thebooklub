@@ -1,4 +1,5 @@
 import { env } from "$env/dynamic/private";
+import { AUTH_COOKIE_NAME } from "$lib/constants/auth";
 import {
 	type UserSession,
 	extractSessionToken,
@@ -6,9 +7,12 @@ import {
 	verifySessionToken,
 } from "$lib/server/auth";
 import { resolveClerkUser } from "$lib/server/clerk";
+import { getDb } from "$lib/server/db/index";
+import { users } from "$lib/server/db/schema";
 import { validateEnv } from "$lib/server/env";
 import { resolveLocaleFromRequest, transformHtmlLang } from "$lib/server/i18n";
 import { type Handle, type RequestEvent, redirect } from "@sveltejs/kit";
+import { eq } from "drizzle-orm";
 
 const CONTENT_SECURITY_POLICY = [
 	"default-src 'self'",
@@ -77,7 +81,28 @@ async function authenticateRequest(
 	}
 
 	const token = extractSessionToken(event);
-	return token ? await verifySessionToken(token, serverEnv.AUTH_SECRET) : null;
+	if (!token) return null;
+
+	const session = await verifySessionToken(token, serverEnv.AUTH_SECRET);
+	if (!session) return null;
+
+	const db = await getDb();
+	const existing = await db.select().from(users).where(eq(users.id, session.id)).limit(1);
+	if (existing.length === 0) {
+		event.cookies.delete(AUTH_COOKIE_NAME, { path: "/" });
+		return null;
+	}
+
+	const record = existing[0];
+	return {
+		id: record.id,
+		email: record.email,
+		username: record.username,
+		userType: record.userType,
+		isEmailVerified: Boolean(record.isEmailVerified),
+		avatarUrl: record.avatarUrl,
+		createdAt: session.createdAt,
+	};
 }
 
 export const handle: Handle = async ({ event, resolve }) => {

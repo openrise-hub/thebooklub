@@ -2,6 +2,7 @@ import { validateInviteCode } from "$lib/club/validation";
 import { ROUTES } from "$lib/constants/routes";
 import { getDb } from "$lib/server/db/index";
 import { clubMembers, clubs } from "$lib/server/db/schema";
+import { parseJsonObjectBody, readString } from "$lib/server/validation";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 
@@ -19,14 +20,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		);
 	}
 
-	let body: { code?: string };
-	try {
-		body = await request.json();
-	} catch {
-		return json({ success: false, error: "Invalid JSON payload" }, { status: 400 });
+	const parsed = await parseJsonObjectBody(request);
+	if (!parsed.ok) {
+		return json({ success: false, error: parsed.error }, { status: 400 });
 	}
 
-	const code = body.code || "";
+	const code = readString(parsed.data.code) ?? "";
 	const validation = validateInviteCode(code);
 
 	if (!validation.valid) {
@@ -50,25 +49,25 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const clubId = targetClub[0].id;
 	const now = Math.floor(Date.now() / 1000);
 
-	const existingMember = await db
-		.select()
-		.from(clubMembers)
-		.where(and(eq(clubMembers.clubId, clubId), eq(clubMembers.userId, user.id)))
-		.limit(1);
-
-	let role = "member";
-	if (existingMember.length > 0) {
-		role = existingMember[0].role;
-	} else {
-		await db.insert(clubMembers).values({
+	await db
+		.insert(clubMembers)
+		.values({
 			id: `mem-${crypto.randomUUID()}`,
 			clubId,
 			userId: user.id,
 			role: "member",
 			currentPage: 0,
 			joinedAt: now,
-		});
-	}
+		})
+		.onConflictDoNothing();
+
+	const memberRows = await db
+		.select({ role: clubMembers.role })
+		.from(clubMembers)
+		.where(and(eq(clubMembers.clubId, clubId), eq(clubMembers.userId, user.id)))
+		.limit(1);
+
+	const role = memberRows.length > 0 ? memberRows[0].role : "member";
 
 	return json({
 		success: true,

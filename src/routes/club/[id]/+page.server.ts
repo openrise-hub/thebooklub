@@ -3,6 +3,7 @@ import type { ClubMemberRole } from "$lib/server/auth";
 import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
 import { clubMembers, readingCycles, users } from "$lib/server/db/schema";
+import { safeParseStringArray } from "$lib/server/json";
 import type { ReadingCycle } from "$lib/types/cycle";
 import { error, redirect } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
@@ -87,7 +88,7 @@ async function fetchActiveCycle(
 		book: {
 			id: c.bookId,
 			title: c.bookTitle,
-			authors: JSON.parse(c.bookAuthors),
+			authors: safeParseStringArray(c.bookAuthors),
 			description: c.bookDescription ?? undefined,
 			pageCount: c.bookPageCount,
 			requiresManualPages: false,

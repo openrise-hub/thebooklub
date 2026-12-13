@@ -1,4 +1,4 @@
-import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const users = sqliteTable("users", {
 	id: text("id").primaryKey(),
@@ -17,89 +17,149 @@ export const clubs = sqliteTable("clubs", {
 	cadence: text("cadence").notNull(),
 	inviteCode: text("invite_code").notNull().unique(),
 	advancedReviews: integer("advanced_reviews", { mode: "boolean" }).notNull().default(false),
-	createdBy: text("created_by").notNull(),
+	createdBy: text("created_by")
+		.notNull()
+		.references(() => users.id, { onDelete: "cascade" }),
 	createdAt: integer("created_at").notNull(),
 });
 
-export const clubMembers = sqliteTable("club_members", {
-	id: text("id").primaryKey(),
-	clubId: text("club_id").notNull(),
-	userId: text("user_id").notNull(),
-	role: text("role").notNull().default("member"),
-	currentPage: integer("current_page").notNull().default(0),
-	joinedAt: integer("joined_at").notNull(),
-});
+export const clubMembers = sqliteTable(
+	"club_members",
+	{
+		id: text("id").primaryKey(),
+		clubId: text("club_id")
+			.notNull()
+			.references(() => clubs.id, { onDelete: "cascade" }),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		role: text("role").notNull().default("member"),
+		currentPage: integer("current_page").notNull().default(0),
+		joinedAt: integer("joined_at").notNull(),
+	},
+	(table) => [
+		uniqueIndex("club_members_club_user_unique").on(table.clubId, table.userId),
+		index("club_members_club_idx").on(table.clubId),
+	],
+);
 
-export const readingCycles = sqliteTable("reading_cycles", {
-	id: text("id").primaryKey(),
-	clubId: text("club_id").notNull(),
-	bookId: text("book_id").notNull(),
-	bookTitle: text("book_title").notNull(),
-	bookAuthors: text("book_authors").notNull(),
-	bookDescription: text("book_description"),
-	bookPageCount: integer("book_page_count").notNull(),
-	bookCoverUrl: text("book_cover_url"),
-	bookInfoUrl: text("book_info_url"),
-	bookBuyUrl: text("book_buy_url"),
-	bookSourceProvider: text("book_source_provider"),
-	startDate: integer("start_date").notNull(),
-	endDate: integer("end_date").notNull(),
-	cadence: text("cadence").notNull(),
-	status: text("status").notNull().default("active"),
-	pdfKey: text("pdf_key"),
-	createdAt: integer("created_at").notNull(),
-});
+export const readingCycles = sqliteTable(
+	"reading_cycles",
+	{
+		id: text("id").primaryKey(),
+		clubId: text("club_id")
+			.notNull()
+			.references(() => clubs.id, { onDelete: "cascade" }),
+		bookId: text("book_id").notNull(),
+		bookTitle: text("book_title").notNull(),
+		bookAuthors: text("book_authors").notNull(),
+		bookDescription: text("book_description"),
+		bookPageCount: integer("book_page_count").notNull(),
+		bookCoverUrl: text("book_cover_url"),
+		bookInfoUrl: text("book_info_url"),
+		bookBuyUrl: text("book_buy_url"),
+		bookSourceProvider: text("book_source_provider"),
+		startDate: integer("start_date").notNull(),
+		endDate: integer("end_date").notNull(),
+		cadence: text("cadence").notNull(),
+		status: text("status").notNull().default("active"),
+		pdfKey: text("pdf_key"),
+		createdAt: integer("created_at").notNull(),
+	},
+	(table) => [index("reading_cycles_club_status_idx").on(table.clubId, table.status)],
+);
 
-export const discussions = sqliteTable("discussions", {
-	id: text("id").primaryKey(),
-	clubId: text("club_id").notNull(),
-	cycleId: text("cycle_id").notNull(),
-	userId: text("user_id").notNull(),
-	username: text("username").notNull(),
-	avatarUrl: text("avatar_url").notNull(),
-	content: text("content").notNull(),
-	pageReference: integer("page_reference").notNull().default(0),
-	createdAt: integer("created_at").notNull(),
-});
+export const discussions = sqliteTable(
+	"discussions",
+	{
+		id: text("id").primaryKey(),
+		clubId: text("club_id")
+			.notNull()
+			.references(() => clubs.id, { onDelete: "cascade" }),
+		cycleId: text("cycle_id").notNull(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		username: text("username").notNull(),
+		avatarUrl: text("avatar_url").notNull(),
+		content: text("content").notNull(),
+		pageReference: integer("page_reference").notNull().default(0),
+		createdAt: integer("created_at").notNull(),
+	},
+	(table) => [index("discussions_club_cycle_idx").on(table.clubId, table.cycleId)],
+);
 
-export const reviews = sqliteTable("reviews", {
-	id: text("id").primaryKey(),
-	clubId: text("club_id").notNull(),
-	cycleId: text("cycle_id").notNull(),
-	userId: text("user_id").notNull(),
-	username: text("username").notNull(),
-	avatarUrl: text("avatar_url").notNull(),
-	rating: real("rating").notNull(),
-	criteria: text("criteria"),
-	comment: text("comment"),
-	createdAt: integer("created_at").notNull(),
-});
+export const reviews = sqliteTable(
+	"reviews",
+	{
+		id: text("id").primaryKey(),
+		clubId: text("club_id")
+			.notNull()
+			.references(() => clubs.id, { onDelete: "cascade" }),
+		cycleId: text("cycle_id").notNull(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		username: text("username").notNull(),
+		avatarUrl: text("avatar_url").notNull(),
+		rating: real("rating").notNull(),
+		criteria: text("criteria"),
+		comment: text("comment"),
+		createdAt: integer("created_at").notNull(),
+	},
+	(table) => [
+		uniqueIndex("reviews_club_cycle_user_unique").on(table.clubId, table.cycleId, table.userId),
+		index("reviews_club_cycle_idx").on(table.clubId, table.cycleId),
+	],
+);
 
-export const selectionNominations = sqliteTable("selection_nominations", {
-	id: text("id").primaryKey(),
-	clubId: text("club_id").notNull(),
-	bookData: text("book_data").notNull(),
-	colorIndex: integer("color_index").notNull().default(0),
-	nominatedBy: text("nominated_by").notNull(),
-	createdAt: integer("created_at").notNull(),
-});
+export const selectionNominations = sqliteTable(
+	"selection_nominations",
+	{
+		id: text("id").primaryKey(),
+		clubId: text("club_id")
+			.notNull()
+			.references(() => clubs.id, { onDelete: "cascade" }),
+		bookData: text("book_data").notNull(),
+		colorIndex: integer("color_index").notNull().default(0),
+		nominatedBy: text("nominated_by")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		createdAt: integer("created_at").notNull(),
+	},
+	(table) => [index("selection_nominations_club_idx").on(table.clubId)],
+);
 
-export const selectionPolls = sqliteTable("selection_polls", {
-	id: text("id").primaryKey(),
-	clubId: text("club_id").notNull(),
-	status: text("status").notNull().default("active"),
-	expiresAt: integer("expires_at").notNull(),
-	winnerCandidateId: text("winner_candidate_id"),
-	createdAt: integer("created_at").notNull(),
-});
+export const selectionPolls = sqliteTable(
+	"selection_polls",
+	{
+		id: text("id").primaryKey(),
+		clubId: text("club_id")
+			.notNull()
+			.references(() => clubs.id, { onDelete: "cascade" }),
+		status: text("status").notNull().default("active"),
+		expiresAt: integer("expires_at").notNull(),
+		winnerCandidateId: text("winner_candidate_id"),
+		createdAt: integer("created_at").notNull(),
+	},
+	(table) => [index("selection_polls_club_status_idx").on(table.clubId, table.status)],
+);
 
-export const pollVotes = sqliteTable("poll_votes", {
-	id: text("id").primaryKey(),
-	pollId: text("poll_id").notNull(),
-	userId: text("user_id").notNull(),
-	candidateId: text("candidate_id").notNull(),
-	createdAt: integer("created_at").notNull(),
-});
+export const pollVotes = sqliteTable(
+	"poll_votes",
+	{
+		id: text("id").primaryKey(),
+		pollId: text("poll_id")
+			.notNull()
+			.references(() => selectionPolls.id, { onDelete: "cascade" }),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		candidateId: text("candidate_id").notNull(),
+		createdAt: integer("created_at").notNull(),
+	},
+	(table) => [uniqueIndex("poll_votes_poll_user_unique").on(table.pollId, table.userId)],
+);
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;

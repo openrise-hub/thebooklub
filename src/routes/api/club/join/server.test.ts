@@ -40,7 +40,7 @@ describe("POST /api/club/join", () => {
 		await seedTestClub({
 			clubId: clubUuid,
 			inviteCode: "READ-4821",
-			createdBy: "owner-join-1",
+			createdBy: verifiedUser.id,
 		});
 	});
 

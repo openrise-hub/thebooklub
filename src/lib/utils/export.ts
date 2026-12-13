@@ -54,15 +54,15 @@ export interface ClubExportPayload {
 	exportedAt: string;
 }
 
+const FORMULA_PREFIX_PATTERN = /^[\t\r]*[=+\-@]|^[\t\r]/;
+
 export function escapeCsvField(val: unknown): string {
 	if (val === null || val === undefined) {
 		return '""';
 	}
-	const str = String(val);
-	if (str.includes('"') || str.includes(",") || str.includes("\n") || str.includes("\r")) {
-		return `"${str.replace(/"/g, '""')}"`;
-	}
-	return `"${str}"`;
+	const raw = String(val);
+	const neutralized = FORMULA_PREFIX_PATTERN.test(raw) ? `'${raw}` : raw;
+	return `"${neutralized.replace(/"/g, '""')}"`;
 }
 
 export function formatExportSlug(input: string): string {

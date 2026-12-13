@@ -5,11 +5,9 @@ import * as schema from "./schema";
 
 let clientInstance: Client | null = null;
 let dbInstance: LibSQLDatabase<typeof schema> | null = null;
-let initialized = false;
+let initPromise: Promise<void> | null = null;
 
 const INIT_DDL = `
-PRAGMA foreign_keys = OFF;
-
 CREATE TABLE IF NOT EXISTS users (
 	id TEXT PRIMARY KEY,
 	email TEXT NOT NULL UNIQUE,
@@ -27,22 +25,23 @@ CREATE TABLE IF NOT EXISTS clubs (
 	cadence TEXT NOT NULL,
 	invite_code TEXT NOT NULL UNIQUE,
 	advanced_reviews INTEGER NOT NULL DEFAULT 0,
-	created_by TEXT NOT NULL,
+	created_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	created_at INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS club_members (
 	id TEXT PRIMARY KEY,
-	club_id TEXT NOT NULL,
-	user_id TEXT NOT NULL,
+	club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	role TEXT NOT NULL DEFAULT 'member',
 	current_page INTEGER NOT NULL DEFAULT 0,
-	joined_at INTEGER NOT NULL
+	joined_at INTEGER NOT NULL,
+	UNIQUE(club_id, user_id)
 );
 
 CREATE TABLE IF NOT EXISTS reading_cycles (
 	id TEXT PRIMARY KEY,
-	club_id TEXT NOT NULL,
+	club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
 	book_id TEXT NOT NULL,
 	book_title TEXT NOT NULL,
 	book_authors TEXT NOT NULL,
@@ -62,9 +61,9 @@ CREATE TABLE IF NOT EXISTS reading_cycles (
 
 CREATE TABLE IF NOT EXISTS discussions (
 	id TEXT PRIMARY KEY,
-	club_id TEXT NOT NULL,
+	club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
 	cycle_id TEXT NOT NULL,
-	user_id TEXT NOT NULL,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	username TEXT NOT NULL,
 	avatar_url TEXT NOT NULL,
 	content TEXT NOT NULL,
@@ -74,29 +73,30 @@ CREATE TABLE IF NOT EXISTS discussions (
 
 CREATE TABLE IF NOT EXISTS reviews (
 	id TEXT PRIMARY KEY,
-	club_id TEXT NOT NULL,
+	club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
 	cycle_id TEXT NOT NULL,
-	user_id TEXT NOT NULL,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	username TEXT NOT NULL,
 	avatar_url TEXT NOT NULL,
 	rating REAL NOT NULL,
 	criteria TEXT,
 	comment TEXT,
-	created_at INTEGER NOT NULL
+	created_at INTEGER NOT NULL,
+	UNIQUE(club_id, cycle_id, user_id)
 );
 
 CREATE TABLE IF NOT EXISTS selection_nominations (
 	id TEXT PRIMARY KEY,
-	club_id TEXT NOT NULL,
+	club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
 	book_data TEXT NOT NULL,
 	color_index INTEGER NOT NULL DEFAULT 0,
-	nominated_by TEXT NOT NULL,
+	nominated_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	created_at INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS selection_polls (
 	id TEXT PRIMARY KEY,
-	club_id TEXT NOT NULL,
+	club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
 	status TEXT NOT NULL DEFAULT 'active',
 	expires_at INTEGER NOT NULL,
 	winner_candidate_id TEXT,
@@ -105,28 +105,31 @@ CREATE TABLE IF NOT EXISTS selection_polls (
 
 CREATE TABLE IF NOT EXISTS poll_votes (
 	id TEXT PRIMARY KEY,
-	poll_id TEXT NOT NULL,
-	user_id TEXT NOT NULL,
+	poll_id TEXT NOT NULL REFERENCES selection_polls(id) ON DELETE CASCADE,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	candidate_id TEXT NOT NULL,
-	created_at INTEGER NOT NULL
+	created_at INTEGER NOT NULL,
+	UNIQUE(poll_id, user_id)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS club_members_club_user_unique ON club_members(club_id, user_id);
+CREATE INDEX IF NOT EXISTS club_members_club_idx ON club_members(club_id);
+CREATE INDEX IF NOT EXISTS reading_cycles_club_status_idx ON reading_cycles(club_id, status);
+CREATE INDEX IF NOT EXISTS discussions_club_cycle_idx ON discussions(club_id, cycle_id);
+CREATE UNIQUE INDEX IF NOT EXISTS reviews_club_cycle_user_unique ON reviews(club_id, cycle_id, user_id);
+CREATE INDEX IF NOT EXISTS reviews_club_cycle_idx ON reviews(club_id, cycle_id);
+CREATE INDEX IF NOT EXISTS selection_nominations_club_idx ON selection_nominations(club_id);
+CREATE INDEX IF NOT EXISTS selection_polls_club_status_idx ON selection_polls(club_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS poll_votes_poll_user_unique ON poll_votes(poll_id, user_id);
 `;
 
 async function initDatabaseSchema(client: Client, dbUrl: string): Promise<void> {
-	try {
-		await client.execute("PRAGMA foreign_keys = OFF;");
-		await client.execute("PRAGMA busy_timeout = 10000;");
-		if (dbUrl.startsWith("file:")) {
-			try {
-				await client.execute("PRAGMA journal_mode = WAL;");
-			} catch {
-				// Ignore if WAL unsupported in current runtime
-			}
-		}
-		await client.executeMultiple(INIT_DDL);
-	} catch {
-		// Ignore if tables exist or in test environment
+	await client.execute("PRAGMA foreign_keys = ON;");
+	await client.execute("PRAGMA busy_timeout = 10000;");
+	if (dbUrl.startsWith("file:")) {
+		await client.execute("PRAGMA journal_mode = WAL;");
 	}
+	await client.executeMultiple(INIT_DDL);
 }
 
 export async function getDb(): Promise<LibSQLDatabase<typeof schema>> {
@@ -144,11 +147,15 @@ export async function getDb(): Promise<LibSQLDatabase<typeof schema>> {
 		dbInstance = drizzle(clientInstance, { schema });
 	}
 
-	if (!initialized) {
-		await initDatabaseSchema(clientInstance, dbUrl);
-		initialized = true;
+	if (!initPromise) {
+		const currentClient = clientInstance;
+		initPromise = initDatabaseSchema(currentClient, dbUrl).catch((err) => {
+			initPromise = null;
+			throw err;
+		});
 	}
 
+	await initPromise;
 	return dbInstance as LibSQLDatabase<typeof schema>;
 }
 

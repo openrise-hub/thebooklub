@@ -4,6 +4,7 @@ import { CLUB_NAME_MAX_LENGTH, CLUB_NAME_MIN_LENGTH } from "$lib/constants/club"
 import { ROUTES } from "$lib/constants/routes";
 import { getDb } from "$lib/server/db/index";
 import { clubMembers, clubs } from "$lib/server/db/schema";
+import { parseJsonObjectBody, readBoolean, readString } from "$lib/server/validation";
 import { type RequestHandler, json } from "@sveltejs/kit";
 
 export const POST: RequestHandler = async ({ request, locals }) => {
@@ -20,19 +21,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		);
 	}
 
-	let body: {
-		name?: string;
-		cadence?: CadenceType;
-		advancedReviews?: boolean;
-	};
-
-	try {
-		body = await request.json();
-	} catch {
-		return json({ success: false, error: "Invalid JSON payload" }, { status: 400 });
+	const parsed = await parseJsonObjectBody(request);
+	if (!parsed.ok) {
+		return json({ success: false, error: parsed.error }, { status: 400 });
 	}
 
-	const name = (body.name || "").trim();
+	const name = (readString(parsed.data.name) ?? "").trim();
 	if (name.length < CLUB_NAME_MIN_LENGTH || name.length > CLUB_NAME_MAX_LENGTH) {
 		return json(
 			{
@@ -43,34 +37,37 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		);
 	}
 
-	const cadence = body.cadence;
-	if (!cadence || !CADENCE_TYPES.includes(cadence)) {
+	const cadenceRaw = readString(parsed.data.cadence);
+	if (!cadenceRaw || !CADENCE_TYPES.includes(cadenceRaw as CadenceType)) {
 		return json({ success: false, error: "Invalid reading cadence" }, { status: 400 });
 	}
+	const cadence = cadenceRaw as CadenceType;
 
-	const advancedReviews = Boolean(body.advancedReviews);
+	const advancedReviews = readBoolean(parsed.data.advancedReviews) ?? false;
 	const clubId = crypto.randomUUID();
 	const inviteCode = generateInviteCode();
 	const now = Math.floor(Date.now() / 1000);
 
 	const db = await getDb();
-	await db.insert(clubs).values({
-		id: clubId,
-		name,
-		cadence,
-		inviteCode,
-		advancedReviews,
-		createdBy: user.id,
-		createdAt: now,
-	});
+	await db.transaction(async (tx) => {
+		await tx.insert(clubs).values({
+			id: clubId,
+			name,
+			cadence,
+			inviteCode,
+			advancedReviews,
+			createdBy: user.id,
+			createdAt: now,
+		});
 
-	await db.insert(clubMembers).values({
-		id: `mem-${crypto.randomUUID()}`,
-		clubId,
-		userId: user.id,
-		role: "admin",
-		currentPage: 0,
-		joinedAt: now,
+		await tx.insert(clubMembers).values({
+			id: `mem-${crypto.randomUUID()}`,
+			clubId,
+			userId: user.id,
+			role: "admin",
+			currentPage: 0,
+			joinedAt: now,
+		});
 	});
 
 	return json({
