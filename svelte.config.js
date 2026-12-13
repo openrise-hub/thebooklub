@@ -1,18 +1,22 @@
-import autoAdapter from "@sveltejs/adapter-auto";
-import vercelAdapter from "@sveltejs/adapter-vercel";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 
-const isVercel = process.env.VERCEL === "1";
+async function resolveAdapter() {
+	if (process.env.VERCEL === "1" || process.env.DEPLOY_TARGET === "vercel") {
+		const { default: vercelAdapter } = await import("@sveltejs/adapter-vercel");
+		return vercelAdapter({ runtime: "nodejs24.x" });
+	}
+	if (process.env.CF_PAGES === "1" || process.env.DEPLOY_TARGET === "cloudflare") {
+		const { default: cloudflareAdapter } = await import("@sveltejs/adapter-cloudflare");
+		return cloudflareAdapter();
+	}
+	const { default: autoAdapter } = await import("@sveltejs/adapter-auto");
+	return autoAdapter();
+}
 
-/** @type {import('@sveltejs/kit').Config} */
 const config = {
 	preprocess: vitePreprocess(),
 	kit: {
-		adapter: isVercel
-			? vercelAdapter({
-					runtime: "nodejs22.x",
-				})
-			: autoAdapter(),
+		adapter: await resolveAdapter(),
 	},
 };
 

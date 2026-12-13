@@ -3,7 +3,6 @@ export const ROUTES = {
 	CLUB_NEW: "/club/new",
 	CLUB_DASHBOARD: (id: string) => `/club/${id}`,
 	CLUB_HISTORY: (id: string) => `/club/${id}/history`,
-	CLUB_SETTINGS: (id: string) => `/club/${id}/settings`,
 	CLUB_SELECT: (id: string) => `/club/${id}/select`,
 	API_BOOKS_SEARCH: "/api/books/search",
 	API_AUTH: "/api/auth",

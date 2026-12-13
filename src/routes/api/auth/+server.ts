@@ -162,7 +162,7 @@ async function handleLogin(
 }
 
 function validateCredentials(email: string, password: string): string | null {
-	if (!email || !email.includes("@")) {
+	if (!email?.includes("@")) {
 		return "Please enter a valid email address";
 	}
 	if (!password || password.length < PASSWORD_MIN_LENGTH) {

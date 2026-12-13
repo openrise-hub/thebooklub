@@ -10,10 +10,12 @@ Please follow the [Code of Conduct](CODE_OF_CONDUCT.md) in all project spaces.
 
 1. **Requirements:** Node.js 22+ and npm 10+.
 2. **Install:**
+
    ```bash
    npm install --ignore-scripts
    ```
 3. **Run locally:**
+
    ```bash
    npm run dev
    ```

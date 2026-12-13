@@ -16,7 +16,6 @@ describe("Selection Page Candidate Logic", () => {
 		expect(list[1].themeColor).toBe("blue");
 		expect(list[2].themeColor).toBe("green");
 
-		// Remove second candidate (index 1)
 		list = list
 			.filter((c) => c.id !== b2.id)
 			.map((c, idx) => {
@@ -29,7 +28,7 @@ describe("Selection Page Candidate Logic", () => {
 		expect(list[0].themeColor).toBe("purple");
 
 		expect(list[1].title).toBe("Book 3");
-		expect(list[1].themeColor).toBe("blue"); // reassigned index 1
+		expect(list[1].themeColor).toBe("blue");
 	});
 
 	it("reorders candidates correctly when moving up and down", () => {

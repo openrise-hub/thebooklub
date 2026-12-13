@@ -84,29 +84,24 @@ describe("calculateWheelSlices", () => {
 
 describe("calculateSpinTargetAngle", () => {
 	it("calculates forward rotational angle aligning winner slice to pointer at top", () => {
-		const totalCandidates = 4; // 90 deg per slice
+		const totalCandidates = 4;
 
-		// Winner index 0: center is at 45 deg. Top pointer is 0 deg. Alignment = (360 - 45) = 315 deg.
-		// 5 rotations = 1800 deg. Target = 1800 + 315 = 2115 deg.
 		const target0 = calculateSpinTargetAngle(0, totalCandidates, 0, 5);
 		expect(target0).toBe(1800 + 315);
 
-		// Winner index 1: center is at 135 deg. Alignment = (360 - 135) = 225 deg.
 		const target1 = calculateSpinTargetAngle(1, totalCandidates, 0, 5);
 		expect(target1).toBe(1800 + 225);
 
-		// Winner index 2: center is at 225 deg. Alignment = (360 - 225) = 135 deg.
 		const target2 = calculateSpinTargetAngle(2, totalCandidates, 0, 5);
 		expect(target2).toBe(1800 + 135);
 
-		// Winner index 3: center is at 315 deg. Alignment = (360 - 315) = 45 deg.
 		const target3 = calculateSpinTargetAngle(3, totalCandidates, 0, 5);
 		expect(target3).toBe(1800 + 45);
 	});
 
 	it("increments past existing rotation when spun repeatedly", () => {
-		const target1 = calculateSpinTargetAngle(0, 4, 0, 5); // 2115
-		const target2 = calculateSpinTargetAngle(0, 4, target1, 5); // next 5 rotations
+		const target1 = calculateSpinTargetAngle(0, 4, 0, 5);
+		const target2 = calculateSpinTargetAngle(0, 4, target1, 5);
 		expect(target2).toBeGreaterThan(target1);
 		expect(target2 % 360).toBe(target1 % 360);
 	});

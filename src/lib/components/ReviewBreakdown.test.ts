@@ -44,9 +44,7 @@ describe("ReviewBreakdown Rubric Constants and Calculation", () => {
 					emotion: 3,
 				},
 			},
-			{
-				// Review without criteria
-			},
+			{},
 		];
 
 		const averages = calculateCriteriaAverages(sampleReviews);

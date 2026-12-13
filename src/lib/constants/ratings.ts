@@ -1,8 +1,3 @@
-/**
- * Centralized rating criteria and star rating constants.
- * Avoids magic numbers in standard and advanced review systems.
- */
-
 export const STAR_MIN_RATING = 1.0;
 export const STAR_MAX_RATING = 5.0;
 export const STAR_STEP_INCREMENT = 0.5;

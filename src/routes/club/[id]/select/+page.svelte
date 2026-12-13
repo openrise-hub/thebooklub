@@ -6,6 +6,7 @@ import {
 	createCandidateBook,
 	validateCandidateCount,
 } from "$lib/club/selection";
+import { activateClubCycle, castClubPollVote, spinClubRoulette } from "$lib/club/selection-api";
 import BookSearchModal from "$lib/components/BookSearchModal.svelte";
 import Button from "$lib/components/Button.svelte";
 import NominationTray from "$lib/components/NominationTray.svelte";
@@ -128,30 +129,13 @@ async function handleLaunch() {
 	}
 }
 
-async function handleRouletteSpin(): Promise<{ winnerIndex: number }> {
+function handleRouletteSpin(): Promise<{ winnerIndex: number }> {
 	const pool = tiebreakerCandidates ?? candidates;
-	const res = await fetch(`/api/club/${data.clubId}/selection/spin`, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ candidates: pool }),
-	});
-	const result = await res.json();
-	if (!res.ok || !result.success) {
-		throw new Error(result.error || "Failed to spin roulette");
-	}
-	return { winnerIndex: result.winnerIndex };
+	return spinClubRoulette(data.clubId, pool);
 }
 
 async function handlePollVote(candidateId: string): Promise<void> {
-	const res = await fetch(`/api/club/${data.clubId}/selection/poll/vote`, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ candidateId }),
-	});
-	const result = await res.json();
-	if (!res.ok || !result.success) {
-		throw new Error(result.error || "Failed to submit vote");
-	}
+	await castClubPollVote(data.clubId, candidateId);
 	if (livePoll) {
 		livePoll = {
 			...livePoll,
@@ -168,22 +152,7 @@ async function handleActivateWinner(winner: CandidateBook | PollCandidate) {
 	isActivating = true;
 	launchError = null;
 	try {
-		const res = await fetch(`/api/club/${data.clubId}/cycle`, {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
-				id: winner.id,
-				title: winner.title,
-				author: winner.author,
-				coverUrl: winner.coverUrl || undefined,
-				totalPages: winner.totalPages,
-			}),
-		});
-		const result = await res.json();
-		if (!res.ok || !result.success) {
-			launchError = result.error || "Failed to activate reading cycle";
-			return;
-		}
+		await activateClubCycle(data.clubId, winner);
 		toast.success(t("selection_cycle_activated"), { description: winner.title });
 		await goto(ROUTES.CLUB_DASHBOARD(data.clubId));
 	} catch (err) {

@@ -1,8 +1,3 @@
-/**
- * WCAG 2.1 Relative Luminance and Contrast Ratio calculations.
- * Reference: https://www.w3.org/WAI/GL/wiki/Relative_luminance
- */
-
 export function parseHexColor(hex: string): { r: number; g: number; b: number } {
 	const cleanHex = hex.replace("#", "").trim();
 	if (cleanHex.length === 3) {

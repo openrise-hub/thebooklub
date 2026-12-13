@@ -1,6 +1,5 @@
 import { MAX_CANDIDATE_BOOKS, MIN_CANDIDATE_BOOKS } from "$lib/constants/club";
 import {
-	DEFAULT_SELECTION_MODE,
 	SELECTION_COLOR_PALETTE,
 	SELECTION_THEME_COLORS,
 	type SelectionMode,
