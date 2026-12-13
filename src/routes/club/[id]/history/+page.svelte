@@ -281,7 +281,7 @@ function formatDateRange(startDate: number, endDate: number): string {
 		min-height: 100vh;
 		display: flex;
 		flex-direction: column;
-		background-color: var(--bg-primary);
+		background: transparent;
 		color: var(--text-primary);
 	}
 
@@ -370,19 +370,21 @@ function formatDateRange(startDate: number, endDate: number): string {
 	}
 
 	.page-title {
-		font-family: var(--font-sans);
-		font-size: 2rem;
-		font-weight: 900;
+		font-family: var(--font-display);
+		font-size: 2.1rem;
+		font-weight: 800;
 		letter-spacing: -0.02em;
 		text-transform: uppercase;
-		color: var(--text-primary);
+		color: var(--text-on-stage);
+		text-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
 		margin: 0;
 	}
 
 	.page-subtitle {
 		font-family: var(--font-sans);
 		font-size: 1rem;
-		color: var(--text-muted);
+		font-weight: 700;
+		color: var(--text-on-stage-muted);
 		margin: 0;
 		line-height: 1.5;
 	}

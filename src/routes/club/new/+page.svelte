@@ -234,14 +234,25 @@ async function handleCreateClub(event: SubmitEvent) {
 		min-height: 100vh;
 		display: flex;
 		flex-direction: column;
-		background-color: var(--bg-primary);
+		background: transparent;
 		color: var(--text-primary);
 	}
 
 	.wizard-header {
+		position: relative;
 		background-color: var(--bg-surface);
 		border-bottom: var(--border-chunky);
-		padding: 16px 24px;
+		padding: 16px 24px 20px;
+	}
+
+	.wizard-header::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 5px;
+		background: var(--kahoot-ribbon);
 	}
 
 	.header-container {
@@ -304,20 +315,21 @@ async function handleCreateClub(event: SubmitEvent) {
 	}
 
 	.wizard-title {
-		font-family: var(--font-sans);
+		font-family: var(--font-display);
 		font-size: 2.25rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		letter-spacing: -0.02em;
-		color: var(--text-primary);
+		color: var(--text-on-stage);
+		text-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
 		margin: 0;
 	}
 
 	.wizard-subtitle {
 		font-family: var(--font-sans);
 		font-size: 1.05rem;
-		font-weight: 600;
-		color: var(--text-muted);
+		font-weight: 700;
+		color: var(--text-on-stage-muted);
 		margin: 0;
 	}
 

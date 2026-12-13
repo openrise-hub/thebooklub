@@ -85,8 +85,8 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 		</Card>
 	{:else}
 		<div class="hub-grid">
-			{#each myClubs as club (club.id)}
-				<Card padding="md" class="hub-club-card">
+			{#each myClubs as club, idx (club.id)}
+				<Card padding="md" class={`hub-club-card club-stripe-${idx % 4}`}>
 					<div class="club-card-top">
 						<div class="club-cover-thumb">
 							{#if club.activeCycle?.bookCoverUrl}
@@ -212,17 +212,19 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 
 	.hub-title {
 		margin: 0;
-		font-size: 1.5rem;
-		font-weight: 900;
+		font-family: var(--font-display);
+		font-size: 1.65rem;
+		font-weight: 800;
 		text-transform: uppercase;
-		color: var(--text-primary);
+		color: var(--text-on-stage);
+		text-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
 	}
 
 	.hub-subtitle {
 		margin: 2px 0 0;
-		font-size: 0.9rem;
-		color: var(--text-muted);
-		font-weight: 600;
+		font-size: 0.95rem;
+		color: var(--text-on-stage-muted);
+		font-weight: 700;
 	}
 
 	.hub-create-link {
@@ -230,16 +232,22 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 		align-items: center;
 		justify-content: center;
 		min-height: 44px;
-		padding: 8px 16px;
+		padding: 8px 18px;
 		border: var(--border-chunky);
-		border-radius: var(--radius-md);
-		background-color: var(--brand-primary);
-		color: #ffffff;
-		box-shadow: 0 4px 0 var(--brand-shadow);
+		border-radius: 999px;
+		background-color: var(--color-yellow-base);
+		color: var(--color-yellow-text);
+		box-shadow: var(--bevel-highlight), 0 4px 0 var(--color-yellow-shadow);
+		font-family: var(--font-display);
 		font-weight: 800;
 		font-size: 0.85rem;
 		text-transform: uppercase;
 		text-decoration: none;
+		transition: transform 110ms var(--ease-out);
+	}
+
+	.hub-create-link:hover {
+		transform: translateY(-2px);
 	}
 
 	.pending-banner {
@@ -287,6 +295,39 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
+		padding-top: 28px;
+		transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		:global(.hub-club-card:hover) {
+			transform: translateY(-3px);
+		}
+	}
+
+	:global(.hub-club-card)::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 8px;
+	}
+
+	:global(.club-stripe-0)::before {
+		background-color: var(--color-red-base);
+	}
+
+	:global(.club-stripe-1)::before {
+		background-color: var(--color-blue-base);
+	}
+
+	:global(.club-stripe-2)::before {
+		background-color: var(--color-yellow-base);
+	}
+
+	:global(.club-stripe-3)::before {
+		background-color: var(--color-green-base);
 	}
 
 	.club-card-top {

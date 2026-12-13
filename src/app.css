@@ -3,16 +3,20 @@
 :root,
 [data-theme="classic"] {
 	color-scheme: light;
-	--bg-app: #f2f4f8;
+	--bg-app: #381272;
+	--bg-stage-gradient: radial-gradient(circle at 18% 0%, #5b21b6 0%, #46178f 48%, #2b0c5c 100%);
+	--text-on-stage: #ffffff;
+	--text-on-stage-muted: #e6d8ff;
+	--stage-shape-fill: rgba(255, 255, 255, 0.08);
 	--bg-primary: var(--bg-app);
 	--bg-surface: #ffffff;
-	--bg-surface-elevated: #eef1f7;
+	--bg-surface-elevated: #f3effb;
 	--color-surface: var(--bg-surface);
 	--color-elevated: var(--bg-surface-elevated);
-	--text-primary: #1a1a1a;
-	--text-muted: #525866;
+	--text-primary: #1a1523;
+	--text-muted: #524b63;
 	--text-secondary: var(--text-muted);
-	--border-color: #1a1a1a;
+	--border-color: #1c1033;
 	--brand-primary: #46178f;
 	--brand-shadow: #2c0e5b;
 	--brand-text: #ffffff;
@@ -20,20 +24,25 @@
 	--color-purple-base: var(--brand-primary);
 	--color-purple-shadow: var(--brand-shadow);
 	--color-purple: var(--brand-primary);
+	--depth-card: 0 8px 0 rgba(19, 6, 41, 0.36), 0 18px 36px rgba(19, 6, 41, 0.24);
 }
 
 [data-theme="midnight"] {
 	color-scheme: dark;
-	--bg-app: #0e0f14;
+	--bg-app: #0c061d;
+	--bg-stage-gradient: radial-gradient(circle at 80% 0%, #261054 0%, #13082e 50%, #090414 100%);
+	--text-on-stage: #f8f9fa;
+	--text-on-stage-muted: #c6b8eb;
+	--stage-shape-fill: rgba(167, 139, 250, 0.09);
 	--bg-primary: var(--bg-app);
-	--bg-surface: #1a1c24;
-	--bg-surface-elevated: #242834;
+	--bg-surface: #17142b;
+	--bg-surface-elevated: #221d3d;
 	--color-surface: var(--bg-surface);
 	--color-elevated: var(--bg-surface-elevated);
 	--text-primary: #f8f9fa;
-	--text-muted: #b0b6c3;
+	--text-muted: #b8b2cc;
 	--text-secondary: var(--text-muted);
-	--border-color: #495064;
+	--border-color: #463a72;
 	--brand-primary: #6a2cd8;
 	--brand-shadow: #431692;
 	--brand-text: #ffffff;
@@ -41,20 +50,25 @@
 	--color-purple-base: var(--brand-primary);
 	--color-purple-shadow: var(--brand-shadow);
 	--color-purple: #a78bfa;
+	--depth-card: 0 8px 0 rgba(0, 0, 0, 0.55), 0 18px 36px rgba(0, 0, 0, 0.38);
 }
 
 [data-theme="bookshelf"] {
 	color-scheme: light;
-	--bg-app: #f5efeb;
+	--bg-app: #3b1a0e;
+	--bg-stage-gradient: radial-gradient(circle at 25% 0%, #6b3019 0%, #4a2010 50%, #2c1108 100%);
+	--text-on-stage: #fff8f0;
+	--text-on-stage-muted: #f2d9c2;
+	--stage-shape-fill: rgba(255, 224, 178, 0.09);
 	--bg-primary: var(--bg-app);
-	--bg-surface: #fffdfb;
-	--bg-surface-elevated: #f0e6df;
+	--bg-surface: #fffaf3;
+	--bg-surface-elevated: #f5ebe0;
 	--color-surface: var(--bg-surface);
 	--color-elevated: var(--bg-surface-elevated);
-	--text-primary: #2b231d;
-	--text-muted: #66584f;
+	--text-primary: #2b2019;
+	--text-muted: #665245;
 	--text-secondary: var(--text-muted);
-	--border-color: #2b231d;
+	--border-color: #2b1810;
 	--brand-primary: #7a3e26;
 	--brand-shadow: #4d2617;
 	--brand-text: #ffffff;
@@ -62,6 +76,7 @@
 	--color-purple-base: var(--brand-primary);
 	--color-purple-shadow: var(--brand-shadow);
 	--color-purple: var(--brand-primary);
+	--depth-card: 0 8px 0 rgba(25, 10, 4, 0.38), 0 18px 32px rgba(25, 10, 4, 0.22);
 }
 
 :root {
@@ -90,12 +105,19 @@
 	--border-chunky: var(--border-width) var(--border-style) var(--border-color);
 
 	--radius-sm: 10px;
-	--radius-md: 14px;
-	--radius-lg: 20px;
+	--radius-md: 16px;
+	--radius-lg: 22px;
 
-	--depth-card: 0 6px 0 var(--border-color);
 	--depth-button: 0 6px 0 var(--btn-depth-color, var(--border-color));
 	--depth-button-pressed: 0 2px 0 var(--btn-depth-color, var(--border-color));
+	--bevel-highlight: inset 0 2px 0 rgba(255, 255, 255, 0.28);
+	--kahoot-ribbon: linear-gradient(
+		90deg,
+		#e21b3c 0 25%,
+		#1368ce 25% 50%,
+		#ffa602 50% 75%,
+		#26890c 75% 100%
+	);
 
 	--press-offset: 4px;
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -103,6 +125,9 @@
 
 	--font-sans:
 		"Nunito Variable", "Nunito", "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+		sans-serif;
+	--font-display:
+		"Poppins", "Nunito Variable", "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
 		sans-serif;
 }
 
@@ -119,6 +144,8 @@ body {
 	min-height: 100vh;
 	overflow-x: clip;
 	background-color: var(--bg-app);
+	background-image: var(--bg-stage-gradient);
+	background-attachment: fixed;
 	color: var(--text-primary);
 	font-family: var(--font-sans);
 	font-size: 16px;
@@ -176,7 +203,7 @@ select:focus-visible,
 [role="radio"]:focus-visible,
 [role="tab"]:focus-visible,
 [tabindex]:focus-visible {
-	outline: 3px solid var(--border-color);
+	outline: 3px solid var(--color-yellow-base);
 	outline-offset: 3px;
 }
 

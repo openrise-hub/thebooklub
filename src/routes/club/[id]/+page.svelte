@@ -336,8 +336,9 @@ onDestroy(() => {
 					}}
 				>
 					<TabsList aria-label={t("dashboard_sections_aria")} class="booklub-tabs-nav">
-						{#each tabIds as tabId (tabId)}
+						{#each tabIds as tabId, idx (tabId)}
 							<TabsTab value={tabId} class="booklub-tab-button">
+								<span class={`tab-emblem emblem-${idx % 4}`} aria-hidden="true"></span>
 								<span class="tab-label">{t(tabKeys[tabId])}</span>
 							</TabsTab>
 						{/each}
@@ -624,7 +625,7 @@ onDestroy(() => {
 		max-width: 100%;
 		display: flex;
 		flex-direction: column;
-		background-color: var(--bg-primary);
+		background: transparent;
 		color: var(--text-primary);
 	}
 
@@ -650,7 +651,10 @@ onDestroy(() => {
 	.code-badge {
 		background-color: var(--color-yellow-base);
 		color: var(--color-yellow-text);
-		border-color: var(--color-yellow-shadow);
+		border: 2px solid var(--border-color);
+		box-shadow: 0 2px 0 var(--color-yellow-shadow);
+		font-family: var(--font-display);
+		letter-spacing: 0.08em;
 		cursor: pointer;
 	}
 
@@ -750,36 +754,63 @@ onDestroy(() => {
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		padding: 10px 16px;
+		padding: 10px 18px;
 		background-color: var(--bg-surface);
 		border: var(--border-chunky);
 		border-radius: var(--radius-md);
-		box-shadow: 0 4px 0 var(--border-color);
+		box-shadow: var(--bevel-highlight), 0 4px 0 var(--border-color);
 		cursor: pointer;
-		font-family: var(--font-sans);
+		font-family: var(--font-display);
 		font-weight: 800;
-		font-size: 0.95rem;
-		color: var(--text-muted);
+		font-size: 0.92rem;
+		color: var(--text-primary);
 		text-transform: uppercase;
-		letter-spacing: 0.02em;
-		transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out),
+		letter-spacing: 0.03em;
+		transition:
+			transform 110ms var(--ease-out),
+			background-color 140ms var(--ease-out),
 			color 140ms var(--ease-out);
 		white-space: nowrap;
 		min-height: 44px;
 	}
 
+	.tab-emblem {
+		width: 10px;
+		height: 10px;
+		border: 1.5px solid var(--border-color);
+		flex-shrink: 0;
+	}
+
+	.emblem-0 {
+		background-color: var(--color-red-base);
+		border-radius: 2px;
+	}
+	.emblem-1 {
+		background-color: var(--color-blue-base);
+		transform: rotate(45deg);
+	}
+	.emblem-2 {
+		background-color: var(--color-yellow-base);
+		border-radius: 50%;
+	}
+	.emblem-3 {
+		background-color: var(--color-green-base);
+		border-radius: 3px;
+	}
+
 	@media (hover: hover) and (pointer: fine) {
 		:global(.booklub-tab-button:hover) {
 			transform: translateY(-2px);
-			color: var(--text-primary);
+			background-color: var(--bg-surface-elevated);
 		}
 	}
 
 	:global(.booklub-tab-button[data-selected]) {
-		background-color: var(--brand-primary);
-		color: var(--brand-text);
+		background-color: var(--color-yellow-base);
+		color: var(--color-yellow-text);
 		border-color: var(--border-color);
-		box-shadow: 0 4px 0 var(--brand-shadow);
+		box-shadow: var(--bevel-highlight), 0 4px 0 var(--color-yellow-shadow);
+		transform: translateY(-2px);
 	}
 
 	.selection-tab-panel {

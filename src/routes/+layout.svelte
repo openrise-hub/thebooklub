@@ -4,6 +4,7 @@ import "@fontsource/poppins/700.css";
 import "@fontsource/poppins/800.css";
 import "../app.css";
 import { DEFAULT_LOCALE, LOCALE_COOKIE_NAME, type SupportedLocale } from "$lib/constants/i18n";
+import KahootStageBackdrop from "$lib/components/KahootStageBackdrop.svelte";
 import { createLocaleContext, translate } from "$lib/i18n";
 import { flushOfflineQueue } from "$lib/offline/reader-cache";
 import { Toast, ToastClose, ToastDescription, ToastRegion, ToastTitle } from "@ui-sdk/svelte/toast";
@@ -65,6 +66,8 @@ onMount(() => {
 });
 </script>
 
+<KahootStageBackdrop />
+
 <a href="#main-content" class="skip-link">
 	{translate("nav_skip_to_content", undefined, localeStore.current)}
 </a>
@@ -101,6 +104,8 @@ onMount(() => {
 
 <style>
 	.app-container {
+		position: relative;
+		z-index: 1;
 		min-height: 100vh;
 		display: flex;
 		flex-direction: column;
