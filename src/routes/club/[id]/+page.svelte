@@ -32,7 +32,8 @@ import { onDestroy } from "svelte";
 import type { PageData } from "./$types";
 
 const { data }: { data: PageData } = $props();
-const { t } = useI18n();
+const i18n = useI18n();
+const t = i18n.t;
 
 let isPdfReaderOpen = $state(false);
 let isReviewModalOpen = $state(false);
@@ -148,7 +149,7 @@ const tabIds = [
 const cycleEvaluation = $derived(data.activeCycle ? evaluateCycleState(data.activeCycle) : null);
 
 const countdownString = $derived(
-	cycleEvaluation ? formatCountdown(cycleEvaluation) : "No active cycle",
+	cycleEvaluation ? formatCountdown(cycleEvaluation, i18n.locale) : t("dashboard_no_active_cycle"),
 );
 
 const userProgress = $derived.by(() => {
@@ -407,8 +408,8 @@ onDestroy(() => {
 									/>
 								{:else}
 									<div class="panel-placeholder">
-										<h3 class="panel-heading">No Active Cycle</h3>
-										<p class="panel-text">Reviews unlock when an active reading cycle is running.</p>
+										<h3 class="panel-heading">{t("dashboard_no_active_cycle")}</h3>
+										<p class="panel-text">{t("dashboard_reviews_unlock")}</p>
 									</div>
 								{/if}
 							{:else if activeTab === "selection"}

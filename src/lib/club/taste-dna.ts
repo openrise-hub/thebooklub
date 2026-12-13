@@ -1,3 +1,4 @@
+import type { SupportedLocale } from "$lib/constants/i18n";
 import { ADVANCED_CRITERIA_KEYS, type AdvancedCriteriaKey } from "$lib/constants/ratings";
 import type { ReviewCriteriaScores } from "$lib/types/review";
 
@@ -76,34 +77,67 @@ function findTopAxis(axes: Record<AdvancedCriteriaKey, number>): AdvancedCriteri
 	return bestKey;
 }
 
+const ARCHETYPES: Record<
+	"pacesetter" | "critic" | "enthusiast" | "plot" | "emotion" | "writing" | "balanced",
+	Record<SupportedLocale, { archetype: string; summary: string }>
+> = {
+	pacesetter: {
+		en: { archetype: "The Pacesetter", summary: "Always ahead on the reading race track." },
+		es: { archetype: "El Veloz", summary: "Siempre lidera el ritmo en la pista de lectura." },
+	},
+	critic: {
+		en: { archetype: "The Tough Critic", summary: "Holds every chapter to a high bar." },
+		es: { archetype: "Crítico Exigente", summary: "Evalúa cada capítulo con el listón más alto." },
+	},
+	enthusiast: {
+		en: { archetype: "The Enthusiast", summary: "Brings pure joy to every club pick." },
+		es: { archetype: "El Entusiasta", summary: "Aporta entusiasmo en cada lectura del club." },
+	},
+	plot: {
+		en: { archetype: "The Plot Devotee", summary: "Lives for twists and razor-sharp structure." },
+		es: {
+			archetype: "Amante de Tramas",
+			summary: "Disfruta cada giro y una estructura impecable.",
+		},
+	},
+	emotion: {
+		en: { archetype: "The Emotional Heart", summary: "Rates books by how deeply they hit." },
+		es: { archetype: "Corazón Lector", summary: "Califica los libros según cuánto lo conmueven." },
+	},
+	writing: {
+		en: { archetype: "The Style Connoisseur", summary: "Savors standout prose and voice." },
+		es: { archetype: "Esteta de la Prosa", summary: "Saborea el estilo literario y cada frase." },
+	},
+	balanced: {
+		en: { archetype: "The Balanced Reader", summary: "Weighs story, craft, and pacing evenly." },
+		es: { archetype: "Lector Equilibrado", summary: "Valora historia, ritmo y oficio por igual." },
+	},
+};
+
+function resolveArchetypeKey(
+	avgRating: number,
+	clubOverallAvg: number,
+	topAxis: AdvancedCriteriaKey | null,
+	isPacesetter: boolean,
+): keyof typeof ARCHETYPES {
+	if (isPacesetter) return "pacesetter";
+	if (avgRating > 0 && clubOverallAvg > 0 && avgRating <= clubOverallAvg - 0.6) return "critic";
+	if (avgRating >= 4.4) return "enthusiast";
+	if (topAxis === "plot") return "plot";
+	if (topAxis === "emotion") return "emotion";
+	if (topAxis === "writing") return "writing";
+	return "balanced";
+}
+
 function pickMemberArchetype(
 	avgRating: number,
 	clubOverallAvg: number,
 	topAxis: AdvancedCriteriaKey | null,
 	isPacesetter: boolean,
+	locale: SupportedLocale,
 ): { archetype: string; summary: string } {
-	if (isPacesetter) {
-		return { archetype: "The Pacesetter", summary: "Always ahead on the reading race track." };
-	}
-	if (avgRating > 0 && clubOverallAvg > 0 && avgRating <= clubOverallAvg - 0.6) {
-		return { archetype: "The Tough Critic", summary: "Holds every chapter to a high bar." };
-	}
-	if (avgRating >= 4.4) {
-		return { archetype: "The Enthusiast", summary: "Brings pure joy to every club pick." };
-	}
-	if (topAxis === "plot") {
-		return {
-			archetype: "The Plot Devotee",
-			summary: "Lives for twists and razor-sharp structure.",
-		};
-	}
-	if (topAxis === "emotion") {
-		return { archetype: "The Emotional Heart", summary: "Rates books by how deeply they hit." };
-	}
-	if (topAxis === "writing") {
-		return { archetype: "The Style Connoisseur", summary: "Savors standout prose and voice." };
-	}
-	return { archetype: "The Balanced Reader", summary: "Weighs story, craft, and pacing evenly." };
+	const key = resolveArchetypeKey(avgRating, clubOverallAvg, topAxis, isPacesetter);
+	return ARCHETYPES[key][locale];
 }
 
 function computePairMatch(
@@ -123,13 +157,16 @@ function computePairMatch(
 	return Math.max(0, Math.min(100, Math.round((1 - totalDiff / maxPossibleDiff) * 100)));
 }
 
-function compatibilityLabel(matchPercent: number): string {
-	if (matchPercent >= 85) return "Twin Readers";
-	if (matchPercent >= 65) return "Kindred Spirits";
-	return "Friendly Rivals";
+function compatibilityLabel(matchPercent: number, locale: SupportedLocale): string {
+	if (matchPercent >= 85) return locale === "es" ? "Lectores Gemelos" : "Twin Readers";
+	if (matchPercent >= 65) return locale === "es" ? "Almas Afines" : "Kindred Spirits";
+	return locale === "es" ? "Rivales Amistosos" : "Friendly Rivals";
 }
 
-function buildCompatibilityPairs(profiles: MemberTasteProfile[]): ReaderCompatibilityPair[] {
+function buildCompatibilityPairs(
+	profiles: MemberTasteProfile[],
+	locale: SupportedLocale,
+): ReaderCompatibilityPair[] {
 	const pairs: ReaderCompatibilityPair[] = [];
 	for (let i = 0; i < profiles.length; i++) {
 		for (let j = i + 1; j < profiles.length; j++) {
@@ -139,7 +176,7 @@ function buildCompatibilityPairs(profiles: MemberTasteProfile[]): ReaderCompatib
 				userA: profiles[i].username,
 				userB: profiles[j].username,
 				matchPercent: match,
-				label: compatibilityLabel(match),
+				label: compatibilityLabel(match, locale),
 			});
 		}
 	}
@@ -149,6 +186,7 @@ function buildCompatibilityPairs(profiles: MemberTasteProfile[]): ReaderCompatib
 export function computeClubTasteDna(
 	reviews: TasteReviewInput[],
 	members: TasteMemberInput[] = [],
+	locale: SupportedLocale = "en",
 ): ClubTasteDna {
 	const clubAverages = averageCriteria(reviews);
 	const dominantAxis = findTopAxis(clubAverages);
@@ -183,6 +221,7 @@ export function computeClubTasteDna(
 			clubOverallAvg,
 			topAxis,
 			userId === pacesetterId && highestPage > 0,
+			locale,
 		);
 		profiles.push({
 			userId,
@@ -201,6 +240,6 @@ export function computeClubTasteDna(
 		clubAverages,
 		dominantAxis,
 		members: profiles,
-		compatibilityPairs: buildCompatibilityPairs(profiles),
+		compatibilityPairs: buildCompatibilityPairs(profiles, locale),
 	};
 }

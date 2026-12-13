@@ -3,7 +3,7 @@ import "@fontsource-variable/nunito";
 import "@fontsource/poppins/700.css";
 import "@fontsource/poppins/800.css";
 import "../app.css";
-import { DEFAULT_LOCALE } from "$lib/constants/i18n";
+import { DEFAULT_LOCALE, LOCALE_COOKIE_NAME, type SupportedLocale } from "$lib/constants/i18n";
 import { createLocaleContext, translate } from "$lib/i18n";
 import { flushOfflineQueue } from "$lib/offline/reader-cache";
 import { Toast, ToastClose, ToastDescription, ToastRegion, ToastTitle } from "@ui-sdk/svelte/toast";
@@ -26,7 +26,32 @@ $effect(() => {
 	}
 });
 
+function detectBrowserPreferredLocale(): SupportedLocale | null {
+	if (typeof navigator === "undefined") return null;
+	const candidates =
+		Array.isArray(navigator.languages) && navigator.languages.length > 0
+			? navigator.languages
+			: [navigator.language];
+	for (const lang of candidates) {
+		const primary = lang?.trim().toLowerCase().split("-")[0];
+		if (primary === "es") return "es";
+		if (primary === "en") return "en";
+	}
+	return null;
+}
+
 onMount(() => {
+	const hasExplicitCookie = document.cookie
+		.split(";")
+		.some((item) => item.trim().startsWith(`${LOCALE_COOKIE_NAME}=`));
+	if (!hasExplicitCookie) {
+		const browserLocale = detectBrowserPreferredLocale();
+		if (browserLocale && browserLocale !== localeStore.current) {
+			localeStore.current = browserLocale;
+			document.documentElement.setAttribute("lang", browserLocale);
+		}
+	}
+
 	const syncQueuedActions = () => {
 		flushOfflineQueue().catch(() => {});
 	};

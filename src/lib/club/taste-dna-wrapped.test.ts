@@ -88,4 +88,32 @@ describe("Taste DNA & BookLub Wrapped engines", () => {
 		expect(slides.some((s) => s.id === "champion" && s.headline === "Dune")).toBe(true);
 		expect(slides.some((s) => s.id === "polarizing")).toBe(true);
 	});
+
+	it("generates Spanish archetypes, compatibility labels, and Wrapped slides when locale is es", () => {
+		const dna = computeClubTasteDna(
+			[
+				{
+					userId: "u1",
+					username: "Elena",
+					rating: 5,
+					criteria: { plot: 5, characters: 5, pacing: 4, writing: 5, emotion: 5 },
+				},
+				{
+					userId: "u2",
+					username: "Marco",
+					rating: 5,
+					criteria: { plot: 5, characters: 5, pacing: 4, writing: 5, emotion: 5 },
+				},
+			],
+			[{ id: "u1", username: "Elena", currentPage: 150 }],
+			"es",
+		);
+
+		expect(dna.compatibilityPairs[0].label).toBe("Lectores Gemelos");
+		expect(dna.members[0].archetype).toBe("El Veloz");
+
+		const slides = buildClubWrappedDeck("Búhos", [], dna, "es");
+		expect(slides[0].headline).toContain("Páginas Leídas");
+		expect(slides[slides.length - 1].kicker).toBe("ADN Lector del Club");
+	});
 });

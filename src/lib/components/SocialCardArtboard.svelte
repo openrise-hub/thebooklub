@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { SocialCardFormat } from "$lib/constants/social";
+import { useI18n } from "$lib/i18n";
 
 interface Props {
 	clubName: string;
@@ -30,6 +31,7 @@ let {
 	cardRef = $bindable(null),
 	onimageerror,
 }: Props = $props();
+const { t } = useI18n();
 </script>
 
 <div class="card-preview-viewport">
@@ -45,7 +47,7 @@ let {
 				</svg>
 				<span class="club-name-text">{clubName}</span>
 			</div>
-			<span class="app-tag">The Book Club</span>
+			<span class="app-tag">{t("social_brand_tag")}</span>
 		</div>
 
 		<div class="book-showcase">
@@ -74,9 +76,9 @@ let {
 
 			<div class="book-details">
 				<h2 class="card-book-title">{bookTitle}</h2>
-				<p class="card-book-author">by {bookAuthor}</p>
+				<p class="card-book-author">{t("hero_by_authors", { authors: bookAuthor })}</p>
 
-				<div class="rating-strip" aria-label="Rating: {clampedRating} out of 5 stars">
+				<div class="rating-strip" aria-label={t("social_rating_aria", { rating: clampedRating })}>
 					<div class="stars-row">
 						{#each stars as starType, i (i)}
 							<span class="star-icon star-{starType}" aria-hidden="true">
@@ -109,7 +111,7 @@ let {
 		{/if}
 
 		<div class="card-footer">
-			<span class="footer-prompt">Join the discussion at</span>
+			<span class="footer-prompt">{t("social_join_discussion")}</span>
 			<span class="footer-brand">thebookclub.app</span>
 		</div>
 	</div>

@@ -47,7 +47,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		.orderBy(desc(readingCycles.endDate));
 
 	if (cycleRecords.length === 0) {
-		const emptyDna = computeClubTasteDna([], []);
+		const emptyDna = computeClubTasteDna([], [], locals.locale);
 		return {
 			club: {
 				id: actualClubId,
@@ -56,7 +56,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			},
 			pastCycles: [],
 			tasteDna: emptyDna,
-			wrappedSlides: buildClubWrappedDeck(access.club.name, [], emptyDna),
+			wrappedSlides: buildClubWrappedDeck(access.club.name, [], emptyDna, locals.locale),
 		};
 	}
 
@@ -153,6 +153,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			criteria: safeJsonParse<ReviewCriteriaScores | undefined>(r.criteria, undefined),
 		})),
 		memberRows,
+		locals.locale,
 	);
 
 	return {
@@ -163,6 +164,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		},
 		pastCycles,
 		tasteDna,
-		wrappedSlides: buildClubWrappedDeck(access.club.name, pastCycles, tasteDna),
+		wrappedSlides: buildClubWrappedDeck(access.club.name, pastCycles, tasteDna, locals.locale),
 	};
 };

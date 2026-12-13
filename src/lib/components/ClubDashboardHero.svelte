@@ -1,4 +1,5 @@
 <script lang="ts">
+import { useI18n } from "$lib/i18n";
 import type { ReadingCycle } from "$lib/types/cycle";
 import Button from "./Button.svelte";
 import Card from "./Card.svelte";
@@ -28,6 +29,7 @@ const {
 	onopenreview,
 	onopensocial,
 }: Props = $props();
+const { t } = useI18n();
 </script>
 
 <section class="hero-section" aria-labelledby="active-book-title">
@@ -49,7 +51,7 @@ const {
 
 			<div class="hero-details">
 				<div class="hero-top-badges">
-					<span class="status-pill active">Active Reading Cycle</span>
+					<span class="status-pill active">{t("hero_active_cycle")}</span>
 					<span class="status-pill countdown">
 						{countdownString}
 					</span>
@@ -60,7 +62,7 @@ const {
 				</h2>
 
 				<p class="book-main-authors">
-					by {activeCycle.book.authors.join(", ")}
+					{t("hero_by_authors", { authors: activeCycle.book.authors.join(", ") })}
 				</p>
 
 				{#if activeCycle.book.description}
@@ -72,8 +74,8 @@ const {
 				{#if userProgress}
 					<div class="progress-bar-container">
 						<div class="progress-labels">
-							<span class="progress-label-text">Your Reading Progress</span>
-							<span class="progress-pages">Page {userProgress.page} of {userProgress.total} ({userProgress.percent}%)</span>
+							<span class="progress-label-text">{t("hero_your_progress")}</span>
+							<span class="progress-pages">{t("hero_progress_pages", { page: userProgress.page, total: userProgress.total, percent: userProgress.percent })}</span>
 						</div>
 						<div class="progress-track" role="progressbar" aria-valuenow={userProgress.page} aria-valuemin={0} aria-valuemax={userProgress.total}>
 							<div class="progress-fill" style="width: {userProgress.percent}%;"></div>
@@ -84,26 +86,26 @@ const {
 				<div class="hero-actions">
 					{#if activeCycle.pdfKey}
 						<Button variant="purple" size="md" onclick={onopenpdf}>
-							{activeCycle.pdfKey.endsWith(".epub") ? "Read Online (EPUB)" : "Read Online (PDF)"}
+							{activeCycle.pdfKey.endsWith(".epub") ? t("hero_read_epub") : t("hero_read_pdf")}
 						</Button>
 					{:else}
 						<Button variant="purple" size="md" disabled>
-							Read Online (No Book File)
+							{t("hero_no_book_file")}
 						</Button>
 					{/if}
 
 					{#if onopenprogress}
 						<Button variant="green" size="md" onclick={onopenprogress}>
-							Update Progress
+							{t("hero_update_progress")}
 						</Button>
 					{/if}
 
 					<Button variant="yellow" size="md" onclick={onopenreview}>
-						Rate &amp; Review
+						{t("hero_rate_review")}
 					</Button>
 
 					<Button variant="blue" size="md" onclick={onopensocial}>
-						Share Card
+						{t("hero_share_card")}
 					</Button>
 
 					{#if activeCycle.book.buyUrl}
@@ -113,7 +115,7 @@ const {
 							rel="noopener noreferrer"
 							class="action-link-btn"
 						>
-							Explore / Buy &rarr;
+							{t("hero_explore_buy")} &rarr;
 						</a>
 					{/if}
 				</div>

@@ -10,7 +10,8 @@ import type { ArchivedReadingCycle } from "$lib/types/cycle";
 import type { PageData } from "./$types";
 
 const { data }: { data: PageData } = $props();
-const { t } = useI18n();
+const i18n = useI18n();
+const t = i18n.t;
 
 let selectedCycleForReviews = $state<ArchivedReadingCycle | null>(null);
 let selectedCycleForDiscussions = $state<ArchivedReadingCycle | null>(null);
@@ -52,7 +53,7 @@ const totalArchivedReviews = $derived.by(() => {
 
 function formatDate(timestamp: number): string {
 	const date = new Date(timestamp);
-	return date.toLocaleDateString("en-US", {
+	return date.toLocaleDateString(i18n.locale === "es" ? "es-ES" : "en-US", {
 		month: "short",
 		day: "numeric",
 		year: "numeric",
@@ -182,7 +183,7 @@ function formatDateRange(startDate: number, endDate: number): string {
 								<div class="cycle-details">
 									<div class="cycle-badges">
 										<span class="badge cadence-tag">
-											{cycle.cadence} cycle
+											{t("history_cycle_label", { cadence: cycle.cadence === "weekly" ? t("cadence_weekly") : cycle.cadence === "monthly" ? t("cadence_monthly") : t("cadence_custom") })}
 										</span>
 										<span class="badge status-tag" class:purged={cycle.status === "purged"}>
 											{cycle.status === "purged" ? t("history_pdf_purged") : t("cadence_status_completed")}
@@ -193,7 +194,7 @@ function formatDateRange(startDate: number, endDate: number): string {
 									</div>
 
 									<h3 class="book-title">{cycle.book.title}</h3>
-									<p class="book-authors">by {cycle.book.authors.join(", ")}</p>
+									<p class="book-authors">{t("hero_by_authors", { authors: cycle.book.authors.join(", ") })}</p>
 
 									{#if cycle.book.description}
 										<p class="book-description">{cycle.book.description}</p>
@@ -209,7 +210,7 @@ function formatDateRange(startDate: number, endDate: number): string {
 										</div>
 
 										<span class="review-count-text">
-											{cycle.totalReviews ?? (cycle.reviews?.length ?? 0)} member reviews submitted
+											{t("history_member_reviews_count", { count: cycle.totalReviews ?? (cycle.reviews?.length ?? 0) })}
 										</span>
 									</div>
 

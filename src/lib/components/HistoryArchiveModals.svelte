@@ -1,5 +1,6 @@
 <script lang="ts">
 import { CRITERIA_MAX_SCORE, STAR_MAX_RATING } from "$lib/constants/ratings";
+import { useI18n } from "$lib/i18n";
 import type { ArchivedReadingCycle } from "$lib/types/cycle";
 import Button from "./Button.svelte";
 import Modal from "./Modal.svelte";
@@ -14,12 +15,13 @@ interface Props {
 
 const { reviewsCycle, discussionsCycle, formatDate, onclosereviews, onclosediscussions }: Props =
 	$props();
+const { t } = useI18n();
 </script>
 
 {#if reviewsCycle}
 	<Modal
 		isOpen={true}
-		title="Archived Reviews: {reviewsCycle.book.title}"
+		title={t("archive_reviews_title", { title: reviewsCycle.book.title })}
 		onclose={onclosereviews}
 	>
 		<div class="reviews-modal-content">
@@ -32,7 +34,7 @@ const { reviewsCycle, discussionsCycle, formatDate, onclosereviews, onclosediscu
 					<span class="banner-max">/ {STAR_MAX_RATING.toFixed(1)}</span>
 				</div>
 				<span class="banner-count">
-					{reviewsCycle.totalReviews ?? 0} club ratings recorded
+					{t("archive_ratings_recorded", { count: reviewsCycle.totalReviews ?? 0 })}
 				</span>
 			</div>
 
@@ -68,23 +70,23 @@ const { reviewsCycle, discussionsCycle, formatDate, onclosereviews, onclosediscu
 							{#if review.criteria}
 								<div class="criteria-grid">
 									<div class="criterion-item">
-										<span class="criterion-name">Plot:</span>
+										<span class="criterion-name">{t("ratings_plot")}:</span>
 										<span class="criterion-score">{review.criteria.plot} / {CRITERIA_MAX_SCORE}</span>
 									</div>
 									<div class="criterion-item">
-										<span class="criterion-name">Characters:</span>
+										<span class="criterion-name">{t("ratings_characters")}:</span>
 										<span class="criterion-score">{review.criteria.characters} / {CRITERIA_MAX_SCORE}</span>
 									</div>
 									<div class="criterion-item">
-										<span class="criterion-name">Pacing:</span>
+										<span class="criterion-name">{t("ratings_pacing")}:</span>
 										<span class="criterion-score">{review.criteria.pacing} / {CRITERIA_MAX_SCORE}</span>
 									</div>
 									<div class="criterion-item">
-										<span class="criterion-name">Writing:</span>
+										<span class="criterion-name">{t("ratings_writing")}:</span>
 										<span class="criterion-score">{review.criteria.writing} / {CRITERIA_MAX_SCORE}</span>
 									</div>
 									<div class="criterion-item">
-										<span class="criterion-name">Emotion:</span>
+										<span class="criterion-name">{t("ratings_emotion")}:</span>
 										<span class="criterion-score">{review.criteria.emotion} / {CRITERIA_MAX_SCORE}</span>
 									</div>
 								</div>
@@ -92,14 +94,14 @@ const { reviewsCycle, discussionsCycle, formatDate, onclosereviews, onclosediscu
 						</div>
 					{/each}
 				{:else}
-					<p class="no-items-text">No written reviews submitted for this cycle.</p>
+					<p class="no-items-text">{t("archive_no_reviews")}</p>
 				{/if}
 			</div>
 		</div>
 
 		{#snippet footer()}
 			<Button variant="neutral" size="md" onclick={onclosereviews}>
-				Close
+				{t("common_close")}
 			</Button>
 		{/snippet}
 	</Modal>
@@ -108,7 +110,7 @@ const { reviewsCycle, discussionsCycle, formatDate, onclosereviews, onclosediscu
 {#if discussionsCycle}
 	<Modal
 		isOpen={true}
-		title="Discussion Log: {discussionsCycle.book.title}"
+		title={t("archive_discussions_title", { title: discussionsCycle.book.title })}
 		onclose={onclosediscussions}
 	>
 		<div class="discussions-modal-content">
@@ -117,7 +119,7 @@ const { reviewsCycle, discussionsCycle, formatDate, onclosereviews, onclosediscu
 					<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
 				</span>
 				<span class="notice-text">
-					Archived Discussion Log &bull; Read-Only Mode &bull; All Spoilers Revealed
+					{t("archive_readonly_notice")}
 				</span>
 			</div>
 
@@ -137,7 +139,7 @@ const { reviewsCycle, discussionsCycle, formatDate, onclosereviews, onclosediscu
 
 								<div class="message-tags">
 									<span class="page-tag">
-										{message.pageReference === 0 ? "Book-wide" : `Page ${message.pageReference}`}
+										{message.pageReference === 0 ? t("archive_book_wide") : t("archive_page_ref", { page: message.pageReference })}
 									</span>
 									<span class="message-time">{formatDate(message.createdAt)}</span>
 								</div>
@@ -147,14 +149,14 @@ const { reviewsCycle, discussionsCycle, formatDate, onclosereviews, onclosediscu
 						</div>
 					{/each}
 				{:else}
-					<p class="no-items-text">No discussion comments archived for this cycle.</p>
+					<p class="no-items-text">{t("archive_no_discussions")}</p>
 				{/if}
 			</div>
 		</div>
 
 		{#snippet footer()}
 			<Button variant="neutral" size="md" onclick={onclosediscussions}>
-				Close
+				{t("common_close")}
 			</Button>
 		{/snippet}
 	</Modal>
