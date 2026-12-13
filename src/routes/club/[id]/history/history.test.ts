@@ -1,7 +1,15 @@
 import type { UserSession } from "$lib/server/auth";
+import { getDb } from "$lib/server/db/index";
+import { discussions, reviews } from "$lib/server/db/schema";
+import {
+	seedTestClub,
+	seedTestCycle,
+	seedTestMember,
+	seedTestUser,
+} from "$lib/server/test-fixtures";
 import type { ArchivedReadingCycle } from "$lib/types/cycle";
 import type { RequestEvent } from "@sveltejs/kit";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { load } from "./+page.server";
 
 function createMockHistoryEvent(clubId: string, user: UserSession | null): RequestEvent {
@@ -13,9 +21,10 @@ function createMockHistoryEvent(clubId: string, user: UserSession | null): Reque
 }
 
 describe("History Archive Server Load", () => {
+	const clubId = "hist-club-4821";
 	const verifiedUser: UserSession = {
-		id: "user-test-1",
-		email: "reader@example.com",
+		id: "hist-user-test-1",
+		email: "hist-reader@example.com",
 		username: "book_worm",
 		userType: 2,
 		isEmailVerified: true,
@@ -23,8 +32,85 @@ describe("History Archive Server Load", () => {
 		createdAt: 1000,
 	};
 
+	beforeAll(async () => {
+		await seedTestUser(verifiedUser);
+		await seedTestClub({
+			clubId,
+			inviteCode: "HIST-4821",
+			name: "Reading Club Archive",
+			createdBy: verifiedUser.id,
+		});
+		await seedTestMember({ clubId, userId: verifiedUser.id, role: "member" });
+		await seedTestCycle({
+			id: "hist-cycle-2",
+			clubId,
+			bookTitle: "Hyperion",
+			bookAuthors: ["Dan Simmons"],
+			pageCount: 482,
+			startDate: Date.UTC(2026, 0, 8),
+			endDate: Date.UTC(2026, 0, 15),
+			status: "completed",
+		});
+		await seedTestCycle({
+			id: "hist-cycle-1",
+			clubId,
+			bookTitle: "Neuromancer",
+			bookAuthors: ["William Gibson"],
+			pageCount: 271,
+			startDate: Date.UTC(2026, 0, 1),
+			endDate: Date.UTC(2026, 0, 8),
+			status: "purged",
+		});
+
+		const db = await getDb();
+		await db
+			.insert(reviews)
+			.values([
+				{
+					id: "hist-rev-1",
+					clubId,
+					cycleId: "hist-cycle-2",
+					userId: verifiedUser.id,
+					username: verifiedUser.username,
+					avatarUrl: verifiedUser.avatarUrl,
+					rating: 5.0,
+					comment: "Masterpiece.",
+					createdAt: Date.UTC(2026, 0, 14),
+				},
+				{
+					id: "hist-rev-2",
+					clubId,
+					cycleId: "hist-cycle-1",
+					userId: verifiedUser.id,
+					username: verifiedUser.username,
+					avatarUrl: verifiedUser.avatarUrl,
+					rating: 4.5,
+					comment: "Foundational cyberpunk.",
+					createdAt: Date.UTC(2026, 0, 7),
+				},
+			])
+			.onConflictDoNothing();
+
+		await db
+			.insert(discussions)
+			.values([
+				{
+					id: "hist-disc-1",
+					clubId,
+					cycleId: "hist-cycle-2",
+					userId: verifiedUser.id,
+					username: verifiedUser.username,
+					avatarUrl: verifiedUser.avatarUrl,
+					pageReference: 85,
+					content: "Chilling concept.",
+					createdAt: Date.UTC(2026, 0, 10),
+				},
+			])
+			.onConflictDoNothing();
+	});
+
 	it("throws redirect when user is not authenticated", async () => {
-		const event = createMockHistoryEvent("READ-4821", null);
+		const event = createMockHistoryEvent(clubId, null);
 		await expect(load(event as unknown as Parameters<typeof load>[0])).rejects.toThrow();
 	});
 
@@ -34,25 +120,23 @@ describe("History Archive Server Load", () => {
 	});
 
 	it("loads past cycles with reviews and discussions when authenticated", async () => {
-		const event = createMockHistoryEvent("READ-4821", verifiedUser);
+		const event = createMockHistoryEvent(clubId, verifiedUser);
 		const data = await load(event as unknown as Parameters<typeof load>[0]);
 
 		expect(data).toBeDefined();
 		if (!data) throw new Error("Expected data to be returned");
 
-		expect(data.club.id).toBe("READ-4821");
-		expect(data.club.name).toBe("Reading Club READ-4821");
+		expect(data.club.id).toBe(clubId);
+		expect(data.club.name).toBe("Reading Club Archive");
 		expect(data.pastCycles).toBeInstanceOf(Array);
-		expect(data.pastCycles.length).toBeGreaterThan(0);
+		expect(data.pastCycles).toHaveLength(2);
 
 		const firstPastCycle = data.pastCycles[0];
 		expect(firstPastCycle.status).toBe("completed");
 		expect(firstPastCycle.book.title).toBe("Hyperion");
-		expect(firstPastCycle.averageRating).toBe(4.8);
-		expect(firstPastCycle.reviews).toBeDefined();
-		expect(firstPastCycle.reviews?.length).toBe(2);
-		expect(firstPastCycle.discussions).toBeDefined();
-		expect(firstPastCycle.discussions?.length).toBe(2);
+		expect(firstPastCycle.averageRating).toBe(5);
+		expect(firstPastCycle.reviews).toHaveLength(1);
+		expect(firstPastCycle.discussions).toHaveLength(1);
 
 		const secondPastCycle = data.pastCycles[1];
 		expect(secondPastCycle.status).toBe("purged");
@@ -153,8 +237,8 @@ describe("History Archive Aggregations and Formatting", () => {
 				timeZone: "UTC",
 			});
 
-		const formatted = `${formatUtc(startDate)} – ${formatUtc(endDate)}`;
-		expect(formatted).toBe("Jan 8, 2026 – Jan 15, 2026");
+		const formatted = `${formatUtc(startDate)} - ${formatUtc(endDate)}`;
+		expect(formatted).toBe("Jan 8, 2026 - Jan 15, 2026");
 	});
 
 	it("handles empty past cycles list gracefully", () => {

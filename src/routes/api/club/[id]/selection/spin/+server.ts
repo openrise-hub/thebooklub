@@ -1,6 +1,8 @@
 import { pickRandomWinnerIndex } from "$lib/club/roulette";
 import { MAX_CANDIDATE_BOOKS, MIN_CANDIDATE_BOOKS } from "$lib/constants/club";
 import { ROULETTE_SPIN_DURATION_MS } from "$lib/constants/selection";
+import { requireClubAdmin } from "$lib/server/club-auth";
+import { getDb } from "$lib/server/db/index";
 import { type RequestHandler, json } from "@sveltejs/kit";
 
 export const POST: RequestHandler = async ({ params, request, locals }) => {
@@ -15,7 +17,6 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 	}
 
 	let body: {
-		userRole?: "admin" | "member";
 		candidates?: Array<{
 			id: string;
 			title: string;
@@ -31,8 +32,15 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		return json({ error: "Invalid JSON payload" }, { status: 400 });
 	}
 
-	if (body.userRole && body.userRole !== "admin") {
-		return json({ error: "Only club administrators can spin selection roulette" }, { status: 403 });
+	const db = await getDb();
+	const access = await requireClubAdmin(
+		db,
+		clubId,
+		user.id,
+		"Only club administrators can spin selection roulette",
+	);
+	if (!access.ok) {
+		return json({ error: access.error }, { status: access.status });
 	}
 
 	const candidates = body.candidates || [];

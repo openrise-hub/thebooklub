@@ -49,12 +49,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	}
 
 	const advancedReviews = Boolean(body.advancedReviews);
+	const clubId = crypto.randomUUID();
 	const inviteCode = generateInviteCode();
 	const now = Math.floor(Date.now() / 1000);
 
 	const db = await getDb();
 	await db.insert(clubs).values({
-		id: inviteCode,
+		id: clubId,
 		name,
 		cadence,
 		inviteCode,
@@ -64,8 +65,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	});
 
 	await db.insert(clubMembers).values({
-		id: `mem-${crypto.randomUUID().slice(0, 8)}`,
-		clubId: inviteCode,
+		id: `mem-${crypto.randomUUID()}`,
+		clubId,
 		userId: user.id,
 		role: "admin",
 		currentPage: 0,
@@ -74,12 +75,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 	return json({
 		success: true,
-		clubId: inviteCode,
+		clubId,
 		inviteCode,
 		name,
 		cadence,
 		advancedReviews,
 		role: "admin",
-		redirectUrl: ROUTES.CLUB_DASHBOARD(inviteCode),
+		redirectUrl: ROUTES.CLUB_DASHBOARD(clubId),
 	});
 };

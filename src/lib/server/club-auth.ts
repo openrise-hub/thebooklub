@@ -1,0 +1,75 @@
+import type { ClubMemberRole } from "$lib/server/auth";
+import type { getDb } from "$lib/server/db/index";
+import { type Club, type ClubMember, clubMembers, clubs } from "$lib/server/db/schema";
+import { and, eq } from "drizzle-orm";
+
+export type ClubAccessResult =
+	| {
+			ok: true;
+			club: Club;
+			member: ClubMember;
+			role: ClubMemberRole;
+	  }
+	| {
+			ok: false;
+			status: 403 | 404;
+			error: string;
+	  };
+
+export async function requireClubMember(
+	db: Awaited<ReturnType<typeof getDb>>,
+	clubId: string,
+	userId: string,
+): Promise<ClubAccessResult> {
+	const clubRows = await db.select().from(clubs).where(eq(clubs.id, clubId)).limit(1);
+	if (clubRows.length === 0) {
+		return { ok: false, status: 404, error: "Club not found" };
+	}
+
+	const memberRows = await db
+		.select()
+		.from(clubMembers)
+		.where(and(eq(clubMembers.clubId, clubId), eq(clubMembers.userId, userId)))
+		.limit(1);
+
+	if (memberRows.length === 0) {
+		return { ok: false, status: 403, error: "You are not a member of this club" };
+	}
+
+	const role: ClubMemberRole = memberRows[0].role === "admin" ? "admin" : "member";
+	return {
+		ok: true,
+		club: clubRows[0],
+		member: memberRows[0],
+		role,
+	};
+}
+
+export async function requireClubAdmin(
+	db: Awaited<ReturnType<typeof getDb>>,
+	clubId: string,
+	userId: string,
+	forbiddenError = "Only club administrators can perform this action",
+): Promise<ClubAccessResult> {
+	const access = await requireClubMember(db, clubId, userId);
+	if (!access.ok) {
+		return access;
+	}
+
+	if (access.role !== "admin") {
+		return { ok: false, status: 403, error: forbiddenError };
+	}
+
+	return access;
+}
+
+export function isClubScopedPdfKey(clubId: string, fileKey: string): boolean {
+	if (!fileKey || fileKey.includes("..") || fileKey.includes("\\")) {
+		return false;
+	}
+	const sanitizedClub = clubId.replace(/[^a-zA-Z0-9_-]/g, "");
+	if (!sanitizedClub) {
+		return false;
+	}
+	return fileKey.startsWith(`clubs/${sanitizedClub}/`) && fileKey.endsWith(".pdf");
+}

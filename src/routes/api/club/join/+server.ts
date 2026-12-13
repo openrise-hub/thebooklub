@@ -43,32 +43,37 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		.where(eq(clubs.inviteCode, validation.normalized))
 		.limit(1);
 
-	const clubId = targetClub.length > 0 ? targetClub[0].id : validation.normalized;
+	if (targetClub.length === 0) {
+		return json({ success: false, error: "Club not found" }, { status: 404 });
+	}
+
+	const clubId = targetClub[0].id;
 	const now = Math.floor(Date.now() / 1000);
 
-	if (targetClub.length > 0) {
-		const existingMember = await db
-			.select()
-			.from(clubMembers)
-			.where(and(eq(clubMembers.clubId, clubId), eq(clubMembers.userId, user.id)))
-			.limit(1);
+	const existingMember = await db
+		.select()
+		.from(clubMembers)
+		.where(and(eq(clubMembers.clubId, clubId), eq(clubMembers.userId, user.id)))
+		.limit(1);
 
-		if (existingMember.length === 0) {
-			await db.insert(clubMembers).values({
-				id: `mem-${crypto.randomUUID().slice(0, 8)}`,
-				clubId,
-				userId: user.id,
-				role: "member",
-				currentPage: 0,
-				joinedAt: now,
-			});
-		}
+	let role = "member";
+	if (existingMember.length > 0) {
+		role = existingMember[0].role;
+	} else {
+		await db.insert(clubMembers).values({
+			id: `mem-${crypto.randomUUID()}`,
+			clubId,
+			userId: user.id,
+			role: "member",
+			currentPage: 0,
+			joinedAt: now,
+		});
 	}
 
 	return json({
 		success: true,
-		clubId: validation.normalized,
-		role: "member",
-		redirectUrl: ROUTES.CLUB_DASHBOARD(validation.normalized),
+		clubId,
+		role,
+		redirectUrl: ROUTES.CLUB_DASHBOARD(clubId),
 	});
 };

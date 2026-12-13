@@ -1,4 +1,5 @@
 import { validateDiscussionMessage } from "$lib/club/discussion";
+import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
 import { discussions } from "$lib/server/db/schema";
 import type { DiscussionMessage, DiscussionPostRequest } from "$lib/types/discussion";
@@ -21,6 +22,11 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 	}
 
 	const db = await getDb();
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ success: false, error: access.error }, { status: access.status });
+	}
+
 	const records = await db
 		.select()
 		.from(discussions)
@@ -68,12 +74,17 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		return json({ success: false, error: "Invalid JSON request body" }, { status: 400 });
 	}
 
+	const db = await getDb();
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ success: false, error: access.error }, { status: access.status });
+	}
+
 	const validation = validateDiscussionMessage(body.content, body.pageReference, 10000);
 	if (!validation.valid) {
 		return json({ success: false, error: validation.error }, { status: 400 });
 	}
 
-	const db = await getDb();
 	const msgId = `msg-${crypto.randomUUID().slice(0, 8)}`;
 	const now = Date.now();
 	const cycleId = body.cycleId || "cycle-active";

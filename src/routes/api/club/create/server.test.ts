@@ -114,6 +114,8 @@ describe("POST /api/club/create", () => {
 		expect(data.advancedReviews).toBe(true);
 		expect(data.role).toBe("admin");
 		expect(data.inviteCode).toMatch(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
-		expect(data.redirectUrl).toBe(`/club/${data.inviteCode}`);
+		expect(data.clubId).not.toBe(data.inviteCode);
+		expect(data.clubId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+		expect(data.redirectUrl).toBe(`/club/${data.clubId}`);
 	});
 });

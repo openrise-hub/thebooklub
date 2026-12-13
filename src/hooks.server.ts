@@ -10,6 +10,37 @@ import { validateEnv } from "$lib/server/env";
 import { resolveLocaleFromRequest, transformHtmlLang } from "$lib/server/i18n";
 import { type Handle, type RequestEvent, redirect } from "@sveltejs/kit";
 
+const CONTENT_SECURITY_POLICY = [
+	"default-src 'self'",
+	"script-src 'self' 'unsafe-inline' https://*.clerk.accounts.dev https://*.clerk.com",
+	"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+	"img-src 'self' data: blob: https://books.google.com https://covers.openlibrary.org https://www.gravatar.com https://gravatar.com https://img.clerk.com https://images.clerk.dev",
+	"font-src 'self' data: https://fonts.gstatic.com",
+	"connect-src 'self' https://*.r2.cloudflarestorage.com https://*.clerk.accounts.dev https://*.clerk.com https://clerk-telemetry.com",
+	"worker-src 'self' blob:",
+	"frame-ancestors 'none'",
+	"object-src 'none'",
+	"base-uri 'self'",
+	"form-action 'self'",
+].join("; ");
+
+function applySecurityHeaders(response: Response, protocol: string): Response {
+	const headers = new Headers(response.headers);
+	headers.set("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+	headers.set("X-Content-Type-Options", "nosniff");
+	headers.set("X-Frame-Options", "DENY");
+	headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+	headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+	if (protocol === "https:") {
+		headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+	}
+	return new Response(response.body, {
+		status: response.status,
+		statusText: response.statusText,
+		headers,
+	});
+}
+
 function handleAccessGuard(event: RequestEvent, user: UserSession | null): Response | null {
 	const pathname = event.url.pathname;
 	if (!isProtectedRoute(pathname)) return null;
@@ -42,8 +73,7 @@ async function authenticateRequest(
 	serverEnv: ReturnType<typeof validateEnv>,
 ): Promise<UserSession | null> {
 	if (serverEnv.AUTH_PROVIDER === "clerk") {
-		const clerkUser = await resolveClerkUser(event.request, serverEnv);
-		if (clerkUser) return clerkUser;
+		return resolveClerkUser(event.request, serverEnv);
 	}
 
 	const token = extractSessionToken(event);
@@ -61,10 +91,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	const guardResponse = handleAccessGuard(event, user);
 	if (guardResponse) {
-		return guardResponse;
+		return applySecurityHeaders(guardResponse, event.url.protocol);
 	}
 
-	return resolve(event, {
+	const response = await resolve(event, {
 		transformPageChunk: ({ html }) => transformHtmlLang(html, locale),
 	});
+	return applySecurityHeaders(response, event.url.protocol);
 };

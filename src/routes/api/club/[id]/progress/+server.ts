@@ -1,4 +1,5 @@
 import { calculateProgressPercent } from "$lib/club/progress";
+import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
 import { clubMembers, readingCycles } from "$lib/server/db/schema";
 import { type RequestHandler, json } from "@sveltejs/kit";
@@ -61,6 +62,12 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		return json({ success: false, error: "Invalid JSON request body" }, { status: 400 });
 	}
 
+	const db = await getDb();
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ success: false, error: access.error }, { status: access.status });
+	}
+
 	const validation = validateProgressBounds(body.currentPage, body.totalPages);
 	if (!validation.valid) {
 		return json({ success: false, error: validation.error }, { status: 400 });
@@ -71,7 +78,6 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 	const percent = calculateProgressPercent(pageVal, total);
 	const now = Date.now();
 
-	const db = await getDb();
 	await db
 		.update(clubMembers)
 		.set({ currentPage: pageVal })
@@ -104,11 +110,10 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 	}
 
 	const db = await getDb();
-	const member = await db
-		.select()
-		.from(clubMembers)
-		.where(and(eq(clubMembers.clubId, clubId), eq(clubMembers.userId, user.id)))
-		.limit(1);
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ success: false, error: access.error }, { status: access.status });
+	}
 
 	const activeCycle = await db
 		.select()
@@ -116,7 +121,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 		.where(and(eq(readingCycles.clubId, clubId), eq(readingCycles.status, "active")))
 		.limit(1);
 
-	const currentPage = member.length > 0 ? member[0].currentPage : 0;
+	const currentPage = access.member.currentPage;
 	const totalPages = activeCycle.length > 0 ? activeCycle[0].bookPageCount : 100;
 	const percent = calculateProgressPercent(currentPage, totalPages);
 

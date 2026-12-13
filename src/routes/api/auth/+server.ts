@@ -1,4 +1,10 @@
-import { AUTH_COOKIE_NAME, SESSION_MAX_AGE_SECONDS, USER_TYPE_DEFAULT } from "$lib/constants/auth";
+import {
+	AUTH_COOKIE_NAME,
+	PASSWORD_MAX_LENGTH,
+	PASSWORD_MIN_LENGTH,
+	SESSION_MAX_AGE_SECONDS,
+	USER_TYPE_DEFAULT,
+} from "$lib/constants/auth";
 import { type UserSession, createSessionToken, getGravatarUrl } from "$lib/server/auth";
 import { hashPassword, verifyPassword } from "$lib/server/db/crypto";
 import { getDb } from "$lib/server/db/index";
@@ -12,6 +18,23 @@ interface AuthRequestBody {
 	password?: string;
 	username?: string;
 	pendingCode?: string;
+}
+
+const AUTH_RATE_LIMIT_WINDOW_MS = 60_000;
+const AUTH_RATE_LIMIT_MAX_ATTEMPTS = 20;
+const authAttempts = new Map<string, number[]>();
+
+function isRateLimited(key: string): boolean {
+	const now = Date.now();
+	const cutoff = now - AUTH_RATE_LIMIT_WINDOW_MS;
+	const recent = (authAttempts.get(key) ?? []).filter((ts) => ts > cutoff);
+	if (recent.length >= AUTH_RATE_LIMIT_MAX_ATTEMPTS) {
+		authAttempts.set(key, recent);
+		return true;
+	}
+	recent.push(now);
+	authAttempts.set(key, recent);
+	return false;
 }
 
 async function joinPendingClub(
@@ -46,11 +69,12 @@ async function joinPendingClub(
 	}
 }
 
-function setSessionCookie(cookies: Cookies, token: string): void {
+function setSessionCookie(cookies: Cookies, token: string, secure: boolean): void {
 	cookies.set(AUTH_COOKIE_NAME, token, {
 		path: "/",
 		httpOnly: true,
 		sameSite: "lax",
+		secure,
 		maxAge: SESSION_MAX_AGE_SECONDS,
 	});
 }
@@ -59,7 +83,7 @@ async function handleRegister(
 	db: Awaited<ReturnType<typeof getDb>>,
 	body: AuthRequestBody,
 	email: string,
-	authSecret?: string,
+	authSecret: string,
 ): Promise<{ user?: UserSession; token?: string; error?: string }> {
 	const username = (body.username || "").trim();
 	if (!username || username.length < 2) {
@@ -73,7 +97,7 @@ async function handleRegister(
 
 	const passwordHash = await hashPassword(body.password || "");
 	const avatarUrl = await getGravatarUrl(email);
-	const userId = `user-${crypto.randomUUID().slice(0, 8)}`;
+	const userId = `user-${crypto.randomUUID()}`;
 	const now = Math.floor(Date.now() / 1000);
 	const userType = USER_TYPE_DEFAULT;
 
@@ -100,8 +124,7 @@ async function handleRegister(
 		createdAt: now,
 	};
 
-	const secret = authSecret || "fallback-auth-secret-for-session-tokens";
-	const token = await createSessionToken(session, secret);
+	const token = await createSessionToken(session, authSecret);
 	return { user: session, token };
 }
 
@@ -109,7 +132,7 @@ async function handleLogin(
 	db: Awaited<ReturnType<typeof getDb>>,
 	body: AuthRequestBody,
 	email: string,
-	authSecret?: string,
+	authSecret: string,
 ): Promise<{ user?: UserSession; token?: string; error?: string }> {
 	const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
 	if (existing.length === 0) {
@@ -134,8 +157,7 @@ async function handleLogin(
 		createdAt: Math.floor(Date.now() / 1000),
 	};
 
-	const secret = authSecret || "fallback-auth-secret-for-session-tokens";
-	const token = await createSessionToken(session, secret);
+	const token = await createSessionToken(session, authSecret);
 	return { user: session, token };
 }
 
@@ -143,8 +165,11 @@ function validateCredentials(email: string, password: string): string | null {
 	if (!email || !email.includes("@")) {
 		return "Please enter a valid email address";
 	}
-	if (!password || password.length < 6) {
-		return "Password must be at least 6 characters";
+	if (!password || password.length < PASSWORD_MIN_LENGTH) {
+		return `Password must be at least ${PASSWORD_MIN_LENGTH} characters`;
+	}
+	if (password.length > PASSWORD_MAX_LENGTH) {
+		return `Password cannot exceed ${PASSWORD_MAX_LENGTH} characters`;
 	}
 	return null;
 }
@@ -153,7 +178,7 @@ async function executeAuthAction(
 	db: Awaited<ReturnType<typeof getDb>>,
 	body: AuthRequestBody,
 	email: string,
-	authSecret?: string,
+	authSecret: string,
 ): Promise<{ user?: UserSession; token?: string; error?: string }> {
 	const action = body.action || "login";
 	if (action === "register") {
@@ -165,7 +190,7 @@ async function executeAuthAction(
 	return { error: "Unknown action" };
 }
 
-export const POST: RequestHandler = async ({ request, cookies, locals }) => {
+export const POST: RequestHandler = async ({ request, cookies, locals, url }) => {
 	let body: AuthRequestBody;
 	try {
 		body = await request.json();
@@ -178,6 +203,21 @@ export const POST: RequestHandler = async ({ request, cookies, locals }) => {
 		return json({ success: true });
 	}
 
+	if (locals.env.AUTH_PROVIDER === "clerk") {
+		return json(
+			{ success: false, error: "Local authentication is disabled when Clerk is enabled" },
+			{ status: 403 },
+		);
+	}
+
+	const authSecret = locals.env.AUTH_SECRET;
+	if (!authSecret) {
+		return json(
+			{ success: false, error: "Server authentication is misconfigured" },
+			{ status: 500 },
+		);
+	}
+
 	const email = (body.email || "").trim().toLowerCase();
 	const password = body.password || "";
 
@@ -186,8 +226,15 @@ export const POST: RequestHandler = async ({ request, cookies, locals }) => {
 		return json({ success: false, error: validationError }, { status: 400 });
 	}
 
+	if (isRateLimited(email)) {
+		return json(
+			{ success: false, error: "Too many authentication attempts. Please try again later." },
+			{ status: 429 },
+		);
+	}
+
 	const db = await getDb();
-	const result = await executeAuthAction(db, body, email, locals.env.AUTH_SECRET);
+	const result = await executeAuthAction(db, body, email, authSecret);
 
 	if (result.error || !result.user || !result.token) {
 		return json(
@@ -196,6 +243,7 @@ export const POST: RequestHandler = async ({ request, cookies, locals }) => {
 		);
 	}
 
-	setSessionCookie(cookies, result.token);
+	const isSecureCookie = url.protocol === "https:" || locals.env.NODE_ENV === "production";
+	setSessionCookie(cookies, result.token, isSecureCookie);
 	return json({ success: true, user: result.user });
 };
