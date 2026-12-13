@@ -18,6 +18,8 @@ interface Props {
 	cadence: CadenceType;
 	userRole: ClubMemberRole;
 	requireApproval?: boolean;
+	publicSlug?: string | null;
+	isPublicShowcase?: boolean;
 	calendarToken?: string;
 	checkpoints?: ReadingCheckpoint[];
 	currentUser: UserSession | null;
@@ -34,6 +36,8 @@ const {
 	cadence,
 	userRole,
 	requireApproval = false,
+	publicSlug = null,
+	isPublicShowcase = false,
 	calendarToken = "",
 	checkpoints = [],
 	currentUser,
@@ -56,9 +60,48 @@ let isDeletingPdf = $state(false);
 let pdfFeedback = $state<string | null>(null);
 let pdfError = $state<string | null>(null);
 
+let showcaseEnabled = $state(false);
+let showcaseSlug = $state("");
+let isSavingShowcase = $state(false);
+let showcaseFeedback = $state<string | null>(null);
+let showcaseError = $state<string | null>(null);
+
 $effect(() => {
 	selectedCadence = cadence;
+	showcaseEnabled = isPublicShowcase;
+	showcaseSlug = publicSlug ?? "";
 });
+
+async function handleSaveShowcase(event: SubmitEvent) {
+	event.preventDefault();
+	if (!isAdmin || isSavingShowcase) return;
+	isSavingShowcase = true;
+	showcaseFeedback = null;
+	showcaseError = null;
+	try {
+		const res = await fetch(ROUTES.API_CLUB_SHOWCASE(clubId), {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				isPublicShowcase: showcaseEnabled,
+				publicSlug: showcaseSlug,
+			}),
+		});
+		const body = await res.json();
+		if (!res.ok || !body.success) {
+			showcaseError = body.error || t("showcase_save_error");
+			return;
+		}
+		showcaseEnabled = Boolean(body.isPublicShowcase);
+		showcaseSlug = body.publicSlug ?? "";
+		showcaseFeedback = t("showcase_saved");
+		await invalidateAll();
+	} catch {
+		showcaseError = t("showcase_save_error");
+	} finally {
+		isSavingShowcase = false;
+	}
+}
 
 const isAdmin = $derived(userRole === "admin");
 const isStaff = $derived(userRole === "admin" || userRole === "moderator");
@@ -286,6 +329,41 @@ async function handleDeletePdf() {
 				</div>
 			</form>
 		</section>
+		<section class="settings-card">
+			<h3 class="settings-heading">{t("showcase_settings_title")}</h3>
+			<p class="settings-desc">{t("showcase_settings_desc")}</p>
+			<form onsubmit={handleSaveShowcase} class="cadence-form">
+				<label class="showcase-toggle-row">
+					<input type="checkbox" bind:checked={showcaseEnabled} />
+					<span>{t("showcase_enable_label")}</span>
+				</label>
+				<label class="field-group">
+					<span class="field-label">{t("showcase_slug_label")}</span>
+					<input
+						type="text"
+						placeholder="midnight-readers"
+						bind:value={showcaseSlug}
+						class="field-input"
+					/>
+				</label>
+				{#if showcaseError}
+					<div class="status-error" role="alert">{showcaseError}</div>
+				{/if}
+				{#if showcaseFeedback}
+					<div class="status-success" role="status">{showcaseFeedback}</div>
+				{/if}
+				<div class="settings-actions-row">
+					<Button type="submit" variant="purple" size="md" disabled={isSavingShowcase}>
+						{isSavingShowcase ? t("showcase_saving") : t("showcase_save_btn")}
+					</Button>
+					{#if showcaseEnabled && showcaseSlug}
+						<a href={ROUTES.SHOWCASE(showcaseSlug)} target="_blank" rel="noopener noreferrer" class="showcase-preview-link">
+							{t("showcase_open_link")} &rarr;
+						</a>
+					{/if}
+				</div>
+			</form>
+		</section>
 	{/if}
 
 	<section class="settings-card">
@@ -439,5 +517,25 @@ async function handleDeletePdf() {
 		border-radius: var(--radius-sm);
 		font-weight: 700;
 		font-size: 0.85rem;
+	}
+
+	.showcase-toggle-row {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font-weight: 800;
+		font-size: 0.9rem;
+	}
+
+	.showcase-preview-link {
+		display: inline-flex;
+		align-items: center;
+		padding: 8px 14px;
+		border: 2px solid var(--border-color);
+		border-radius: var(--radius-sm);
+		background-color: var(--bg-surface);
+		color: var(--brand-primary);
+		font-weight: 900;
+		text-decoration: none;
 	}
 </style>

@@ -252,6 +252,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			inviteCode: access.club.inviteCode,
 			advancedReviews: access.club.advancedReviews,
 			requireApproval: access.club.requireApproval,
+			publicSlug: access.club.publicSlug,
+			isPublicShowcase: access.club.isPublicShowcase,
 			calendarToken,
 			createdBy: access.club.createdBy,
 			userRole: access.role,

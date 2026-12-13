@@ -19,6 +19,8 @@ export const clubs = sqliteTable("clubs", {
 	advancedReviews: integer("advanced_reviews", { mode: "boolean" }).notNull().default(false),
 	requireApproval: integer("require_approval", { mode: "boolean" }).notNull().default(false),
 	calendarToken: text("calendar_token"),
+	publicSlug: text("public_slug"),
+	isPublicShowcase: integer("is_public_showcase", { mode: "boolean" }).notNull().default(false),
 	createdBy: text("created_by")
 		.notNull()
 		.references(() => users.id, { onDelete: "cascade" }),
