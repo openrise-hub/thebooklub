@@ -33,20 +33,22 @@ const { t } = useI18n();
 </script>
 
 <section class="hero-section" aria-labelledby="active-book-title">
-	<Card padding="lg" class="hero-card">
+	<Card padding="lg" ribbon={true} class="hero-card">
 		<div class="hero-layout">
-			<div class="hero-cover-container">
-				{#if activeCycle.book.coverUrl}
-					<img
-						src={activeCycle.book.coverUrl}
-						alt={activeCycle.book.title}
-						class="hero-cover-img"
-					/>
-				{:else}
-					<div class="hero-cover-placeholder" aria-hidden="true">
-						<svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
-					</div>
-				{/if}
+			<div class="hero-pedestal">
+				<div class="hero-cover-container">
+					{#if activeCycle.book.coverUrl}
+						<img
+							src={activeCycle.book.coverUrl}
+							alt={activeCycle.book.title}
+							class="hero-cover-img"
+						/>
+					{:else}
+						<div class="hero-cover-placeholder" aria-hidden="true">
+							<svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
+						</div>
+					{/if}
+				</div>
 			</div>
 
 			<div class="hero-details">
@@ -83,32 +85,34 @@ const { t } = useI18n();
 					</div>
 				{/if}
 
-				<div class="hero-actions">
+				<div class="hero-action-pad">
 					{#if activeCycle.pdfKey}
-						<Button variant="purple" size="md" onclick={onopenpdf}>
+						<Button variant="red" shape="triangle" size="md" fullWidth onclick={onopenpdf}>
 							{activeCycle.pdfKey.endsWith(".epub") ? t("hero_read_epub") : t("hero_read_pdf")}
 						</Button>
 					{:else}
-						<Button variant="purple" size="md" disabled>
+						<Button variant="red" shape="triangle" size="md" fullWidth disabled>
 							{t("hero_no_book_file")}
 						</Button>
 					{/if}
 
 					{#if onopenprogress}
-						<Button variant="green" size="md" onclick={onopenprogress}>
+						<Button variant="blue" shape="diamond" size="md" fullWidth onclick={onopenprogress}>
 							{t("hero_update_progress")}
 						</Button>
 					{/if}
 
-					<Button variant="yellow" size="md" onclick={onopenreview}>
+					<Button variant="yellow" shape="circle" size="md" fullWidth onclick={onopenreview}>
 						{t("hero_rate_review")}
 					</Button>
 
-					<Button variant="blue" size="md" onclick={onopensocial}>
+					<Button variant="green" shape="square" size="md" fullWidth onclick={onopensocial}>
 						{t("hero_share_card")}
 					</Button>
+				</div>
 
-					{#if activeCycle.book.buyUrl}
+				{#if activeCycle.book.buyUrl}
+					<div class="hero-secondary-row">
 						<a
 							href={activeCycle.book.buyUrl}
 							target="_blank"
@@ -117,8 +121,8 @@ const { t } = useI18n();
 						>
 							{t("hero_explore_buy")} &rarr;
 						</a>
-					{/if}
-				</div>
+					</div>
+				{/if}
 			</div>
 		</div>
 	</Card>
@@ -131,19 +135,35 @@ const { t } = useI18n();
 
 	.hero-layout {
 		display: flex;
-		gap: 28px;
-		align-items: flex-start;
+		gap: 32px;
+		align-items: center;
+	}
+
+	.hero-pedestal {
+		position: relative;
+		padding: 14px;
+		border-radius: var(--radius-lg);
+		background: radial-gradient(circle at center, rgba(255, 166, 2, 0.24) 0%, rgba(70, 23, 143, 0.08) 70%, transparent 100%);
+		flex-shrink: 0;
 	}
 
 	.hero-cover-container {
-		width: 140px;
-		height: 210px;
+		width: 156px;
+		height: 232px;
 		flex-shrink: 0;
 		border: var(--border-chunky);
 		border-radius: var(--radius-md);
 		overflow: hidden;
 		background-color: var(--bg-surface-elevated);
-		box-shadow: 0 4px 0 var(--border-color);
+		box-shadow: 0 8px 0 var(--border-color);
+		transform: rotate(-2deg);
+		transition: transform 180ms var(--ease-out);
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.hero-pedestal:hover .hero-cover-container {
+			transform: rotate(0deg) translateY(-3px);
+		}
 	}
 
 	.hero-cover-img {
@@ -201,9 +221,9 @@ const { t } = useI18n();
 	}
 
 	.book-main-title {
-		font-family: var(--font-sans);
-		font-size: 2rem;
-		font-weight: 900;
+		font-family: var(--font-display);
+		font-size: 2.1rem;
+		font-weight: 800;
 		letter-spacing: -0.02em;
 		color: var(--text-primary);
 		margin: 0;
@@ -254,25 +274,36 @@ const { t } = useI18n();
 	}
 
 	.progress-track {
-		height: 14px;
+		height: 18px;
 		background-color: var(--bg-surface-elevated);
-		border: 2px solid var(--border-color);
-		border-radius: var(--radius-sm);
+		border: var(--border-chunky);
+		border-radius: 999px;
 		overflow: hidden;
 	}
 
 	.progress-fill {
 		height: 100%;
-		background-color: var(--color-green-base);
-		transition: width 0.3s ease;
+		background: repeating-linear-gradient(
+			-45deg,
+			var(--color-green-base),
+			var(--color-green-base) 10px,
+			#32a814 10px,
+			#32a814 20px
+		);
+		transition: width 300ms var(--ease-out);
 	}
 
-	.hero-actions {
+	.hero-action-pad {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 12px;
+		margin-top: 10px;
+	}
+
+	.hero-secondary-row {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		margin-top: 8px;
-		flex-wrap: wrap;
+		margin-top: 6px;
 	}
 
 	.action-link-btn {
@@ -312,16 +343,21 @@ const { t } = useI18n();
 			justify-content: center;
 		}
 
-		.progress-bar-container {
+		.progress-bar-container,
+		.hero-action-pad {
 			width: 100%;
 		}
 
-		.hero-actions {
+		.hero-action-pad {
+			grid-template-columns: 1fr;
+		}
+
+		.hero-secondary-row {
 			justify-content: center;
 		}
 
 		.book-main-title {
-			font-size: 1.6rem;
+			font-size: 1.65rem;
 		}
 	}
 </style>

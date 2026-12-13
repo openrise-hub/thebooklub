@@ -68,7 +68,7 @@ const { t } = useI18n();
 		min-height: 100vh;
 		display: flex;
 		flex-direction: column;
-		background-color: var(--bg-primary);
+		background: transparent;
 		color: var(--text-primary);
 	}
 
@@ -165,8 +165,11 @@ const { t } = useI18n();
 
 	.section-heading {
 		margin: 0 0 12px;
-		font-size: 1.35rem;
-		font-weight: 900;
+		font-family: var(--font-display);
+		font-size: 1.45rem;
+		font-weight: 800;
 		text-transform: uppercase;
+		color: var(--text-on-stage);
+		text-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
 	}
 </style>

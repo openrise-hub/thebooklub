@@ -462,7 +462,7 @@ onDestroy(() => {
 		min-height: 100vh;
 		display: flex;
 		flex-direction: column;
-		background-color: var(--bg-primary);
+		background: transparent;
 		color: var(--text-primary);
 	}
 
@@ -506,14 +506,17 @@ onDestroy(() => {
 
 	.hero-title {
 		margin: 0;
-		font-size: 1.85rem;
-		font-weight: 900;
+		font-family: var(--font-display);
+		font-size: 2rem;
+		font-weight: 800;
 		text-transform: uppercase;
+		color: var(--text-on-stage);
+		text-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
 	}
 
 	.hero-sub {
 		margin: 4px 0 0;
-		color: var(--text-muted);
+		color: var(--text-on-stage-muted);
 		font-weight: 700;
 	}
 
@@ -590,18 +593,22 @@ onDestroy(() => {
 	}
 
 	.countdown-stage {
-		padding: 40px 16px;
+		padding: 48px 20px;
 		text-align: center;
 		border: var(--border-chunky);
-		border-radius: var(--radius-md);
-		background-color: var(--brand-primary);
-		color: #ffffff;
+		border-radius: var(--radius-lg);
+		background: var(--bg-stage-gradient);
+		color: var(--text-on-stage);
+		box-shadow: inset 0 0 0 4px var(--color-yellow-base), var(--depth-card);
 	}
 
 	.countdown-number {
-		font-size: 4rem;
-		font-weight: 900;
+		font-family: var(--font-display);
+		font-size: 4.5rem;
+		font-weight: 800;
 		line-height: 1;
+		color: var(--color-yellow-base);
+		text-shadow: 0 5px 0 rgba(0, 0, 0, 0.4);
 	}
 
 	.countdown-caption {

@@ -4,6 +4,7 @@ import type { Snippet } from "svelte";
 
 interface Props {
 	variant?: ActionColorVariant | "neutral";
+	shape?: "triangle" | "diamond" | "circle" | "square";
 	type?: "button" | "submit" | "reset";
 	disabled?: boolean;
 	fullWidth?: boolean;
@@ -17,6 +18,7 @@ interface Props {
 
 const {
 	variant = "purple",
+	shape,
 	type = "button",
 	disabled = false,
 	fullWidth = false,
@@ -39,6 +41,23 @@ const {
 	class:full-width={fullWidth}
 	{onclick}
 >
+	{#if shape === "triangle"}
+		<svg class="btn-shape" viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+			<polygon points="10,2 19,18 1,18" />
+		</svg>
+	{:else if shape === "diamond"}
+		<svg class="btn-shape" viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+			<polygon points="10,1 19,10 10,19 1,10" />
+		</svg>
+	{:else if shape === "circle"}
+		<svg class="btn-shape" viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+			<circle cx="10" cy="10" r="8" />
+		</svg>
+	{:else if shape === "square"}
+		<svg class="btn-shape" viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+			<rect x="2.5" y="2.5" width="15" height="15" rx="2.5" />
+		</svg>
+	{/if}
 	{#if children}
 		{@render children()}
 	{/if}
@@ -49,9 +68,10 @@ const {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		gap: 8px;
 		min-height: 44px;
 		min-width: 44px;
-		font-family: var(--font-sans);
+		font-family: var(--font-display);
 		font-weight: 800;
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
@@ -59,8 +79,15 @@ const {
 		border-radius: var(--radius-md);
 		cursor: pointer;
 		user-select: none;
-		transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
-		box-shadow: 0 6px 0 var(--btn-shadow);
+		transition:
+			transform 110ms var(--ease-out),
+			box-shadow 110ms var(--ease-out),
+			filter 140ms var(--ease-out);
+		box-shadow: var(--bevel-highlight), 0 6px 0 var(--btn-shadow);
+	}
+
+	.btn-shape {
+		flex-shrink: 0;
 	}
 
 	.size-sm {
@@ -68,21 +95,21 @@ const {
 		font-size: 0.85rem;
 		min-height: 44px;
 		border-radius: var(--radius-sm);
-		box-shadow: 0 4px 0 var(--btn-shadow);
+		box-shadow: var(--bevel-highlight), 0 4px 0 var(--btn-shadow);
 	}
 
 	.size-md {
 		padding: 12px 22px;
-		font-size: 1rem;
+		font-size: 0.98rem;
 		border-radius: var(--radius-md);
-		box-shadow: 0 6px 0 var(--btn-shadow);
+		box-shadow: var(--bevel-highlight), 0 6px 0 var(--btn-shadow);
 	}
 
 	.size-lg {
 		padding: 16px 28px;
 		font-size: 1.15rem;
 		border-radius: var(--radius-lg);
-		box-shadow: 0 8px 0 var(--btn-shadow);
+		box-shadow: var(--bevel-highlight), 0 8px 0 var(--btn-shadow);
 	}
 
 	.full-width {
@@ -127,23 +154,24 @@ const {
 
 	@media (hover: hover) and (pointer: fine) {
 		.chunky-button:hover:not(:disabled) {
-			filter: brightness(1.04);
+			transform: translateY(-2px);
+			filter: brightness(1.06);
 		}
 	}
 
 	.chunky-button:active:not(:disabled) {
-		transform: translateY(var(--press-offset)) scale(0.98);
-		box-shadow: 0 2px 0 var(--btn-shadow);
+		transform: translateY(var(--press-offset)) scale(0.985);
+		box-shadow: var(--bevel-highlight), 0 2px 0 var(--btn-shadow);
 	}
 
 	.size-sm:active:not(:disabled) {
-		transform: translateY(2px);
-		box-shadow: 0 2px 0 var(--btn-shadow);
+		transform: translateY(2px) scale(0.985);
+		box-shadow: var(--bevel-highlight), 0 2px 0 var(--btn-shadow);
 	}
 
 	.size-lg:active:not(:disabled) {
-		transform: translateY(5px);
-		box-shadow: 0 3px 0 var(--btn-shadow);
+		transform: translateY(5px) scale(0.985);
+		box-shadow: var(--bevel-highlight), 0 3px 0 var(--btn-shadow);
 	}
 
 	.chunky-button:focus-visible {

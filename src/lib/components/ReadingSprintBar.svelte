@@ -312,14 +312,26 @@ onDestroy(() => {
 
 <style>
 	.sprint-bar {
+		position: relative;
+		overflow: hidden;
 		background-color: var(--bg-surface);
 		border: var(--border-chunky);
-		border-radius: var(--radius-md);
-		box-shadow: 0 5px 0 var(--border-color);
-		padding: 16px 18px;
+		border-radius: var(--radius-lg);
+		box-shadow: var(--depth-card);
+		padding: 20px 20px 16px;
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
+	}
+
+	.sprint-bar::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 6px;
+		background: var(--kahoot-ribbon);
 	}
 
 	.sprint-main-row {
@@ -357,17 +369,19 @@ onDestroy(() => {
 
 	.sprint-heading {
 		margin: 0;
-		font-size: 1rem;
-		font-weight: 900;
+		font-family: var(--font-display);
+		font-size: 1.05rem;
+		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--text-primary);
 	}
 
 	.clock-pill,
 	.pages-pill {
-		font-size: 0.78rem;
-		font-weight: 900;
-		padding: 3px 9px;
+		font-family: var(--font-display);
+		font-size: 0.8rem;
+		font-weight: 800;
+		padding: 4px 11px;
 		border: 2px solid var(--border-color);
 		border-radius: 999px;
 	}
@@ -399,17 +413,23 @@ onDestroy(() => {
 	.club-night-link {
 		display: inline-flex;
 		align-items: center;
-		min-height: 40px;
-		padding: 8px 14px;
-		border: 2px solid var(--border-color);
+		min-height: 44px;
+		padding: 8px 16px;
+		border: var(--border-chunky);
 		border-radius: var(--radius-sm);
-		box-shadow: 0 3px 0 var(--border-color);
+		box-shadow: var(--bevel-highlight), 0 4px 0 var(--color-yellow-shadow);
 		background-color: var(--color-yellow-base);
 		color: var(--color-yellow-text);
-		font-family: var(--font-sans);
+		font-family: var(--font-display);
 		font-size: 0.85rem;
-		font-weight: 900;
+		font-weight: 800;
+		text-transform: uppercase;
 		text-decoration: none;
+		transition: transform 110ms var(--ease-out);
+	}
+
+	.club-night-link:hover {
+		transform: translateY(-2px);
 	}
 
 	.sprint-sub-row {

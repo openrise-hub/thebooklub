@@ -457,25 +457,36 @@ function handleTiebreaker(tied: Array<PollCandidate | CandidateBook>) {
 
 	.back-link {
 		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		padding: 6px 14px;
+		border: 2px solid var(--border-color);
+		border-radius: 999px;
+		background-color: var(--bg-surface);
 		font-size: 0.85rem;
 		font-weight: 800;
-		color: var(--brand-primary);
+		color: var(--text-primary);
 		text-decoration: none;
+		box-shadow: 0 3px 0 var(--border-color);
 	}
 
 	.back-link:hover {
-		text-decoration: underline;
+		transform: translateY(-1px);
 	}
 
 	.hub-title {
-		font-size: 1.85rem;
-		font-weight: 900;
+		font-family: var(--font-display);
+		font-size: 2rem;
+		font-weight: 800;
 		letter-spacing: -0.02em;
+		color: var(--text-on-stage);
+		text-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
 	}
 
 	.hub-sub {
-		font-size: 0.95rem;
-		color: var(--text-muted);
+		font-size: 0.98rem;
+		font-weight: 700;
+		color: var(--text-on-stage-muted);
 		max-width: 640px;
 		line-height: 1.4;
 	}
@@ -490,7 +501,7 @@ function handleTiebreaker(tied: Array<PollCandidate | CandidateBook>) {
 		background-color: var(--bg-surface);
 		border: var(--border-chunky);
 		border-radius: var(--radius-lg);
-		box-shadow: 0 4px 0 var(--border-color);
+		box-shadow: var(--depth-card);
 		padding: 20px;
 		display: flex;
 		flex-direction: column;
@@ -678,6 +689,11 @@ function handleTiebreaker(tied: Array<PollCandidate | CandidateBook>) {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
+		background-color: var(--bg-surface);
+		border: var(--border-chunky);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--depth-card);
+		padding: 20px;
 	}
 
 	.nomination-header-row {
