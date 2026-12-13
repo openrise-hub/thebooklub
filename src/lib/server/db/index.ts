@@ -184,6 +184,65 @@ CREATE TABLE IF NOT EXISTS reading_highlights (
 	created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS reading_sprints (
+	id TEXT PRIMARY KEY,
+	club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+	cycle_id TEXT REFERENCES reading_cycles(id) ON DELETE SET NULL,
+	host_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	host_username TEXT NOT NULL,
+	duration_minutes INTEGER NOT NULL,
+	started_at INTEGER NOT NULL,
+	ends_at INTEGER NOT NULL,
+	status TEXT NOT NULL DEFAULT 'active'
+);
+
+CREATE TABLE IF NOT EXISTS sprint_participants (
+	id TEXT PRIMARY KEY,
+	sprint_id TEXT NOT NULL REFERENCES reading_sprints(id) ON DELETE CASCADE,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	username TEXT NOT NULL,
+	avatar_url TEXT NOT NULL,
+	start_page INTEGER NOT NULL DEFAULT 0,
+	current_page INTEGER NOT NULL DEFAULT 0,
+	joined_at INTEGER NOT NULL,
+	updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS club_night_sessions (
+	id TEXT PRIMARY KEY,
+	club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+	cycle_id TEXT REFERENCES reading_cycles(id) ON DELETE SET NULL,
+	host_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	status TEXT NOT NULL DEFAULT 'collecting',
+	reveal_at INTEGER,
+	reactions_json TEXT NOT NULL DEFAULT '{}',
+	created_at INTEGER NOT NULL,
+	updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS club_night_ballots (
+	id TEXT PRIMARY KEY,
+	session_id TEXT NOT NULL REFERENCES club_night_sessions(id) ON DELETE CASCADE,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	username TEXT NOT NULL,
+	avatar_url TEXT NOT NULL,
+	rating INTEGER NOT NULL,
+	criteria_json TEXT NOT NULL DEFAULT '{}',
+	hot_take TEXT,
+	locked_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS club_night_queue (
+	id TEXT PRIMARY KEY,
+	session_id TEXT NOT NULL REFERENCES club_night_sessions(id) ON DELETE CASCADE,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	username TEXT NOT NULL,
+	avatar_url TEXT NOT NULL,
+	topic TEXT,
+	status TEXT NOT NULL DEFAULT 'waiting',
+	created_at INTEGER NOT NULL
+);
+
 CREATE UNIQUE INDEX IF NOT EXISTS club_members_club_user_unique ON club_members(club_id, user_id);
 CREATE INDEX IF NOT EXISTS club_members_club_idx ON club_members(club_id);
 CREATE UNIQUE INDEX IF NOT EXISTS club_join_requests_club_user_unique ON club_join_requests(club_id, user_id);
@@ -200,6 +259,11 @@ CREATE INDEX IF NOT EXISTS cycle_checkpoints_club_cycle_idx ON cycle_checkpoints
 CREATE INDEX IF NOT EXISTS cycle_wiki_entries_club_cycle_idx ON cycle_wiki_entries(club_id, cycle_id);
 CREATE INDEX IF NOT EXISTS club_webhooks_club_idx ON club_webhooks(club_id);
 CREATE INDEX IF NOT EXISTS reading_highlights_club_cycle_page_idx ON reading_highlights(club_id, cycle_id, page_number);
+CREATE INDEX IF NOT EXISTS reading_sprints_club_status_idx ON reading_sprints(club_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS sprint_participants_sprint_user_unique ON sprint_participants(sprint_id, user_id);
+CREATE INDEX IF NOT EXISTS club_night_sessions_club_idx ON club_night_sessions(club_id);
+CREATE UNIQUE INDEX IF NOT EXISTS club_night_ballots_session_user_unique ON club_night_ballots(session_id, user_id);
+CREATE INDEX IF NOT EXISTS club_night_queue_session_idx ON club_night_queue(session_id);
 `;
 
 async function ensureColumn(
