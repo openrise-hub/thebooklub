@@ -14,5 +14,10 @@ export const ROUTES = {
 	API_CLUB_DISCUSSIONS: (id: string) => `/api/club/${id}/discussions`,
 	API_CLUB_REVIEWS: (id: string) => `/api/club/${id}/reviews`,
 	API_CLUB_MEMBERS: (id: string) => `/api/club/${id}/members`,
+	API_CLUB_CHECKPOINTS: (id: string) => `/api/club/${id}/checkpoints`,
+	API_CLUB_WIKI: (id: string) => `/api/club/${id}/wiki`,
+	API_CLUB_WEBHOOKS: (id: string) => `/api/club/${id}/webhooks`,
+	API_CLUB_CALENDAR: (id: string, token: string) =>
+		`/api/club/${id}/calendar.ics?token=${encodeURIComponent(token)}`,
 	API_CRON_PURGE: "/api/cron/purge",
 } as const;

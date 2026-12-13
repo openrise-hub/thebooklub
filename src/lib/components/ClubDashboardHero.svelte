@@ -14,12 +14,20 @@ interface Props {
 	countdownString: string;
 	userProgress: UserProgress | null;
 	onopenpdf: () => void;
+	onopenprogress?: () => void;
 	onopenreview: () => void;
 	onopensocial: () => void;
 }
 
-const { activeCycle, countdownString, userProgress, onopenpdf, onopenreview, onopensocial }: Props =
-	$props();
+const {
+	activeCycle,
+	countdownString,
+	userProgress,
+	onopenpdf,
+	onopenprogress,
+	onopenreview,
+	onopensocial,
+}: Props = $props();
 </script>
 
 <section class="hero-section" aria-labelledby="active-book-title">
@@ -81,6 +89,12 @@ const { activeCycle, countdownString, userProgress, onopenpdf, onopenreview, ono
 					{:else}
 						<Button variant="purple" size="md" disabled>
 							Read Online (No PDF)
+						</Button>
+					{/if}
+
+					{#if onopenprogress}
+						<Button variant="green" size="md" onclick={onopenprogress}>
+							Update Progress
 						</Button>
 					{/if}
 

@@ -26,6 +26,8 @@ let selectedBook = $state<NormalizedBook | null>(null);
 let manualPageInput = $state<string>("");
 let searchError = $state("");
 let isManualMode = $state(false);
+let isScanningIsbn = $state(false);
+let isbnScanMessage = $state("");
 
 let manualTitle = $state("");
 let manualAuthor = $state("");
@@ -67,6 +69,8 @@ function resetState() {
 	manualPageInput = "";
 	searchError = "";
 	isManualMode = false;
+	isScanningIsbn = false;
+	isbnScanMessage = "";
 	manualTitle = "";
 	manualAuthor = "";
 	manualPages = "";
@@ -77,6 +81,90 @@ function resetState() {
 function handleClose() {
 	resetState();
 	onclose();
+}
+
+async function runCatalogSearch(trimmed: string) {
+	clearPendingSearch();
+	if (trimmed.length < 2) {
+		searchResults = [];
+		isSearching = false;
+		return;
+	}
+	isSearching = true;
+	searchError = "";
+	const controller = new AbortController();
+	searchController = controller;
+	try {
+		const res = await fetch(`${ROUTES.API_BOOKS_SEARCH}?q=${encodeURIComponent(trimmed)}`, {
+			signal: controller.signal,
+		});
+		if (!res.ok) {
+			searchError = "Search failed. Please try again.";
+			searchResults = [];
+			return;
+		}
+		const data: BookSearchResponse = await res.json();
+		searchResults = data.results || [];
+	} catch (err) {
+		if (err instanceof DOMException && err.name === "AbortError") {
+			return;
+		}
+		searchError = "Network error. Please verify your connection.";
+		searchResults = [];
+	} finally {
+		if (searchController === controller) {
+			searchController = null;
+			isSearching = false;
+		}
+	}
+}
+
+async function handleScanIsbn() {
+	isbnScanMessage = "";
+	const detectorCtor =
+		typeof window !== "undefined"
+			? (
+					window as unknown as {
+						BarcodeDetector?: new (opts: {
+							formats: string[];
+						}) => {
+							detect: (src: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
+						};
+					}
+				).BarcodeDetector
+			: undefined;
+
+	if (!detectorCtor || !navigator.mediaDevices?.getUserMedia) {
+		isbnScanMessage =
+			"Camera barcode scan unavailable in this browser. Type a 10 or 13 digit ISBN above.";
+		return;
+	}
+
+	isScanningIsbn = true;
+	let stream: MediaStream | null = null;
+	try {
+		stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+		const video = document.createElement("video");
+		video.srcObject = stream;
+		await video.play();
+		const detector = new detectorCtor({ formats: ["ean_13", "ean_8", "upc_a"] });
+		const codes = await detector.detect(video);
+		const isbn = codes[0]?.rawValue?.replace(/[^0-9Xx]/g, "");
+		if (isbn) {
+			searchQuery = isbn;
+			await runCatalogSearch(isbn);
+		} else {
+			isbnScanMessage =
+				"No ISBN barcode detected. Hold the back cover steady or enter ISBN manually.";
+		}
+	} catch {
+		isbnScanMessage = "Camera permission declined or unavailable. Type the ISBN in search.";
+	} finally {
+		for (const track of stream?.getTracks() ?? []) {
+			track.stop();
+		}
+		isScanningIsbn = false;
+	}
 }
 
 function handleSearchInput(event: Event) {
@@ -95,35 +183,8 @@ function handleSearchInput(event: Event) {
 
 	isSearching = true;
 	searchError = "";
-
-	debounceTimer = setTimeout(async () => {
-		const controller = new AbortController();
-		searchController = controller;
-		try {
-			const res = await fetch(`${ROUTES.API_BOOKS_SEARCH}?q=${encodeURIComponent(trimmed)}`, {
-				signal: controller.signal,
-			});
-			if (!res.ok) {
-				searchError = "Search failed. Please try again.";
-				searchResults = [];
-				isSearching = false;
-				return;
-			}
-
-			const data: BookSearchResponse = await res.json();
-			searchResults = data.results || [];
-		} catch (err) {
-			if (err instanceof DOMException && err.name === "AbortError") {
-				return;
-			}
-			searchError = "Network error. Please verify your connection.";
-			searchResults = [];
-		} finally {
-			if (searchController === controller) {
-				searchController = null;
-				isSearching = false;
-			}
-		}
+	debounceTimer = setTimeout(() => {
+		runCatalogSearch(trimmed);
 	}, SEARCH_DEBOUNCE_MS);
 }
 
@@ -180,6 +241,19 @@ function handleConfirmSelection() {
 					oninput={handleSearchInput}
 					autocomplete="off"
 				/>
+				<div class="isbn-scan-row">
+					<Button
+						variant="neutral"
+						size="sm"
+						disabled={isScanningIsbn}
+						onclick={handleScanIsbn}
+					>
+						{isScanningIsbn ? "Scanning..." : "Scan ISBN Barcode"}
+					</Button>
+					{#if isbnScanMessage}
+						<span class="isbn-hint" role="status">{isbnScanMessage}</span>
+					{/if}
+				</div>
 			</div>
 
 			{#if isSearching}
@@ -315,6 +389,22 @@ function handleConfirmSelection() {
 
 	.search-bar-wrap {
 		width: 100%;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.isbn-scan-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+	}
+
+	.isbn-hint {
+		font-size: 0.78rem;
+		font-weight: 700;
+		color: var(--text-muted);
 	}
 
 	.search-status {

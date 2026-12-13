@@ -18,6 +18,7 @@ export const clubs = sqliteTable("clubs", {
 	inviteCode: text("invite_code").notNull().unique(),
 	advancedReviews: integer("advanced_reviews", { mode: "boolean" }).notNull().default(false),
 	requireApproval: integer("require_approval", { mode: "boolean" }).notNull().default(false),
+	calendarToken: text("calendar_token"),
 	createdBy: text("created_by")
 		.notNull()
 		.references(() => users.id, { onDelete: "cascade" }),
@@ -201,6 +202,65 @@ export const rankedBallots = sqliteTable(
 	(table) => [uniqueIndex("ranked_ballots_poll_user_unique").on(table.pollId, table.userId)],
 );
 
+export const cycleCheckpoints = sqliteTable(
+	"cycle_checkpoints",
+	{
+		id: text("id").primaryKey(),
+		clubId: text("club_id")
+			.notNull()
+			.references(() => clubs.id, { onDelete: "cascade" }),
+		cycleId: text("cycle_id")
+			.notNull()
+			.references(() => readingCycles.id, { onDelete: "cascade" }),
+		title: text("title").notNull(),
+		targetPage: integer("target_page").notNull(),
+		dueDate: integer("due_date").notNull(),
+		createdAt: integer("created_at").notNull(),
+	},
+	(table) => [index("cycle_checkpoints_club_cycle_idx").on(table.clubId, table.cycleId)],
+);
+
+export const cycleWikiEntries = sqliteTable(
+	"cycle_wiki_entries",
+	{
+		id: text("id").primaryKey(),
+		clubId: text("club_id")
+			.notNull()
+			.references(() => clubs.id, { onDelete: "cascade" }),
+		cycleId: text("cycle_id")
+			.notNull()
+			.references(() => readingCycles.id, { onDelete: "cascade" }),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		username: text("username").notNull(),
+		category: text("category").notNull(),
+		title: text("title").notNull(),
+		content: text("content").notNull(),
+		pageReference: integer("page_reference").notNull().default(0),
+		createdAt: integer("created_at").notNull(),
+	},
+	(table) => [index("cycle_wiki_entries_club_cycle_idx").on(table.clubId, table.cycleId)],
+);
+
+export const clubWebhooks = sqliteTable(
+	"club_webhooks",
+	{
+		id: text("id").primaryKey(),
+		clubId: text("club_id")
+			.notNull()
+			.references(() => clubs.id, { onDelete: "cascade" }),
+		provider: text("provider").notNull(),
+		url: text("url").notNull(),
+		enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+		createdBy: text("created_by")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		createdAt: integer("created_at").notNull(),
+	},
+	(table) => [index("club_webhooks_club_idx").on(table.clubId)],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Club = typeof clubs.$inferSelect;
@@ -223,3 +283,9 @@ export type PollVoteRecord = typeof pollVotes.$inferSelect;
 export type NewPollVote = typeof pollVotes.$inferInsert;
 export type RankedBallotRecord = typeof rankedBallots.$inferSelect;
 export type NewRankedBallot = typeof rankedBallots.$inferInsert;
+export type CycleCheckpointRecord = typeof cycleCheckpoints.$inferSelect;
+export type NewCycleCheckpoint = typeof cycleCheckpoints.$inferInsert;
+export type CycleWikiEntryRecord = typeof cycleWikiEntries.$inferSelect;
+export type NewCycleWikiEntry = typeof cycleWikiEntries.$inferInsert;
+export type ClubWebhookRecord = typeof clubWebhooks.$inferSelect;
+export type NewClubWebhook = typeof clubWebhooks.$inferInsert;
