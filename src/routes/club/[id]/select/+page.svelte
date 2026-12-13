@@ -6,12 +6,20 @@ import {
 	createCandidateBook,
 	validateCandidateCount,
 } from "$lib/club/selection";
-import { activateClubCycle, castClubPollVote, spinClubRoulette } from "$lib/club/selection-api";
+import {
+	activateClubCycle,
+	castClubPollVote,
+	castClubRankedVote,
+	spinClubRoulette,
+} from "$lib/club/selection-api";
+import type { ImportedTbrBook } from "$lib/club/tbr-import";
 import BookSearchModal from "$lib/components/BookSearchModal.svelte";
 import Button from "$lib/components/Button.svelte";
 import NominationTray from "$lib/components/NominationTray.svelte";
+import RankedChoicePoll from "$lib/components/RankedChoicePoll.svelte";
 import Roulette from "$lib/components/Roulette.svelte";
 import SelectionPoll from "$lib/components/SelectionPoll.svelte";
+import TbrImportModal from "$lib/components/TbrImportModal.svelte";
 import { MAX_CANDIDATE_BOOKS } from "$lib/constants/club";
 import { ROUTES } from "$lib/constants/routes";
 import {
@@ -35,11 +43,12 @@ const { data }: Props = $props();
 const { t } = useI18n();
 
 let selectedMode = $state<SelectionMode>(
-	untrack(() => (data.activePoll ? "poll" : DEFAULT_SELECTION_MODE)),
+	untrack(() => (data.activePoll ? data.activePoll.mode : DEFAULT_SELECTION_MODE)),
 );
 let pollHours = $state<number>(DEFAULT_POLL_HOURS);
 let candidates = $state<CandidateBook[]>(untrack(() => [...(data.candidates ?? [])]));
 let isSearchOpen = $state(false);
+let isTbrImportOpen = $state(false);
 let isLaunching = $state(false);
 let isActivating = $state(false);
 let launchError = $state<string | null>(null);
@@ -73,19 +82,41 @@ function handleBookSelected(book: NormalizedBook) {
 	launchError = null;
 }
 
+function handleTbrImport(imported: ImportedTbrBook[]) {
+	const available = Math.max(0, MAX_CANDIDATE_BOOKS - candidates.length);
+	const slice = imported.slice(0, available);
+	const additions = slice.map((book, idx) =>
+		createCandidateBook(
+			{
+				title: book.title,
+				author: book.author,
+				totalPages: book.totalPages,
+			},
+			candidates.length + idx,
+		),
+	);
+	candidates = [...candidates, ...additions];
+	launchError = null;
+}
+
 function applyLaunchedSession(session: {
 	id: string;
+	mode?: SelectionMode;
 	candidates: CandidateBook[];
 	pollEndsAt?: string;
 }) {
 	candidates = session.candidates;
 	launchSuccess = true;
-	if (selectedMode === "poll" && session.pollEndsAt) {
+	const launchedMode = session.mode ?? selectedMode;
+	if ((launchedMode === "poll" || launchedMode === "ranked") && session.pollEndsAt) {
 		livePoll = {
 			id: session.id,
+			mode: launchedMode,
 			endsAt: session.pollEndsAt,
 			candidates: session.candidates.map((c) => ({ ...c, votes: 0 })),
 			userVotedId: null,
+			userRankings: null,
+			rankedTally: null,
 		};
 		activeStage = "poll";
 		return;
@@ -110,7 +141,8 @@ async function handleLaunch() {
 			body: JSON.stringify({
 				mode: selectedMode,
 				candidates,
-				pollDurationHours: selectedMode === "poll" ? pollHours : undefined,
+				pollDurationHours:
+					selectedMode === "poll" || selectedMode === "ranked" ? pollHours : undefined,
 			}),
 		});
 
@@ -147,6 +179,18 @@ async function handlePollVote(candidateId: string): Promise<void> {
 	}
 }
 
+async function handleRankedVote(rankings: string[]): Promise<void> {
+	const result = await castClubRankedVote(data.clubId, rankings);
+	if (livePoll) {
+		livePoll = {
+			...livePoll,
+			userVotedId: result.rankings[0] ?? null,
+			userRankings: result.rankings,
+			rankedTally: result.rankedTally,
+		};
+	}
+}
+
 async function handleActivateWinner(winner: CandidateBook | PollCandidate) {
 	if (isActivating) return;
 	isActivating = true;
@@ -162,7 +206,7 @@ async function handleActivateWinner(winner: CandidateBook | PollCandidate) {
 	}
 }
 
-function handleTiebreaker(tied: PollCandidate[]) {
+function handleTiebreaker(tied: Array<PollCandidate | CandidateBook>) {
 	tiebreakerCandidates = tied.map((c) => ({
 		id: c.id,
 		title: c.title,
@@ -228,15 +272,28 @@ function handleTiebreaker(tied: PollCandidate[]) {
 				{#if launchError}
 					<div class="error-banner" role="alert">{launchError}</div>
 				{/if}
-				<SelectionPoll
-					candidates={livePoll.candidates}
-					endsAt={livePoll.endsAt}
-					userVotedId={livePoll.userVotedId}
-					onvote={handlePollVote}
-					onsetactive={data.club.isAdmin ? handleActivateWinner : undefined}
-					onspintiebreaker={data.club.isAdmin ? handleTiebreaker : undefined}
-					disabled={isActivating}
-				/>
+				{#if livePoll.mode === "ranked"}
+					<RankedChoicePoll
+						candidates={livePoll.candidates}
+						endsAt={livePoll.endsAt}
+						userRankings={livePoll.userRankings}
+						rankedTally={livePoll.rankedTally}
+						onrankvote={handleRankedVote}
+						onsetactive={data.club.isAdmin ? handleActivateWinner : undefined}
+						onspintiebreaker={data.club.isAdmin ? handleTiebreaker : undefined}
+						disabled={isActivating}
+					/>
+				{:else}
+					<SelectionPoll
+						candidates={livePoll.candidates}
+						endsAt={livePoll.endsAt}
+						userVotedId={livePoll.userVotedId}
+						onvote={handlePollVote}
+						onsetactive={data.club.isAdmin ? handleActivateWinner : undefined}
+						onspintiebreaker={data.club.isAdmin ? handleTiebreaker : undefined}
+						disabled={isActivating}
+					/>
+				{/if}
 			</section>
 		{/if}
 
@@ -247,7 +304,7 @@ function handleTiebreaker(tied: PollCandidate[]) {
 				<RadioGroup
 					value={selectedMode}
 					onValueChange={(next) => {
-						if (next === "roulette" || next === "poll") {
+						if (next === "roulette" || next === "poll" || next === "ranked") {
 							selectedMode = next;
 						}
 					}}
@@ -277,9 +334,21 @@ function handleTiebreaker(tied: PollCandidate[]) {
 							<p class="mode-desc">{t("selection_poll_desc")}</p>
 						</div>
 					</Radio>
+
+					<Radio value="ranked" class="booklub-mode-card">
+						<div class="mode-icon ranked-icon" aria-hidden="true">
+							<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+								<path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/>
+							</svg>
+						</div>
+						<div class="mode-text">
+							<h3 class="mode-title">{t("selection_ranked_mode")}</h3>
+							<p class="mode-desc">{t("selection_ranked_desc")}</p>
+						</div>
+					</Radio>
 				</RadioGroup>
 
-				{#if selectedMode === "poll"}
+				{#if selectedMode === "poll" || selectedMode === "ranked"}
 					<div class="poll-settings-box">
 						<h3 class="subsection-heading">{t("selection_voting_duration")}</h3>
 						<div class="duration-presets-row">
@@ -326,7 +395,9 @@ function handleTiebreaker(tied: PollCandidate[]) {
 							<span>
 								{selectedMode === "roulette"
 									? t("selection_launch_roulette", { count: candidates.length })
-									: t("selection_launch_poll", { count: candidates.length })}
+									: selectedMode === "ranked"
+										? t("selection_launch_ranked", { count: candidates.length })
+										: t("selection_launch_poll", { count: candidates.length })}
 							</span>
 						{/if}
 					</Button>
@@ -334,7 +405,17 @@ function handleTiebreaker(tied: PollCandidate[]) {
 			</section>
 
 			<section class="nomination-tray-section">
-				<h2 class="section-heading">{t("selection_nominate_step")}</h2>
+				<div class="nomination-header-row">
+					<h2 class="section-heading">{t("selection_nominate_step")}</h2>
+					<Button
+						variant="neutral"
+						size="sm"
+						disabled={candidates.length >= MAX_CANDIDATE_BOOKS}
+						onclick={() => (isTbrImportOpen = true)}
+					>
+						{t("tbr_import_button_open")}
+					</Button>
+				</div>
 
 				<NominationTray
 					bind:candidates
@@ -349,6 +430,13 @@ function handleTiebreaker(tied: PollCandidate[]) {
 	isOpen={isSearchOpen}
 	onclose={() => (isSearchOpen = false)}
 	onselect={handleBookSelected}
+/>
+
+<TbrImportModal
+	isOpen={isTbrImportOpen}
+	maxSelectable={Math.max(0, MAX_CANDIDATE_BOOKS - candidates.length)}
+	onclose={() => (isTbrImportOpen = false)}
+	onimport={handleTbrImport}
 />
 
 <style>
@@ -590,5 +678,18 @@ function handleTiebreaker(tied: PollCandidate[]) {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
+	}
+
+	.nomination-header-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
+	}
+
+	.ranked-icon {
+		background-color: var(--color-green-base);
+		color: var(--color-green-text);
 	}
 </style>

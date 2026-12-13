@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS clubs (
 	cadence TEXT NOT NULL,
 	invite_code TEXT NOT NULL UNIQUE,
 	advanced_reviews INTEGER NOT NULL DEFAULT 0,
+	require_approval INTEGER NOT NULL DEFAULT 0,
 	created_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	created_at INTEGER NOT NULL
 );
@@ -36,6 +37,18 @@ CREATE TABLE IF NOT EXISTS club_members (
 	role TEXT NOT NULL DEFAULT 'member',
 	current_page INTEGER NOT NULL DEFAULT 0,
 	joined_at INTEGER NOT NULL,
+	UNIQUE(club_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS club_join_requests (
+	id TEXT PRIMARY KEY,
+	club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	message TEXT,
+	status TEXT NOT NULL DEFAULT 'pending',
+	reviewed_by TEXT,
+	created_at INTEGER NOT NULL,
+	reviewed_at INTEGER,
 	UNIQUE(club_id, user_id)
 );
 
@@ -97,6 +110,7 @@ CREATE TABLE IF NOT EXISTS selection_nominations (
 CREATE TABLE IF NOT EXISTS selection_polls (
 	id TEXT PRIMARY KEY,
 	club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+	mode TEXT NOT NULL DEFAULT 'poll',
 	status TEXT NOT NULL DEFAULT 'active',
 	expires_at INTEGER NOT NULL,
 	winner_candidate_id TEXT,
@@ -112,8 +126,19 @@ CREATE TABLE IF NOT EXISTS poll_votes (
 	UNIQUE(poll_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS ranked_ballots (
+	id TEXT PRIMARY KEY,
+	poll_id TEXT NOT NULL REFERENCES selection_polls(id) ON DELETE CASCADE,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	rankings TEXT NOT NULL,
+	created_at INTEGER NOT NULL,
+	UNIQUE(poll_id, user_id)
+);
+
 CREATE UNIQUE INDEX IF NOT EXISTS club_members_club_user_unique ON club_members(club_id, user_id);
 CREATE INDEX IF NOT EXISTS club_members_club_idx ON club_members(club_id);
+CREATE UNIQUE INDEX IF NOT EXISTS club_join_requests_club_user_unique ON club_join_requests(club_id, user_id);
+CREATE INDEX IF NOT EXISTS club_join_requests_club_status_idx ON club_join_requests(club_id, status);
 CREATE INDEX IF NOT EXISTS reading_cycles_club_status_idx ON reading_cycles(club_id, status);
 CREATE INDEX IF NOT EXISTS discussions_club_cycle_idx ON discussions(club_id, cycle_id);
 CREATE UNIQUE INDEX IF NOT EXISTS reviews_club_cycle_user_unique ON reviews(club_id, cycle_id, user_id);
@@ -121,7 +146,21 @@ CREATE INDEX IF NOT EXISTS reviews_club_cycle_idx ON reviews(club_id, cycle_id);
 CREATE INDEX IF NOT EXISTS selection_nominations_club_idx ON selection_nominations(club_id);
 CREATE INDEX IF NOT EXISTS selection_polls_club_status_idx ON selection_polls(club_id, status);
 CREATE UNIQUE INDEX IF NOT EXISTS poll_votes_poll_user_unique ON poll_votes(poll_id, user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ranked_ballots_poll_user_unique ON ranked_ballots(poll_id, user_id);
 `;
+
+async function ensureColumn(
+	client: Client,
+	tableName: string,
+	columnName: string,
+	columnDef: string,
+): Promise<void> {
+	const info = await client.execute(`PRAGMA table_info(${tableName});`);
+	const exists = info.rows.some((row) => String(row.name) === columnName);
+	if (!exists) {
+		await client.execute(`ALTER TABLE ${tableName} ADD COLUMN ${columnName} ${columnDef};`);
+	}
+}
 
 async function initDatabaseSchema(client: Client, dbUrl: string): Promise<void> {
 	await client.execute("PRAGMA foreign_keys = ON;");
@@ -130,6 +169,8 @@ async function initDatabaseSchema(client: Client, dbUrl: string): Promise<void> 
 		await client.execute("PRAGMA journal_mode = WAL;");
 	}
 	await client.executeMultiple(INIT_DDL);
+	await ensureColumn(client, "clubs", "require_approval", "INTEGER NOT NULL DEFAULT 0");
+	await ensureColumn(client, "selection_polls", "mode", "TEXT NOT NULL DEFAULT 'poll'");
 }
 
 export async function getDb(): Promise<LibSQLDatabase<typeof schema>> {

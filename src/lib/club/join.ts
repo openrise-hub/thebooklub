@@ -22,7 +22,9 @@ export function clearPendingClubCode(): void {
 
 export interface JoinClubResponse {
 	success: boolean;
+	status?: "joined" | "pending";
 	clubId?: string;
+	clubName?: string;
 	redirectUrl?: string;
 	error?: string;
 }

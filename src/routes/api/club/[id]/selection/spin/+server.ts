@@ -1,7 +1,7 @@
 import { pickRandomWinnerIndex } from "$lib/club/roulette";
 import { MAX_CANDIDATE_BOOKS, MIN_CANDIDATE_BOOKS } from "$lib/constants/club";
 import { ROULETTE_SPIN_DURATION_MS } from "$lib/constants/selection";
-import { requireClubAdmin } from "$lib/server/club-auth";
+import { requireClubModerator } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
 import {
 	isPlainObject,
@@ -57,11 +57,11 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 	}
 
 	const db = await getDb();
-	const access = await requireClubAdmin(
+	const access = await requireClubModerator(
 		db,
 		clubId,
 		user.id,
-		"Only club administrators can spin selection roulette",
+		"Only club administrators or moderators can spin selection roulette",
 	);
 	if (!access.ok) {
 		return json({ error: access.error }, { status: access.status });

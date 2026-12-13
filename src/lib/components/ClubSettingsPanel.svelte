@@ -7,6 +7,7 @@ import { useI18n } from "$lib/i18n";
 import type { ClubMemberRole, UserSession } from "$lib/server/auth";
 import type { ReadingCycle } from "$lib/types/cycle";
 import Button from "./Button.svelte";
+import ClubGatekeepingPanel from "./ClubGatekeepingPanel.svelte";
 
 interface Props {
 	clubId: string;
@@ -14,6 +15,7 @@ interface Props {
 	inviteCode: string;
 	cadence: CadenceType;
 	userRole: ClubMemberRole;
+	requireApproval?: boolean;
 	currentUser: UserSession | null;
 	activeCycle: ReadingCycle | null;
 	onopenqr: () => void;
@@ -27,6 +29,7 @@ const {
 	inviteCode,
 	cadence,
 	userRole,
+	requireApproval = false,
 	currentUser,
 	activeCycle,
 	onopenqr,
@@ -52,6 +55,7 @@ $effect(() => {
 });
 
 const isAdmin = $derived(userRole === "admin");
+const isStaff = $derived(userRole === "admin" || userRole === "moderator");
 const canUploadPdf = $derived(currentUser?.userType === USER_TYPE_PDF_UPLOADER);
 const canDeletePdf = $derived(isAdmin || canUploadPdf);
 
@@ -208,6 +212,15 @@ async function handleDeletePdf() {
 			{/if}
 		</div>
 	</section>
+
+	{#if isStaff}
+		<ClubGatekeepingPanel
+			{clubId}
+			{userRole}
+			currentUserId={currentUser?.id ?? null}
+			initialRequireApproval={requireApproval}
+		/>
+	{/if}
 
 	{#if isAdmin}
 		<section class="settings-card">

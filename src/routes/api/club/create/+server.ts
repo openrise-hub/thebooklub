@@ -44,6 +44,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const cadence = cadenceRaw as CadenceType;
 
 	const advancedReviews = readBoolean(parsed.data.advancedReviews) ?? false;
+	const requireApproval = readBoolean(parsed.data.requireApproval) ?? false;
 	const clubId = crypto.randomUUID();
 	const inviteCode = generateInviteCode();
 	const now = Math.floor(Date.now() / 1000);
@@ -56,6 +57,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			cadence,
 			inviteCode,
 			advancedReviews,
+			requireApproval,
 			createdBy: user.id,
 			createdAt: now,
 		});
@@ -77,6 +79,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		name,
 		cadence,
 		advancedReviews,
+		requireApproval,
 		role: "admin",
 		redirectUrl: ROUTES.CLUB_DASHBOARD(clubId),
 	});

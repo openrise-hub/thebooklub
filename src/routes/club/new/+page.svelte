@@ -14,6 +14,7 @@ const { t } = useI18n();
 let clubName = $state("");
 let selectedCadence = $state<CadenceType>("weekly");
 let advancedReviews = $state(false);
+let requireApproval = $state(false);
 let errorMessage = $state("");
 let isSubmitting = $state(false);
 
@@ -40,6 +41,7 @@ async function handleCreateClub(event: SubmitEvent) {
 				name: trimmedName,
 				cadence: selectedCadence,
 				advancedReviews,
+				requireApproval,
 			}),
 		});
 
@@ -180,6 +182,29 @@ async function handleCreateClub(event: SubmitEvent) {
 					<div class="form-section">
 						<div class="input-header">
 							<span class="step-badge">4</span>
+							<span class="section-heading">{t("wizard_privacy_header")}</span>
+						</div>
+						<button
+							type="button"
+							role="switch"
+							aria-checked={requireApproval}
+							class="toggle-card"
+							class:active={requireApproval}
+							onclick={() => (requireApproval = !requireApproval)}
+						>
+							<div class="toggle-info">
+								<span class="toggle-title">{t("wizard_approval_title")}</span>
+								<span class="toggle-desc">{t("wizard_approval_desc")}</span>
+							</div>
+							<div class="toggle-switch-badge">
+								{requireApproval ? t("cadence_status_active").toUpperCase() : t("common_standard").toUpperCase()}
+							</div>
+						</button>
+					</div>
+
+					<div class="form-section">
+						<div class="input-header">
+							<span class="step-badge">5</span>
 							<span class="section-heading">{t("wizard_invite_code_label")}</span>
 						</div>
 						<div class="code-info-card">

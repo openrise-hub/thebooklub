@@ -1,4 +1,4 @@
-import { requireClubMember } from "$lib/server/club-auth";
+import { isClubStaffRole, requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
 import { loadClubSelectionState } from "$lib/server/selection-loader";
 import { error, redirect } from "@sveltejs/kit";
@@ -22,7 +22,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	}
 
 	const actualClubId = access.club.id;
-	const isAdmin = access.role === "admin";
+	const isAdmin = isClubStaffRole(access.role);
 	const selectionState = await loadClubSelectionState(db, actualClubId, user.id);
 
 	return {
