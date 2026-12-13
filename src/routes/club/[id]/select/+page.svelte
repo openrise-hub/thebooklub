@@ -1,4 +1,6 @@
 <script lang="ts">
+import { goto, invalidateAll } from "$app/navigation";
+import type { PollCandidate } from "$lib/club/poll";
 import {
 	type CandidateBook,
 	createCandidateBook,
@@ -7,7 +9,10 @@ import {
 import BookSearchModal from "$lib/components/BookSearchModal.svelte";
 import Button from "$lib/components/Button.svelte";
 import NominationTray from "$lib/components/NominationTray.svelte";
-import { MAX_CANDIDATE_BOOKS, MIN_CANDIDATE_BOOKS } from "$lib/constants/club";
+import Roulette from "$lib/components/Roulette.svelte";
+import SelectionPoll from "$lib/components/SelectionPoll.svelte";
+import { MAX_CANDIDATE_BOOKS } from "$lib/constants/club";
+import { ROUTES } from "$lib/constants/routes";
 import {
 	DEFAULT_POLL_HOURS,
 	DEFAULT_SELECTION_MODE,
@@ -15,6 +20,7 @@ import {
 	type SelectionMode,
 } from "$lib/constants/selection";
 import type { NormalizedBook } from "$lib/types/book";
+import { untrack } from "svelte";
 import type { PageData } from "./$types";
 
 interface Props {
@@ -23,13 +29,21 @@ interface Props {
 
 const { data }: Props = $props();
 
-let selectedMode = $state<SelectionMode>(DEFAULT_SELECTION_MODE);
+let selectedMode = $state<SelectionMode>(
+	untrack(() => (data.activePoll ? "poll" : DEFAULT_SELECTION_MODE)),
+);
 let pollHours = $state<number>(DEFAULT_POLL_HOURS);
-let candidates = $state<CandidateBook[]>([]);
+let candidates = $state<CandidateBook[]>(untrack(() => [...(data.candidates ?? [])]));
 let isSearchOpen = $state(false);
 let isLaunching = $state(false);
+let isActivating = $state(false);
 let launchError = $state<string | null>(null);
 let launchSuccess = $state(false);
+let activeStage = $state<"setup" | "roulette" | "poll">(
+	untrack(() => (data.activePoll ? "poll" : "setup")),
+);
+let livePoll = $state(untrack(() => data.activePoll));
+let tiebreakerCandidates = $state<CandidateBook[] | null>(null);
 
 const candidateValidation = $derived(validateCandidateCount(candidates.length));
 
@@ -54,6 +68,26 @@ function handleBookSelected(book: NormalizedBook) {
 	launchError = null;
 }
 
+function applyLaunchedSession(session: {
+	id: string;
+	candidates: CandidateBook[];
+	pollEndsAt?: string;
+}) {
+	candidates = session.candidates;
+	launchSuccess = true;
+	if (selectedMode === "poll" && session.pollEndsAt) {
+		livePoll = {
+			id: session.id,
+			endsAt: session.pollEndsAt,
+			candidates: session.candidates.map((c) => ({ ...c, votes: 0 })),
+			userVotedId: null,
+		};
+		activeStage = "poll";
+		return;
+	}
+	activeStage = "roulette";
+}
+
 async function handleLaunch() {
 	if (!candidateValidation.valid) {
 		launchError = candidateValidation.error || "Invalid candidate count";
@@ -62,6 +96,7 @@ async function handleLaunch() {
 
 	isLaunching = true;
 	launchError = null;
+	tiebreakerCandidates = null;
 
 	try {
 		const res = await fetch(`/api/club/${data.clubId}/selection`, {
@@ -77,26 +112,105 @@ async function handleLaunch() {
 		const result = await res.json();
 		if (!res.ok || !result.success) {
 			launchError = result.error || "Failed to launch selection session";
-		} else {
-			launchSuccess = true;
+			return;
 		}
+
+		applyLaunchedSession(result.session);
+		await invalidateAll();
 	} catch (err) {
 		launchError = err instanceof Error ? err.message : "Network error occurred";
 	} finally {
 		isLaunching = false;
 	}
 }
+
+async function handleRouletteSpin(): Promise<{ winnerIndex: number }> {
+	const pool = tiebreakerCandidates ?? candidates;
+	const res = await fetch(`/api/club/${data.clubId}/selection/spin`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ candidates: pool }),
+	});
+	const result = await res.json();
+	if (!res.ok || !result.success) {
+		throw new Error(result.error || "Failed to spin roulette");
+	}
+	return { winnerIndex: result.winnerIndex };
+}
+
+async function handlePollVote(candidateId: string): Promise<void> {
+	const res = await fetch(`/api/club/${data.clubId}/selection/poll/vote`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ candidateId }),
+	});
+	const result = await res.json();
+	if (!res.ok || !result.success) {
+		throw new Error(result.error || "Failed to submit vote");
+	}
+	if (livePoll) {
+		livePoll = {
+			...livePoll,
+			userVotedId: candidateId,
+			candidates: livePoll.candidates.map((c) =>
+				c.id === candidateId ? { ...c, votes: c.votes + 1 } : c,
+			),
+		};
+	}
+}
+
+async function handleActivateWinner(winner: CandidateBook | PollCandidate) {
+	if (isActivating) return;
+	isActivating = true;
+	launchError = null;
+	try {
+		const res = await fetch(`/api/club/${data.clubId}/cycle`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				id: winner.id,
+				title: winner.title,
+				author: winner.author,
+				coverUrl: winner.coverUrl || undefined,
+				totalPages: winner.totalPages,
+			}),
+		});
+		const result = await res.json();
+		if (!res.ok || !result.success) {
+			launchError = result.error || "Failed to activate reading cycle";
+			return;
+		}
+		await goto(ROUTES.CLUB_DASHBOARD(data.clubId));
+	} catch (err) {
+		launchError = err instanceof Error ? err.message : "Network error activating cycle";
+	} finally {
+		isActivating = false;
+	}
+}
+
+function handleTiebreaker(tied: PollCandidate[]) {
+	tiebreakerCandidates = tied.map((c) => ({
+		id: c.id,
+		title: c.title,
+		author: c.author,
+		coverUrl: c.coverUrl,
+		totalPages: c.totalPages,
+		themeColor: c.themeColor as CandidateBook["themeColor"],
+		colorHex: c.colorHex,
+	}));
+	activeStage = "roulette";
+}
 </script>
 
 <svelte:head>
-	<title>Book Selection Hub • {data.club.name}</title>
+	<title>Book Selection Hub - {data.club.name}</title>
 </svelte:head>
 
 <div class="selection-page-wrapper">
 	<header class="selection-hub-header">
 		<div class="header-breadcrumbs">
-			<a href="/club/{data.clubId}" class="back-link">
-				← Return to Dashboard
+			<a href={ROUTES.CLUB_DASHBOARD(data.clubId)} class="back-link">
+				&larr; Return to Dashboard
 			</a>
 		</div>
 
@@ -106,116 +220,160 @@ async function handleLaunch() {
 		</p>
 	</header>
 
-	<main class="selection-main-grid">
-		<!-- Left Column: Mode & Configuration -->
-		<section class="selection-config-card">
-			<h2 class="section-heading">1. Choose Selection Mode</h2>
-
-			<div class="mode-selector-grid" role="radiogroup" aria-label="Selection Mode">
-				<button
-					type="button"
-					class="mode-card"
-					class:selected={selectedMode === "roulette"}
-					onclick={() => (selectedMode = "roulette")}
-					role="radio"
-					aria-checked={selectedMode === "roulette"}
-				>
-					<div class="mode-icon roulette-icon" aria-hidden="true">
-						<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
-							<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
-						</svg>
-					</div>
-					<div class="mode-text">
-						<h3 class="mode-title">Mode A: Roulette Wheel</h3>
-						<p class="mode-desc">Live synchronized spinning wheel with instant arcade winner reveal.</p>
-					</div>
-				</button>
-
-				<button
-					type="button"
-					class="mode-card"
-					class:selected={selectedMode === "poll"}
-					onclick={() => (selectedMode = "poll")}
-					role="radio"
-					aria-checked={selectedMode === "poll"}
-				>
-					<div class="mode-icon poll-icon" aria-hidden="true">
-						<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
-							<path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>
-						</svg>
-					</div>
-					<div class="mode-text">
-						<h3 class="mode-title">Mode B: Timed Ballot Poll</h3>
-						<p class="mode-desc">Secret ballot voting with live countdown timer and masked vote tallies.</p>
-					</div>
-				</button>
-			</div>
-
-			<!-- Poll Duration Settings -->
-			{#if selectedMode === "poll"}
-				<div class="poll-settings-box">
-					<h3 class="subsection-heading">Voting Duration</h3>
-					<div class="duration-presets-row">
-						{#each POLL_DURATION_PRESETS_HOURS as hours}
-							<button
-								type="button"
-								class="preset-btn"
-								class:active={pollHours === hours}
-								onclick={() => (pollHours = hours)}
-							>
-								{hours}h
-							</button>
-						{/each}
-					</div>
+	<main id="main-content" class="selection-main-stack" tabindex="-1">
+		{#if activeStage === "roulette"}
+			<section class="live-stage-card">
+				<div class="stage-top-bar">
+					<h2 class="section-heading">
+						{tiebreakerCandidates ? "Tie-Breaker Roulette" : "Live Roulette Spin"}
+					</h2>
+					<Button variant="neutral" size="sm" onclick={() => (activeStage = "setup")}>
+						Edit Nominations
+					</Button>
 				</div>
-			{/if}
-
-			<!-- Launch Action -->
-			<div class="launch-action-section">
 				{#if launchError}
-					<div class="error-banner" role="alert">
-						{launchError}
-					</div>
+					<div class="error-banner" role="alert">{launchError}</div>
 				{/if}
-
-				{#if launchSuccess}
-					<div class="success-banner" role="status">
-						✓ {selectedMode === "roulette" ? "Roulette Wheel" : "Timed Ballot"} session initiated successfully!
-					</div>
-				{/if}
-
-				<Button
-					variant={selectedMode === "roulette" ? "purple" : "blue"}
-					size="lg"
-					fullWidth
-					disabled={!candidateValidation.valid || isLaunching}
-					onclick={handleLaunch}
-					ariaLabel="Launch {selectedMode === 'roulette' ? 'Roulette Wheel' : 'Timed Ballot'}"
-				>
-					{#if isLaunching}
-						<span>Launching...</span>
-					{:else}
-						<span>
-							Launch {selectedMode === "roulette" ? "Roulette Wheel" : "Timed Ballot"} ({candidates.length} Books)
-						</span>
+				<Roulette
+					candidates={tiebreakerCandidates ?? candidates}
+					onspin={handleRouletteSpin}
+					onsetactive={data.club.isAdmin ? handleActivateWinner : undefined}
+					disabled={!data.club.isAdmin || isActivating}
+				/>
+			</section>
+		{:else if activeStage === "poll" && livePoll}
+			<section class="live-stage-card">
+				<div class="stage-top-bar">
+					<h2 class="section-heading">Active Club Ballot</h2>
+					{#if data.club.isAdmin}
+						<Button variant="neutral" size="sm" onclick={() => (activeStage = "setup")}>
+							Configure New Session
+						</Button>
 					{/if}
-				</Button>
-			</div>
-		</section>
+				</div>
+				{#if launchError}
+					<div class="error-banner" role="alert">{launchError}</div>
+				{/if}
+				<SelectionPoll
+					candidates={livePoll.candidates}
+					endsAt={livePoll.endsAt}
+					userVotedId={livePoll.userVotedId}
+					onvote={handlePollVote}
+					onsetactive={data.club.isAdmin ? handleActivateWinner : undefined}
+					onspintiebreaker={data.club.isAdmin ? handleTiebreaker : undefined}
+					disabled={isActivating}
+				/>
+			</section>
+		{/if}
 
-		<!-- Right Column: Nomination Tray -->
-		<section class="nomination-tray-section">
-			<h2 class="section-heading">2. Nominate Candidate Books</h2>
+		<div class="selection-main-grid">
+			<section class="selection-config-card">
+				<h2 class="section-heading">1. Choose Selection Mode</h2>
 
-			<NominationTray
-				bind:candidates
-				onsearchbook={() => (isSearchOpen = true)}
-			/>
-		</section>
+				<div class="mode-selector-grid" role="radiogroup" aria-label="Selection Mode">
+					<button
+						type="button"
+						class="mode-card"
+						class:selected={selectedMode === "roulette"}
+						onclick={() => (selectedMode = "roulette")}
+						role="radio"
+						aria-checked={selectedMode === "roulette"}
+					>
+						<div class="mode-icon roulette-icon" aria-hidden="true">
+							<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+								<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+							</svg>
+						</div>
+						<div class="mode-text">
+							<h3 class="mode-title">Mode A: Roulette Wheel</h3>
+							<p class="mode-desc">Live synchronized spinning wheel with instant arcade winner reveal.</p>
+						</div>
+					</button>
+
+					<button
+						type="button"
+						class="mode-card"
+						class:selected={selectedMode === "poll"}
+						onclick={() => (selectedMode = "poll")}
+						role="radio"
+						aria-checked={selectedMode === "poll"}
+					>
+						<div class="mode-icon poll-icon" aria-hidden="true">
+							<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+								<path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>
+							</svg>
+						</div>
+						<div class="mode-text">
+							<h3 class="mode-title">Mode B: Timed Ballot Poll</h3>
+							<p class="mode-desc">Secret ballot voting with live countdown timer and masked vote tallies.</p>
+						</div>
+					</button>
+				</div>
+
+				{#if selectedMode === "poll"}
+					<div class="poll-settings-box">
+						<h3 class="subsection-heading">Voting Duration</h3>
+						<div class="duration-presets-row">
+							{#each POLL_DURATION_PRESETS_HOURS as hours}
+								<button
+									type="button"
+									class="preset-btn"
+									class:active={pollHours === hours}
+									onclick={() => (pollHours = hours)}
+								>
+									{hours}h
+								</button>
+							{/each}
+						</div>
+					</div>
+				{/if}
+
+				<div class="launch-action-section">
+					{#if launchError}
+						<div class="error-banner" role="alert">
+							{launchError}
+						</div>
+					{/if}
+
+					{#if launchSuccess}
+						<div class="success-banner" role="status">
+							{selectedMode === "roulette" ? "Roulette Wheel" : "Timed Ballot"} session initiated successfully!
+						</div>
+					{/if}
+
+					<Button
+						variant={selectedMode === "roulette" ? "purple" : "blue"}
+						size="lg"
+						fullWidth
+						disabled={!candidateValidation.valid || isLaunching || !data.club.isAdmin}
+						onclick={handleLaunch}
+						ariaLabel="Launch {selectedMode === 'roulette' ? 'Roulette Wheel' : 'Timed Ballot'}"
+					>
+						{#if isLaunching}
+							<span>Launching...</span>
+						{:else if !data.club.isAdmin}
+							<span>Only Club Admins Can Launch Selection</span>
+						{:else}
+							<span>
+								Launch {selectedMode === "roulette" ? "Roulette Wheel" : "Timed Ballot"} ({candidates.length} Books)
+							</span>
+						{/if}
+					</Button>
+				</div>
+			</section>
+
+			<section class="nomination-tray-section">
+				<h2 class="section-heading">2. Nominate Candidate Books</h2>
+
+				<NominationTray
+					bind:candidates
+					onsearchbook={() => (isSearchOpen = true)}
+				/>
+			</section>
+		</div>
 	</main>
 </div>
 
-<!-- Search Modal -->
 <BookSearchModal
 	isOpen={isSearchOpen}
 	onclose={() => (isSearchOpen = false)}
@@ -263,6 +421,31 @@ async function handleLaunch() {
 		line-height: 1.4;
 	}
 
+	.selection-main-stack {
+		display: flex;
+		flex-direction: column;
+		gap: 24px;
+	}
+
+	.live-stage-card {
+		background-color: var(--bg-surface);
+		border: var(--border-chunky);
+		border-radius: var(--radius-lg);
+		box-shadow: 0 4px 0 var(--border-color);
+		padding: 20px;
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+
+	.stage-top-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
+	}
+
 	.selection-main-grid {
 		display: grid;
 		grid-template-columns: 1fr;
@@ -278,7 +461,7 @@ async function handleLaunch() {
 	.section-heading {
 		font-size: 1.15rem;
 		font-weight: 800;
-		margin-bottom: 12px;
+		margin: 0 0 12px 0;
 	}
 
 	.selection-config-card {
@@ -310,6 +493,7 @@ async function handleLaunch() {
 		padding: 14px;
 		text-align: left;
 		cursor: pointer;
+		color: var(--text-primary);
 		transition: transform 0.1s ease, border-color 0.1s ease;
 	}
 
@@ -348,12 +532,14 @@ async function handleLaunch() {
 	.mode-title {
 		font-size: 0.95rem;
 		font-weight: 800;
+		margin: 0;
 	}
 
 	.mode-desc {
 		font-size: 0.78rem;
 		color: var(--text-muted);
 		line-height: 1.3;
+		margin: 0;
 	}
 
 	.poll-settings-box {
@@ -372,6 +558,7 @@ async function handleLaunch() {
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		color: var(--text-muted);
+		margin: 0;
 	}
 
 	.duration-presets-row {
@@ -381,8 +568,10 @@ async function handleLaunch() {
 	}
 
 	.preset-btn {
-		padding: 6px 12px;
+		padding: 8px 14px;
+		min-height: 40px;
 		background-color: var(--bg-surface);
+		color: var(--text-primary);
 		border: 2px solid var(--border-color);
 		border-radius: 6px;
 		font-family: var(--font-sans);

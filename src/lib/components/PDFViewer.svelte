@@ -2,7 +2,8 @@
 import { DEFAULT_ZOOM, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "$lib/constants/storage";
 import { STORAGE_KEYS } from "$lib/constants/ui";
 import { t } from "$lib/i18n";
-import { onDestroy, onMount } from "svelte";
+import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { onDestroy, onMount, untrack } from "svelte";
 import Button from "./Button.svelte";
 
 interface PdfPageProxy {
@@ -19,6 +20,12 @@ interface PdfPageProxy {
 interface PdfDocumentProxy {
 	numPages: number;
 	getPage: (pageNumber: number) => Promise<PdfPageProxy>;
+	destroy?: () => Promise<void> | void;
+}
+
+interface PdfLoadingTask {
+	promise: Promise<PdfDocumentProxy>;
+	destroy?: () => Promise<void> | void;
 }
 
 interface RenderTask {
@@ -61,8 +68,10 @@ let pageInputValue = $state("1");
 
 let viewerContainer = $state<HTMLDivElement | null>(null);
 let canvasElement = $state<HTMLCanvasElement | null>(null);
-let pdfDoc = $state<PdfDocumentProxy | null>(null);
-let renderTask = $state<RenderTask | null>(null);
+let pdfDoc: PdfDocumentProxy | null = null;
+let activeLoadingTask: PdfLoadingTask | null = null;
+let renderTask: RenderTask | null = null;
+let activeAbortController: AbortController | null = null;
 
 function clampPage(page: number, max: number): number {
 	if (Number.isNaN(page) || page < 1) return 1;
@@ -79,12 +88,12 @@ function savePageToStorage(page: number) {
 	try {
 		localStorage.setItem(STORAGE_KEYS.READER_PAGE(clubId), String(page));
 	} catch {
-		// Ignore storage quota errors
+		return;
 	}
 }
 
-function getStoredPage(): number {
-	if (typeof window === "undefined") return initialPage;
+function getStoredPage(fallbackPage: number): number {
+	if (typeof window === "undefined") return fallbackPage;
 	try {
 		const stored = localStorage.getItem(STORAGE_KEYS.READER_PAGE(clubId));
 		if (stored) {
@@ -92,40 +101,82 @@ function getStoredPage(): number {
 			if (!Number.isNaN(parsed) && parsed >= 1) return parsed;
 		}
 	} catch {
-		// Ignore storage access errors
+		return fallbackPage;
 	}
-	return initialPage;
+	return fallbackPage;
 }
 
-async function loadPdfDocument() {
+function cleanupPdfResources() {
+	if (activeAbortController) {
+		activeAbortController.abort();
+		activeAbortController = null;
+	}
+	if (renderTask) {
+		renderTask.cancel();
+		renderTask = null;
+	}
+	if (activeLoadingTask) {
+		activeLoadingTask.destroy?.();
+		activeLoadingTask = null;
+	}
+	if (pdfDoc) {
+		pdfDoc.destroy?.();
+		pdfDoc = null;
+	}
+}
+
+async function resolveBinaryPdfUrl(sourceUrl: string, signal: AbortSignal): Promise<string> {
+	if (!sourceUrl.startsWith("/api/")) {
+		return sourceUrl;
+	}
+	const res = await fetch(sourceUrl, { signal });
+	const data = (await res.json()) as { success?: boolean; downloadUrl?: string; error?: string };
+	if (!res.ok || !data.success || !data.downloadUrl) {
+		throw new Error(data.error || "Unable to fetch PDF download URL");
+	}
+	return data.downloadUrl;
+}
+
+async function loadPdfDocument(startPage: number) {
 	if (!pdfUrl || typeof window === "undefined") return;
 
+	cleanupPdfResources();
 	isLoading = true;
 	errorMessage = null;
 
-	try {
-		const pdfjsLib = await import("pdfjs-dist");
+	const controller = new AbortController();
+	activeAbortController = controller;
 
-		if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
-			pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
-		}
+	try {
+		const binaryUrl = await resolveBinaryPdfUrl(pdfUrl, controller.signal);
+		if (controller.signal.aborted) return;
+
+		const pdfjsLib = await import("pdfjs-dist");
+		pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 		const loadingTask = pdfjsLib.getDocument({
-			url: pdfUrl,
-			cMapUrl: `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/cmaps/`,
-			cMapPacked: true,
-		});
+			url: binaryUrl,
+		}) as unknown as PdfLoadingTask;
+		activeLoadingTask = loadingTask;
 
 		const doc = await loadingTask.promise;
-		pdfDoc = doc as unknown as PdfDocumentProxy;
+		if (controller.signal.aborted) {
+			doc.destroy?.();
+			return;
+		}
+
+		pdfDoc = doc;
 		numPages = doc.numPages;
 
-		const storedPage = getStoredPage();
+		const storedPage = getStoredPage(startPage);
 		currentPage = clampPage(storedPage, numPages);
 		pageInputValue = String(currentPage);
 
 		await renderCurrentPage();
 	} catch (err) {
+		if (err instanceof DOMException && err.name === "AbortError") {
+			return;
+		}
 		const msg = err instanceof Error ? err.message : "Failed to load PDF document";
 		errorMessage = msg;
 		isLoading = false;
@@ -169,12 +220,10 @@ async function renderCurrentPage() {
 		canvas.style.width = `${viewport.width / pixelRatio}px`;
 		canvas.style.height = `${viewport.height / pixelRatio}px`;
 
-		const renderContext = {
+		const task = page.render({
 			canvasContext: context,
 			viewport,
-		};
-
-		const task = page.render(renderContext);
+		});
 		renderTask = task;
 		await task.promise;
 
@@ -283,18 +332,24 @@ function handleKeydown(event: KeyboardEvent) {
 function handleRetryFromBeginning() {
 	currentPage = 1;
 	pageInputValue = "1";
-	loadPdfDocument();
+	loadPdfDocument(1);
 }
 
 $effect(() => {
-	if (isOpen) {
-		currentPage = initialPage;
-		numPages = totalPages;
-		pageInputValue = String(initialPage);
-		if (pdfUrl) {
-			loadPdfDocument();
-		}
+	const open = isOpen;
+	const targetUrl = pdfUrl;
+	if (open && targetUrl) {
+		const startPage = untrack(() => initialPage);
+		const startTotal = untrack(() => totalPages);
+		currentPage = startPage;
+		numPages = startTotal;
+		pageInputValue = String(startPage);
+		loadPdfDocument(startPage);
+		return () => {
+			cleanupPdfResources();
+		};
 	}
+	cleanupPdfResources();
 });
 
 onMount(() => {
@@ -307,9 +362,7 @@ onDestroy(() => {
 	if (typeof document !== "undefined") {
 		document.removeEventListener("fullscreenchange", handleFullscreenChange);
 	}
-	if (renderTask) {
-		renderTask.cancel();
-	}
+	cleanupPdfResources();
 });
 </script>
 
@@ -429,7 +482,7 @@ onDestroy(() => {
 			</div>
 		</header>
 
-		<main class="reader-canvas-container">
+		<div class="reader-canvas-container">
 			{#if errorMessage}
 				<div class="reader-error-card">
 					<div class="error-icon" aria-hidden="true">
@@ -461,7 +514,7 @@ onDestroy(() => {
 					</div>
 				</div>
 			{/if}
-		</main>
+		</div>
 	</div>
 {/if}
 
@@ -566,10 +619,9 @@ onDestroy(() => {
 		box-shadow: 0 2px 0 var(--border-color);
 	}
 
-	.jumper-input:focus {
-		outline: none;
-		border-color: var(--brand-primary);
-		box-shadow: 0 2px 0 var(--brand-shadow);
+	.jumper-input:focus-visible {
+		outline: 3px solid var(--brand-primary);
+		outline-offset: 2px;
 	}
 
 	.jumper-total {

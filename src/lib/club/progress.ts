@@ -112,29 +112,50 @@ export function createProgressSynchronizer(
 
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	let pendingUpdate: ProgressSyncPayload | null = null;
+	let activeController: AbortController | null = null;
+
+	function isAbortError(err: unknown): boolean {
+		return err instanceof DOMException && err.name === "AbortError";
+	}
+
+	function handleSyncResponse(ok: boolean, data: ProgressSyncResponse): ProgressSyncResponse {
+		if (ok && data.success) {
+			options.onSync?.(data);
+			return data;
+		}
+		options.onError?.(new Error(data.error || "Failed to synchronize progress"));
+		return data;
+	}
+
+	function handleSyncError(err: unknown): null {
+		if (isAbortError(err)) return null;
+		const error = err instanceof Error ? err : new Error("Network error during progress sync");
+		options.onError?.(error);
+		return null;
+	}
 
 	async function dispatchSync(payload: ProgressSyncPayload): Promise<ProgressSyncResponse | null> {
 		if (!customFetch) return null;
 
+		activeController?.abort();
+		const controller = new AbortController();
+		activeController = controller;
+
 		try {
-			const resolvedClubId = getClubId();
-			const response = await customFetch(ROUTES.API_CLUB_PROGRESS(resolvedClubId), {
+			const response = await customFetch(ROUTES.API_CLUB_PROGRESS(getClubId()), {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(payload),
+				signal: controller.signal,
 			});
-
 			const data: ProgressSyncResponse = await response.json();
-			if (response.ok && data.success) {
-				options.onSync?.(data);
-			} else {
-				options.onError?.(new Error(data.error || "Failed to synchronize progress"));
-			}
-			return data;
+			return handleSyncResponse(response.ok, data);
 		} catch (err) {
-			const error = err instanceof Error ? err : new Error("Network error during progress sync");
-			options.onError?.(error);
-			return null;
+			return handleSyncError(err);
+		} finally {
+			if (activeController === controller) {
+				activeController = null;
+			}
 		}
 	}
 
@@ -174,6 +195,10 @@ export function createProgressSynchronizer(
 		if (timer) {
 			clearTimeout(timer);
 			timer = null;
+		}
+		if (activeController) {
+			activeController.abort();
+			activeController = null;
 		}
 		pendingUpdate = null;
 	}

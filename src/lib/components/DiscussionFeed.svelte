@@ -38,12 +38,41 @@ let messages = $state<DiscussionMessage[]>([]);
 let messageText = $state("");
 let pageRefInput = $state("0");
 let isSubmitting = $state(false);
+let isLoadingMessages = $state(false);
 let errorMessage = $state<string | null>(null);
 
 $effect(() => {
-	if (initialMessages.length > 0 && messages.length === 0) {
-		messages = [...initialMessages];
-	}
+	messages = [...initialMessages];
+});
+
+$effect(() => {
+	const targetClub = clubId;
+	const targetCycle = cycleId;
+	if (!targetClub || typeof window === "undefined") return;
+
+	const controller = new AbortController();
+	isLoadingMessages = true;
+
+	fetch(ROUTES.API_CLUB_DISCUSSIONS(targetClub), { signal: controller.signal })
+		.then(async (res) => {
+			if (!res.ok) return;
+			const data = (await res.json()) as { success?: boolean; messages?: DiscussionMessage[] };
+			if (data.success && Array.isArray(data.messages)) {
+				messages = data.messages.filter(
+					(m) => !targetCycle || m.cycleId === targetCycle || m.cycleId === "cycle-active",
+				);
+			}
+		})
+		.catch(() => {})
+		.finally(() => {
+			if (!controller.signal.aborted) {
+				isLoadingMessages = false;
+			}
+		});
+
+	return () => {
+		controller.abort();
+	};
 });
 
 $effect(() => {

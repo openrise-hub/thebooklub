@@ -82,6 +82,15 @@ export function formatPollCountdown(
 } {
 	const endMs = new Date(endsAt).getTime();
 	const nowMs = now.getTime();
+	if (!Number.isFinite(endMs) || !Number.isFinite(nowMs)) {
+		return {
+			label: "Ballot Closed",
+			isExpired: true,
+			hours: 0,
+			minutes: 0,
+			seconds: 0,
+		};
+	}
 	const totalMs = Math.max(0, endMs - nowMs);
 	const isExpired = totalMs <= 0;
 

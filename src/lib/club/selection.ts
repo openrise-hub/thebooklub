@@ -94,6 +94,9 @@ export function calculateTimeRemaining(
 } {
 	const endMs = new Date(endsAt).getTime();
 	const nowMs = now.getTime();
+	if (!Number.isFinite(endMs) || !Number.isFinite(nowMs)) {
+		return { totalMs: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true };
+	}
 	const totalMs = Math.max(0, endMs - nowMs);
 	const isExpired = totalMs <= 0;
 

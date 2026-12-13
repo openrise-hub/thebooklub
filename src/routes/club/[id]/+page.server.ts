@@ -2,31 +2,16 @@ import type { CadenceType } from "$lib/constants/cadence";
 import type { ClubMemberRole } from "$lib/server/auth";
 import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
-import { clubMembers, readingCycles, users } from "$lib/server/db/schema";
-import { safeParseStringArray } from "$lib/server/json";
+import { clubMembers, discussions, readingCycles, reviews, users } from "$lib/server/db/schema";
+import { safeJsonParse, safeParseStringArray } from "$lib/server/json";
+import { loadClubSelectionState } from "$lib/server/selection-loader";
 import type { ReadingCycle } from "$lib/types/cycle";
+import type { DiscussionMessage } from "$lib/types/discussion";
+import type { ReviewCriteriaScores } from "$lib/types/review";
+import type { ClubExportPayload } from "$lib/utils/export";
 import { error, redirect } from "@sveltejs/kit";
-import { and, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";
-
-export interface ClubDashboardData {
-	club: {
-		id: string;
-		name: string;
-		cadence: CadenceType;
-		inviteCode: string;
-		advancedReviews: boolean;
-		userRole: ClubMemberRole;
-	};
-	activeCycle: ReadingCycle | null;
-	members: Array<{
-		id: string;
-		username: string;
-		avatarUrl: string;
-		currentPage: number;
-		role: ClubMemberRole;
-	}>;
-}
 
 async function fetchClubMembers(
 	db: Awaited<ReturnType<typeof getDb>>,
@@ -67,21 +52,7 @@ async function fetchClubMembers(
 	];
 }
 
-async function fetchActiveCycle(
-	db: Awaited<ReturnType<typeof getDb>>,
-	actualClubId: string,
-): Promise<ReadingCycle | null> {
-	const cycleRecords = await db
-		.select()
-		.from(readingCycles)
-		.where(and(eq(readingCycles.clubId, actualClubId), eq(readingCycles.status, "active")))
-		.limit(1);
-
-	if (cycleRecords.length === 0) {
-		return null;
-	}
-
-	const c = cycleRecords[0];
+function mapCycleRecord(c: typeof readingCycles.$inferSelect, actualClubId: string): ReadingCycle {
 	return {
 		id: c.id,
 		clubId: actualClubId,
@@ -105,6 +76,59 @@ async function fetchActiveCycle(
 	};
 }
 
+function buildExportPayload(
+	club: { id: string; name: string; inviteCode: string; cadence: string; createdAt: number },
+	allCycles: Array<typeof readingCycles.$inferSelect>,
+	allReviews: Array<typeof reviews.$inferSelect>,
+	members: Array<{ id: string; username: string; currentPage: number }>,
+	activeCycle: ReadingCycle | null,
+): ClubExportPayload {
+	const cycleTitleById = new Map(allCycles.map((c) => [c.id, c.bookTitle]));
+	return {
+		club: {
+			id: club.id,
+			name: club.name,
+			inviteCode: club.inviteCode,
+			cadence: club.cadence,
+			createdAt: new Date(club.createdAt * 1000).toISOString(),
+		},
+		cycles: allCycles.map((c) => ({
+			id: c.id,
+			bookTitle: c.bookTitle,
+			bookAuthor: safeParseStringArray(c.bookAuthors).join(", "),
+			totalPages: c.bookPageCount,
+			startDate: new Date(c.startDate).toISOString(),
+			endDate: new Date(c.endDate).toISOString(),
+			status: c.status,
+		})),
+		reviews: allReviews.map((r) => ({
+			id: r.id,
+			cycleId: r.cycleId,
+			bookTitle: cycleTitleById.get(r.cycleId) ?? "",
+			username: r.username,
+			rating: r.rating,
+			comment: r.comment,
+			createdAt: new Date(r.createdAt).toISOString(),
+			criteriaRatings: safeJsonParse<ReviewCriteriaScores | null>(r.criteria, null),
+		})),
+		progress: activeCycle
+			? members.map((m) => {
+					const total = activeCycle.book.pageCount || 1;
+					return {
+						userId: m.id,
+						username: m.username,
+						cycleId: activeCycle.id,
+						bookTitle: activeCycle.book.title,
+						currentPage: m.currentPage,
+						totalPages: total,
+						percent: Math.min(100, Math.max(0, Math.round((m.currentPage / total) * 100))),
+					};
+				})
+			: [],
+		exportedAt: new Date().toISOString(),
+	};
+}
+
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const user = locals.user;
 	const clubId = params.id;
@@ -123,8 +147,53 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		throw error(access.status, access.error);
 	}
 
-	const members = await fetchClubMembers(db, access.club.id, access.role, user);
-	const activeCycle = await fetchActiveCycle(db, access.club.id);
+	const [members, allCycles, allReviews, selectionState] = await Promise.all([
+		fetchClubMembers(db, access.club.id, access.role, user),
+		db
+			.select()
+			.from(readingCycles)
+			.where(eq(readingCycles.clubId, access.club.id))
+			.orderBy(desc(readingCycles.createdAt)),
+		db
+			.select()
+			.from(reviews)
+			.where(eq(reviews.clubId, access.club.id))
+			.orderBy(desc(reviews.createdAt)),
+		loadClubSelectionState(db, access.club.id, user.id),
+	]);
+
+	const activeRow = allCycles.find((c) => c.status === "active");
+	const activeCycle = activeRow ? mapCycleRecord(activeRow, access.club.id) : null;
+
+	const initialDiscussions: DiscussionMessage[] = activeCycle
+		? (
+				await db
+					.select()
+					.from(discussions)
+					.where(
+						and(eq(discussions.clubId, access.club.id), eq(discussions.cycleId, activeCycle.id)),
+					)
+					.orderBy(asc(discussions.createdAt))
+			).map((r) => ({
+				id: r.id,
+				clubId: r.clubId,
+				cycleId: r.cycleId,
+				userId: r.userId,
+				username: r.username,
+				avatarUrl: r.avatarUrl,
+				content: r.content,
+				pageReference: r.pageReference,
+				createdAt: r.createdAt,
+			}))
+		: [];
+
+	const exportPayload = buildExportPayload(
+		access.club,
+		allCycles,
+		allReviews,
+		members,
+		activeCycle,
+	);
 
 	return {
 		club: {
@@ -137,5 +206,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		},
 		activeCycle,
 		members,
+		initialDiscussions,
+		selectionCandidates: selectionState.candidates,
+		activePoll: selectionState.activePoll,
+		exportPayload,
 	};
 };

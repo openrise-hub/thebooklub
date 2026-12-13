@@ -6,6 +6,7 @@ import {
 } from "$lib/club/roulette";
 import { MIN_CANDIDATE_BOOKS } from "$lib/constants/club";
 import { ROULETTE_EASING_CSS, ROULETTE_SPIN_DURATION_MS } from "$lib/constants/selection";
+import { onDestroy } from "svelte";
 import Button from "./Button.svelte";
 import Modal from "./Modal.svelte";
 
@@ -23,6 +24,7 @@ let rotationAngle = $state(0);
 let winningCandidate = $state<CandidateBook | null>(null);
 let showWinnerModal = $state(false);
 let spinError = $state<string | null>(null);
+let spinTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
 const wheelSlices = $derived(calculateWheelSlices(candidates, 175, { x: 200, y: 200 }));
 const canSpin = $derived(candidates.length >= MIN_CANDIDATE_BOOKS && !isSpinning && !disabled);
@@ -40,7 +42,9 @@ async function handleSpin() {
 
 		rotationAngle = targetAngle;
 
-		setTimeout(() => {
+		if (spinTimeoutId) clearTimeout(spinTimeoutId);
+		spinTimeoutId = setTimeout(() => {
+			spinTimeoutId = null;
 			isSpinning = false;
 			winningCandidate = candidates[winnerIdx] || null;
 			if (winningCandidate) {
@@ -53,6 +57,13 @@ async function handleSpin() {
 	}
 }
 
+onDestroy(() => {
+	if (spinTimeoutId) {
+		clearTimeout(spinTimeoutId);
+		spinTimeoutId = null;
+	}
+});
+
 function handleSetActive() {
 	if (winningCandidate && onsetactive) {
 		onsetactive(winningCandidate);
@@ -62,7 +73,6 @@ function handleSetActive() {
 </script>
 
 <div class="roulette-container" aria-label="Book Selection Roulette">
-	<!-- Top Ticker / Pointer -->
 	<div class="pointer-wrapper" aria-hidden="true">
 		<svg viewBox="0 0 32 36" width="32" height="36" class="pointer-svg">
 			<path d="M16 34 L2 6 A 4 4 0 0 1 6 2 L26 2 A 4 4 0 0 1 30 6 Z" fill="#FFA602" stroke="#1A1A1A" stroke-width="3" stroke-linejoin="round"/>
@@ -70,7 +80,6 @@ function handleSetActive() {
 		</svg>
 	</div>
 
-	<!-- Wheel Frame & Rotating Disk -->
 	<div class="wheel-stage">
 		<div
 			class="wheel-rotator"
@@ -78,11 +87,9 @@ function handleSetActive() {
 			style="transform: rotate({rotationAngle}deg); transition: transform {ROULETTE_SPIN_DURATION_MS}ms {ROULETTE_EASING_CSS};"
 		>
 			<svg viewBox="0 0 400 400" width="360" height="360" class="wheel-svg">
-				<!-- Outer Chunky Rim -->
 				<circle cx="200" cy="200" r="195" fill="#1A1A1A" />
 				<circle cx="200" cy="200" r="185" fill="#242834" stroke="#1A1A1A" stroke-width="3" />
 
-				<!-- Slices -->
 				<g class="slices-layer">
 					{#each wheelSlices as slice (slice.index)}
 						<path
@@ -110,7 +117,6 @@ function handleSetActive() {
 					{/each}
 				</g>
 
-				<!-- Center Hub -->
 				<circle cx="200" cy="200" r="36" fill="#1A1A1A" />
 				<circle cx="200" cy="200" r="28" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="3" />
 				<circle cx="200" cy="200" r="12" fill="#FFA602" stroke="#1A1A1A" stroke-width="2" />
@@ -118,7 +124,6 @@ function handleSetActive() {
 		</div>
 	</div>
 
-	<!-- Spin Button Control -->
 	<div class="wheel-controls">
 		{#if spinError}
 			<div class="spin-error-banner" role="alert">
@@ -152,11 +157,9 @@ function handleSetActive() {
 	</div>
 </div>
 
-<!-- Winner Celebration Modal -->
 <Modal isOpen={showWinnerModal} title="🎉 We Have a Winner!" onclose={() => (showWinnerModal = false)}>
 	{#if winningCandidate}
 		<div class="winner-modal-content">
-			<!-- Confetti Sprinkles -->
 			<div class="confetti-container" aria-hidden="true">
 				<div class="confetti p1"></div>
 				<div class="confetti p2"></div>
@@ -289,7 +292,6 @@ function handleSetActive() {
 		font-size: 0.85rem;
 	}
 
-	/* Winner Modal */
 	.winner-modal-content {
 		position: relative;
 		display: flex;
@@ -389,7 +391,6 @@ function handleSetActive() {
 		width: 100%;
 	}
 
-	/* Confetti animation */
 	.confetti-container {
 		position: absolute;
 		top: -20px;

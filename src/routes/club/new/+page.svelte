@@ -1,6 +1,5 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
-import { generateInviteCode } from "$lib/club/generator";
 import Button from "$lib/components/Button.svelte";
 import Card from "$lib/components/Card.svelte";
 import Input from "$lib/components/Input.svelte";
@@ -14,13 +13,8 @@ import { t } from "$lib/i18n";
 let clubName = $state("");
 let selectedCadence = $state<CadenceType>("weekly");
 let advancedReviews = $state(false);
-let inviteCode = $state(generateInviteCode());
 let errorMessage = $state("");
 let isSubmitting = $state(false);
-
-function handleRegenerateCode() {
-	inviteCode = generateInviteCode();
-}
 
 async function handleCreateClub(event: SubmitEvent) {
 	event.preventDefault();
@@ -56,7 +50,7 @@ async function handleCreateClub(event: SubmitEvent) {
 			return;
 		}
 
-		goto(data.redirectUrl || ROUTES.CLUB_DASHBOARD(data.clubId));
+		await goto(data.redirectUrl || ROUTES.CLUB_DASHBOARD(data.clubId));
 	} catch {
 		errorMessage = t("common_error");
 		isSubmitting = false;
@@ -124,10 +118,12 @@ async function handleCreateClub(event: SubmitEvent) {
 							<span class="step-badge">2</span>
 							<span class="section-heading">{t("wizard_cadence_label")}</span>
 						</div>
-						<div class="cadence-grid">
+						<div class="cadence-grid" role="radiogroup" aria-label={t("wizard_cadence_label")}>
 							{#each CADENCE_TYPES as cadence}
 								<button
 									type="button"
+									role="radio"
+									aria-checked={selectedCadence === cadence}
 									class="cadence-option"
 									class:selected={selectedCadence === cadence}
 									onclick={() => (selectedCadence = cadence)}
@@ -162,6 +158,8 @@ async function handleCreateClub(event: SubmitEvent) {
 						</div>
 						<button
 							type="button"
+							role="switch"
+							aria-checked={advancedReviews}
 							class="toggle-card"
 							class:active={advancedReviews}
 							onclick={() => (advancedReviews = !advancedReviews)}
@@ -183,19 +181,10 @@ async function handleCreateClub(event: SubmitEvent) {
 							<span class="step-badge">4</span>
 							<span class="section-heading">{t("wizard_invite_code_label")}</span>
 						</div>
-						<div class="code-preview-card">
-							<div class="code-display">
-								<span class="code-value">{inviteCode}</span>
-							</div>
-							<Button
-								type="button"
-								variant="neutral"
-								size="sm"
-								onclick={handleRegenerateCode}
-								disabled={isSubmitting}
-							>
-								{t("wizard_regenerate_button")}
-							</Button>
+						<div class="code-info-card">
+							<p class="code-info-text">
+								A unique 8-character invite code and shareable QR code will be generated automatically when you create your club.
+							</p>
 						</div>
 					</div>
 
@@ -388,6 +377,7 @@ async function handleCreateClub(event: SubmitEvent) {
 		border-radius: var(--radius-md);
 		box-shadow: 0 4px 0 var(--border-color);
 		cursor: pointer;
+		color: var(--text-primary);
 		transition: transform 0.08s ease, background-color 0.1s ease;
 	}
 
@@ -479,28 +469,20 @@ async function handleCreateClub(event: SubmitEvent) {
 		border-color: var(--color-yellow-shadow);
 	}
 
-	.code-preview-card {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 12px 16px;
+	.code-info-card {
+		padding: 14px 16px;
 		background-color: var(--bg-surface-elevated);
 		border: var(--border-chunky);
 		border-radius: var(--radius-md);
 	}
 
-	.code-display {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-
-	.code-value {
+	.code-info-text {
+		margin: 0;
 		font-family: var(--font-sans);
-		font-weight: 900;
-		font-size: 1.25rem;
-		letter-spacing: 0.08em;
-		color: var(--brand-primary);
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--text-muted);
+		line-height: 1.4;
 	}
 
 	@media (max-width: 600px) {

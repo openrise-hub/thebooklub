@@ -1,5 +1,5 @@
 <script lang="ts">
-import { goto } from "$app/navigation";
+import { goto, invalidateAll } from "$app/navigation";
 import { page } from "$app/state";
 import { resolvePendingClubJoin, setPendingClubCode } from "$lib/club/join";
 import { normalizeInviteCode, validateInviteCode } from "$lib/club/validation";
@@ -17,9 +17,19 @@ let { data }: { data: PageData } = $props();
 
 let clubCode = $state("");
 let errorMessage = $state("");
+let noticeMessage = $state("");
 let isSubmitting = $state(false);
 let isAuthModalOpen = $state(false);
 let pendingInviteCode = $state("");
+let pendingRedirectPath = $state("");
+let handledRedirectParam = $state(false);
+
+function sanitizeLocalRedirect(raw: string | null): string {
+	if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+		return "";
+	}
+	return raw;
+}
 
 $effect(() => {
 	const joinParam = page.url.searchParams.get("join");
@@ -34,6 +44,19 @@ $effect(() => {
 				isAuthModalOpen = true;
 			}
 		}
+	}
+
+	const redirectParam = sanitizeLocalRedirect(page.url.searchParams.get("redirect"));
+	if (redirectParam && !handledRedirectParam) {
+		handledRedirectParam = true;
+		pendingRedirectPath = redirectParam;
+		if (!data.user) {
+			isAuthModalOpen = true;
+		}
+	}
+
+	if (page.url.searchParams.get("unverified") === "true") {
+		noticeMessage = "Please verify your email address before accessing club pages.";
 	}
 });
 
@@ -65,23 +88,44 @@ async function handleJoinSubmit(event?: SubmitEvent) {
 
 	isSubmitting = true;
 	const joinRes = await resolvePendingClubJoin();
-	if (joinRes?.success) {
-		goto(joinRes.redirectUrl || ROUTES.CLUB_DASHBOARD(result.normalized));
+	isSubmitting = false;
+
+	if (joinRes?.success && joinRes.redirectUrl) {
+		await goto(joinRes.redirectUrl);
 	} else {
-		goto(ROUTES.CLUB_DASHBOARD(result.normalized));
+		errorMessage = joinRes?.error || "Club not found for this invite code";
 	}
 }
 
 async function handleAuthSuccess() {
 	isAuthModalOpen = false;
+	noticeMessage = "";
+	await invalidateAll();
+
 	const joinRes = await resolvePendingClubJoin();
 	if (joinRes?.success && joinRes.redirectUrl) {
-		goto(joinRes.redirectUrl);
-	} else if (pendingInviteCode) {
-		goto(ROUTES.CLUB_DASHBOARD(pendingInviteCode));
-	} else {
-		goto(ROUTES.HOME);
+		await goto(joinRes.redirectUrl);
+		return;
 	}
+	if (joinRes && !joinRes.success && joinRes.error) {
+		errorMessage = joinRes.error;
+		return;
+	}
+	if (pendingRedirectPath) {
+		const target = pendingRedirectPath;
+		pendingRedirectPath = "";
+		await goto(target);
+		return;
+	}
+}
+
+async function handleSignOut() {
+	await fetch(ROUTES.API_AUTH, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ action: "logout" }),
+	});
+	await invalidateAll();
 }
 </script>
 
@@ -108,6 +152,9 @@ async function handleAuthSuccess() {
 						/>
 						<span class="user-name">{data.user.username}</span>
 					</div>
+					<Button variant="neutral" size="sm" onclick={handleSignOut}>
+						{t("common_sign_out")}
+					</Button>
 				{:else}
 					<Button
 						variant="neutral"
@@ -137,6 +184,12 @@ async function handleAuthSuccess() {
 					{t("landing_hero_tagline")}
 				</p>
 			</div>
+
+			{#if noticeMessage}
+				<div class="notice-banner" role="alert">
+					{noticeMessage}
+				</div>
+			{/if}
 
 			<Card padding="lg" class="landing-card">
 				<form onsubmit={handleJoinSubmit} class="join-form">
@@ -205,12 +258,15 @@ async function handleAuthSuccess() {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
 	}
 
 	.header-actions {
 		display: flex;
 		align-items: center;
-		gap: 16px;
+		gap: 12px;
+		flex-wrap: wrap;
 	}
 
 	.user-greeting {
@@ -265,6 +321,18 @@ async function handleAuthSuccess() {
 		flex-direction: column;
 		align-items: center;
 		gap: 24px;
+	}
+
+	.notice-banner {
+		width: 100%;
+		padding: 12px 16px;
+		background-color: var(--color-yellow-base);
+		color: var(--color-yellow-text);
+		border: var(--border-chunky);
+		border-radius: var(--radius-md);
+		font-weight: 800;
+		font-size: 0.92rem;
+		text-align: center;
 	}
 
 	.hero-brand-block {

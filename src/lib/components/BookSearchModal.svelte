@@ -3,6 +3,8 @@ import { SEARCH_DEBOUNCE_MS } from "$lib/constants/cadence";
 import { ROUTES } from "$lib/constants/routes";
 import { t } from "$lib/i18n";
 import type { BookSearchResponse, NormalizedBook } from "$lib/types/book";
+import { sanitizeHttpUrl } from "$lib/utils/url";
+import { onDestroy } from "svelte";
 import Button from "./Button.svelte";
 import Input from "./Input.svelte";
 import Modal from "./Modal.svelte";
@@ -29,6 +31,7 @@ let manualPages = $state<string>("");
 let manualCoverUrl = $state("");
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let searchController: AbortController | null = null;
 
 let isSelectionValid = $derived.by(() => {
 	if (isManualMode) {
@@ -59,6 +62,10 @@ function resetState() {
 		clearTimeout(debounceTimer);
 		debounceTimer = null;
 	}
+	if (searchController) {
+		searchController.abort();
+		searchController = null;
+	}
 }
 
 function handleClose() {
@@ -74,6 +81,11 @@ function handleSearchInput(event: Event) {
 
 	if (debounceTimer) {
 		clearTimeout(debounceTimer);
+		debounceTimer = null;
+	}
+	if (searchController) {
+		searchController.abort();
+		searchController = null;
 	}
 
 	const trimmed = searchQuery.trim();
@@ -87,8 +99,12 @@ function handleSearchInput(event: Event) {
 	searchError = "";
 
 	debounceTimer = setTimeout(async () => {
+		const controller = new AbortController();
+		searchController = controller;
 		try {
-			const res = await fetch(`${ROUTES.API_BOOKS_SEARCH}?q=${encodeURIComponent(trimmed)}`);
+			const res = await fetch(`${ROUTES.API_BOOKS_SEARCH}?q=${encodeURIComponent(trimmed)}`, {
+				signal: controller.signal,
+			});
 			if (!res.ok) {
 				searchError = "Search failed. Please try again.";
 				searchResults = [];
@@ -98,14 +114,31 @@ function handleSearchInput(event: Event) {
 
 			const data: BookSearchResponse = await res.json();
 			searchResults = data.results || [];
-		} catch {
+		} catch (err) {
+			if (err instanceof DOMException && err.name === "AbortError") {
+				return;
+			}
 			searchError = "Network error. Please verify your connection.";
 			searchResults = [];
 		} finally {
-			isSearching = false;
+			if (searchController === controller) {
+				searchController = null;
+				isSearching = false;
+			}
 		}
 	}, SEARCH_DEBOUNCE_MS);
 }
+
+onDestroy(() => {
+	if (debounceTimer) {
+		clearTimeout(debounceTimer);
+		debounceTimer = null;
+	}
+	if (searchController) {
+		searchController.abort();
+		searchController = null;
+	}
+});
 
 function handleSelectBook(book: NormalizedBook) {
 	selectedBook = book;
@@ -125,7 +158,7 @@ function handleConfirmSelection() {
 			authors: [manualAuthor.trim()],
 			pageCount: pages,
 			requiresManualPages: false,
-			coverUrl: manualCoverUrl.trim() || null,
+			coverUrl: sanitizeHttpUrl(manualCoverUrl.trim()),
 			sourceProvider: "open_library",
 		};
 		onselect(customBook);
