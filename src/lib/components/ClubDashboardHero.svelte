@@ -87,26 +87,26 @@ const { t } = useI18n();
 
 				<div class="hero-action-pad">
 					{#if activeCycle.pdfKey}
-						<Button variant="red" shape="triangle" size="md" fullWidth onclick={onopenpdf}>
+						<Button variant="red" shape="book" size="md" fullWidth onclick={onopenpdf}>
 							{activeCycle.pdfKey.endsWith(".epub") ? t("hero_read_epub") : t("hero_read_pdf")}
 						</Button>
 					{:else}
-						<Button variant="red" shape="triangle" size="md" fullWidth disabled>
+						<Button variant="red" shape="book" size="md" fullWidth disabled>
 							{t("hero_no_book_file")}
 						</Button>
 					{/if}
 
 					{#if onopenprogress}
-						<Button variant="blue" shape="diamond" size="md" fullWidth onclick={onopenprogress}>
+						<Button variant="blue" shape="bookmark" size="md" fullWidth onclick={onopenprogress}>
 							{t("hero_update_progress")}
 						</Button>
 					{/if}
 
-					<Button variant="yellow" shape="circle" size="md" fullWidth onclick={onopenreview}>
+					<Button variant="yellow" shape="quote" size="md" fullWidth onclick={onopenreview}>
 						{t("hero_rate_review")}
 					</Button>
 
-					<Button variant="green" shape="square" size="md" fullWidth onclick={onopensocial}>
+					<Button variant="green" shape="pages" size="md" fullWidth onclick={onopensocial}>
 						{t("hero_share_card")}
 					</Button>
 				</div>

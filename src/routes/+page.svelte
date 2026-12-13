@@ -229,7 +229,7 @@ async function handleSignOut() {
 					<Button
 						type="submit"
 						variant="purple"
-						shape="diamond"
+						shape="enter"
 						size="md"
 						fullWidth
 						disabled={isSubmitting}
@@ -241,7 +241,11 @@ async function handleSignOut() {
 
 			<div class="secondary-actions">
 				<a href={ROUTES.CLUB_NEW} class="create-club-link">
-					{t("landing_create_prompt")} {t("landing_create_link")} &rarr;
+					<span>{t("landing_create_prompt")} {t("landing_create_link")}</span>
+					<svg class="link-arrow" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M4 10 H16" />
+						<path d="M11.5 5.5 L16 10 L11.5 14.5" />
+					</svg>
 				</a>
 			</div>
 		</div>
@@ -438,6 +442,9 @@ async function handleSignOut() {
 	}
 
 	.create-club-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
 		font-family: var(--font-display);
 		font-size: 0.84rem;
 		font-weight: 800;
@@ -454,9 +461,18 @@ async function handleSignOut() {
 			filter 140ms var(--ease-out);
 	}
 
+	.link-arrow {
+		flex-shrink: 0;
+		transition: transform 150ms var(--ease-out);
+	}
+
 	.create-club-link:hover {
 		transform: translateY(-2px);
 		filter: brightness(1.04);
+	}
+
+	.create-club-link:hover .link-arrow {
+		transform: translateX(3px);
 	}
 
 	.create-club-link:focus-visible {

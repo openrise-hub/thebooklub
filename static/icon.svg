@@ -1,57 +1,66 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
 	<title>TheBookLub</title>
 	<rect width="128" height="128" rx="28" fill="#46178f" />
-	<g transform="translate(16 18) scale(1.5)">
+	<g transform="translate(16 14) scale(1.5)">
 		<rect
 			x="5"
-			y="16"
-			width="54"
-			height="38"
-			rx="7"
+			y="13"
+			width="50"
+			height="39"
+			rx="6"
 			fill="#2b0c5c"
 			stroke="#1c1033"
-			stroke-width="3"
+			stroke-width="2.8"
 		/>
-		<path
-			d="M8 20 C8 15 19 14 32 18 L32 49 C19 46 8 47 8 50 Z"
+		<rect
+			x="52"
+			y="16"
+			width="7"
+			height="9"
+			rx="2.5"
 			fill="#1368ce"
 			stroke="#1c1033"
-			stroke-width="2.5"
-			stroke-linejoin="round"
+			stroke-width="2.4"
 		/>
-		<path
-			d="M56 20 C56 15 45 14 32 18 L32 49 C45 46 56 47 56 50 Z"
-			fill="#26890c"
-			stroke="#1c1033"
-			stroke-width="2.5"
-			stroke-linejoin="round"
-		/>
-		<path
-			d="M11 16 C11 12 21 11 32 16 L32 46 C21 42 11 43 11 46 Z"
-			fill="#fffaf3"
-			stroke="#1c1033"
-			stroke-width="2.5"
-			stroke-linejoin="round"
-		/>
-		<path
-			d="M53 16 C53 12 43 11 32 16 L32 46 C43 42 53 43 53 46 Z"
-			fill="#ffffff"
-			stroke="#1c1033"
-			stroke-width="2.5"
-			stroke-linejoin="round"
-		/>
-		<path
-			d="M27.5 16 H36.5 V55 L32 50.5 L27.5 55 Z"
-			fill="#e21b3c"
-			stroke="#1c1033"
-			stroke-width="2.5"
-			stroke-linejoin="round"
-		/>
-		<path
-			d="M47 4 L49.4 10.6 L56 13 L49.4 15.4 L47 22 L44.6 15.4 L38 13 L44.6 10.6 Z"
+		<rect
+			x="52"
+			y="27.5"
+			width="8"
+			height="9"
+			rx="2.5"
 			fill="#ffa602"
 			stroke="#1c1033"
 			stroke-width="2.4"
+		/>
+		<rect
+			x="52"
+			y="39"
+			width="7"
+			height="9"
+			rx="2.5"
+			fill="#26890c"
+			stroke="#1c1033"
+			stroke-width="2.4"
+		/>
+		<path
+			d="M9 17 C9 12 19.5 11 30 16 L30 47 C19.5 43 9 44 9 47 Z"
+			fill="#fffaf3"
+			stroke="#1c1033"
+			stroke-width="2.6"
+			stroke-linejoin="round"
+		/>
+		<path
+			d="M51 17 C51 12 40.5 11 30 16 L30 47 C40.5 43 51 44 51 47 Z"
+			fill="#ffffff"
+			stroke="#1c1033"
+			stroke-width="2.6"
+			stroke-linejoin="round"
+		/>
+		<path
+			d="M25.5 15 H34.5 V55.5 L30 50.8 L25.5 55.5 Z"
+			fill="#e21b3c"
+			stroke="#1c1033"
+			stroke-width="2.6"
 			stroke-linejoin="round"
 		/>
 	</g>
