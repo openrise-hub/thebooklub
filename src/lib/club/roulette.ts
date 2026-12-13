@@ -1,18 +1,7 @@
-import {
-	ROULETTE_MIN_ROTATIONS,
-	ROULETTE_POINTER_ANGLE_DEG,
-	type SelectionThemeColor,
-} from "$lib/constants/selection";
+import type { CandidateBook } from "$lib/club/selection";
+import { ROULETTE_MIN_ROTATIONS } from "$lib/constants/selection";
 
-export interface CandidateBook {
-	id: string;
-	title: string;
-	author: string;
-	coverUrl?: string;
-	totalPages: number;
-	themeColor: SelectionThemeColor;
-	colorHex: string;
-}
+export type { CandidateBook };
 
 export interface WheelSlice {
 	index: number;
@@ -94,7 +83,6 @@ export function calculateSpinTargetAngle(
 	const safeWinner = Math.max(0, Math.min(totalCandidates - 1, winnerIndex));
 	const sliceCenterAngle = safeWinner * sliceAngle + sliceAngle / 2;
 
-	// Pointer is at the top (0 degrees in polarToCartesian angle system)
 	const desiredAlignment = (360 - sliceCenterAngle) % 360;
 	const baseTurns = (Math.floor(currentRotation / 360) + numRotations) * 360;
 

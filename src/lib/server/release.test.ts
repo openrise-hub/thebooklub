@@ -30,10 +30,6 @@ describe("Open-Source Release Packaging & Governance Verification", () => {
 			"AUTH_PROVIDER",
 			"CLERK_SECRET_KEY",
 			"CLERK_PUBLISHABLE_KEY",
-			"KINDE_CLIENT_ID",
-			"KINDE_CLIENT_SECRET",
-			"KINDE_ISSUER_URL",
-			"KINDE_SITE_URL",
 			"DATABASE_URL",
 			"DATABASE_AUTH_TOKEN",
 			"R2_ACCOUNT_ID",
@@ -41,7 +37,7 @@ describe("Open-Source Release Packaging & Governance Verification", () => {
 			"R2_SECRET_ACCESS_KEY",
 			"R2_BUCKET_NAME",
 			"R2_ENDPOINT",
-			"R2_PUBLIC_URL",
+			"GOOGLE_BOOKS_API_KEY",
 			"CRON_SECRET",
 		];
 

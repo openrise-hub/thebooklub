@@ -33,22 +33,26 @@ A web application for organizing and managing book clubs. It enables members to 
 ### Installation
 
 1. Clone the repository:
+
    ```bash
    git clone https://github.com/openrise-hub/thebooklub.git
    cd thebooklub
    ```
 
 2. Install dependencies:
+
    ```bash
    npm install --ignore-scripts
    ```
 
 3. Create environment file:
+
    ```bash
    cp .env.example .env
    ```
 
 4. Start development server:
+
    ```bash
    npm run dev
    ```
@@ -75,11 +79,13 @@ npm run build
 ## Deployment
 
 ### Vercel
+
 1. Import repository on Vercel.
 2. SvelteKit preset is detected automatically.
 3. Add required environment variables (`AUTH_SECRET`, `AUTH_PROVIDER`, `CRON_SECRET`).
 
 ### Cloudflare Pages
+
 1. Connect repository in Cloudflare Pages dashboard.
 2. Build command: `npm run build`
 3. Output directory: `.svelte-kit/cloudflare`

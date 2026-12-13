@@ -38,19 +38,16 @@ describe("RaceTrack Component Logic & Calculations", () => {
 
 		expect(groups).toHaveLength(3);
 
-		// Page 0 group
 		expect(groups[0].page).toBe(0);
 		expect(groups[0].percent).toBe(0);
 		expect(groups[0].members).toHaveLength(1);
 		expect(groups[0].members[0].username).toBe("DaveUnstarted");
 
-		// Page 150 tied group
 		expect(groups[1].page).toBe(150);
 		expect(groups[1].percent).toBe(50);
 		expect(groups[1].members).toHaveLength(2);
 		expect(groups[1].members.map((m) => m.username)).toEqual(["AliceReader", "BobBookworm"]);
 
-		// Page 300 finished group
 		expect(groups[2].page).toBe(300);
 		expect(groups[2].percent).toBe(100);
 		expect(groups[2].members).toHaveLength(1);

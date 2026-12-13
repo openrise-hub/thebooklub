@@ -4,18 +4,11 @@ import {
 	SOCIAL_CARD_PIXEL_RATIO,
 	type SocialCardFormat,
 } from "$lib/constants/social";
-import { toBlob, toPng } from "html-to-image";
+import { downloadBlobFile, slugifyFilenamePart } from "$lib/utils/download";
+import { toBlob } from "html-to-image";
 
 export function sanitizeSlug(input: string): string {
-	if (!input) return "club";
-	return (
-		input
-			.toLowerCase()
-			.trim()
-			.replace(/[^a-z0-9]+/g, "-")
-			.replace(/^-+|-+$/g, "")
-			.slice(0, 40) || "club"
-	);
+	return slugifyFilenamePart(input, "club", 40);
 }
 
 export function formatSocialCardFilename(
@@ -29,16 +22,7 @@ export function formatSocialCardFilename(
 }
 
 export function downloadBlob(blob: Blob, filename: string): void {
-	if (typeof window === "undefined" || typeof document === "undefined") return;
-
-	const url = URL.createObjectURL(blob);
-	const link = document.createElement("a");
-	link.href = url;
-	link.download = filename;
-	document.body.appendChild(link);
-	link.click();
-	document.body.removeChild(link);
-	URL.revokeObjectURL(url);
+	downloadBlobFile(blob, filename);
 }
 
 export async function captureCardAsPng(

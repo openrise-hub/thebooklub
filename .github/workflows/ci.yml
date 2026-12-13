@@ -17,10 +17,10 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -34,8 +34,13 @@ jobs:
       - name: SvelteKit Type Checking
         run: npm run check
 
-      - name: Vitest Unit Test Suite
+      - name: Vitest Unit & Component Test Suite
         run: npm run test
 
       - name: Production Bundle Build
         run: npm run build
+
+      - name: Build Output & Secret Leak Verification
+        env:
+          VERIFY_BUILD_ARTIFACTS: "1"
+        run: npx vitest run src/lib/server/build.test.ts

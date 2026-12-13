@@ -39,11 +39,13 @@ export function calculatePollTallies(
 	}));
 }
 
-export function determinePollWinner(candidates: PollCandidate[]): {
+export interface PollOutcome {
 	winner: PollCandidate | null;
 	isTie: boolean;
 	tiedCandidates: PollCandidate[];
-} {
+}
+
+export function determinePollWinner(candidates: PollCandidate[]): PollOutcome {
 	if (!candidates || candidates.length === 0) {
 		return { winner: null, isTie: false, tiedCandidates: [] };
 	}

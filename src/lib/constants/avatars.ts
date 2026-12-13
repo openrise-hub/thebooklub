@@ -1,8 +1,3 @@
-/**
- * Centralized avatar sizes, default fallbacks, and gravatar configuration.
- * Avoids magic numbers in avatar components and utilities.
- */
-
 export const AVATAR_SIZE_MAP = {
 	xs: 24,
 	sm: 32,

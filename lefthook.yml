@@ -2,10 +2,8 @@ pre-commit:
   parallel: true
   commands:
     biome-check:
-      glob: "*.{js,ts,cjs,mjs,d.ts,json,jsonc}"
-      run: npx @biomejs/biome check --write {staged_files}
-      stage_fixed: true
+      run: npx @biomejs/biome check .
     svelte-check:
-      run: npx svelte-check --tsconfig ./tsconfig.json
+      run: npm run check
     vitest-run:
       run: npx vitest run

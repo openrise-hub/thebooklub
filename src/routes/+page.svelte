@@ -26,7 +26,7 @@ let pendingRedirectPath = $state("");
 let handledRedirectParam = $state(false);
 
 function sanitizeLocalRedirect(raw: string | null): string {
-	if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+	if (!raw?.startsWith("/") || raw.startsWith("//")) {
 		return "";
 	}
 	return raw;
