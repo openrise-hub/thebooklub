@@ -1,5 +1,5 @@
 import {
-	ALLOWED_PDF_MIME_TYPES,
+	ALLOWED_EBOOK_MIME_TYPES,
 	MAX_PDF_SIZE_BYTES,
 	PRESIGNED_READ_EXPIRY_SECONDS,
 	PRESIGNED_UPLOAD_EXPIRY_SECONDS,
@@ -47,10 +47,13 @@ export function validatePdfUploadMetadata(
 	contentType: string,
 	fileSize: number,
 ): StorageValidationResult {
-	if (!ALLOWED_PDF_MIME_TYPES.includes(contentType as (typeof ALLOWED_PDF_MIME_TYPES)[number])) {
+	if (
+		!ALLOWED_EBOOK_MIME_TYPES.includes(contentType as (typeof ALLOWED_EBOOK_MIME_TYPES)[number])
+	) {
 		return {
 			valid: false,
-			error: "Only PDF documents (application/pdf) are supported.",
+			error:
+				"Only PDF documents (application/pdf) and EPUB books (application/epub+zip) are supported.",
 		};
 	}
 
@@ -78,11 +81,16 @@ export function validatePdfUploadMetadata(
 	return { valid: true };
 }
 
-export function createPdfStorageKey(clubId: string, cycleId: string): string {
+export function createPdfStorageKey(
+	clubId: string,
+	cycleId: string,
+	contentType = "application/pdf",
+): string {
 	const sanitizedClub = clubId.replace(/[^a-zA-Z0-9_-]/g, "");
 	const sanitizedCycle = cycleId.replace(/[^a-zA-Z0-9_-]/g, "");
 	const fileId = crypto.randomUUID();
-	return `clubs/${sanitizedClub}/cycles/${sanitizedCycle}/${fileId}.pdf`;
+	const ext = contentType === "application/epub+zip" ? "epub" : "pdf";
+	return `clubs/${sanitizedClub}/cycles/${sanitizedCycle}/${fileId}.${ext}`;
 }
 
 export function getR2Config(env: ServerEnv): R2Config | null {
@@ -246,7 +254,7 @@ export async function generatePresignedUpload(
 		throw new Error(validation.error || "Invalid file metadata");
 	}
 
-	const fileKey = createPdfStorageKey(options.clubId, options.cycleId);
+	const fileKey = createPdfStorageKey(options.clubId, options.cycleId, options.contentType);
 	const expiresIn = options.expiresIn ?? PRESIGNED_UPLOAD_EXPIRY_SECONDS;
 	const config = getR2Config(env);
 

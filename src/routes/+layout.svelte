@@ -5,8 +5,9 @@ import "@fontsource/poppins/800.css";
 import "../app.css";
 import { DEFAULT_LOCALE } from "$lib/constants/i18n";
 import { createLocaleContext, translate } from "$lib/i18n";
+import { flushOfflineQueue } from "$lib/offline/reader-cache";
 import { Toast, ToastClose, ToastDescription, ToastRegion, ToastTitle } from "@ui-sdk/svelte/toast";
-import { type Snippet, untrack } from "svelte";
+import { type Snippet, onMount, untrack } from "svelte";
 import { ClerkProvider } from "svelte-clerk";
 import type { LayoutData } from "./$types";
 
@@ -23,6 +24,19 @@ $effect(() => {
 	if (data?.locale && typeof document === "undefined") {
 		localeStore.current = data.locale;
 	}
+});
+
+onMount(() => {
+	const syncQueuedActions = () => {
+		flushOfflineQueue().catch(() => {});
+	};
+	window.addEventListener("online", syncQueuedActions);
+	if (navigator.onLine) {
+		syncQueuedActions();
+	}
+	return () => {
+		window.removeEventListener("online", syncQueuedActions);
+	};
 });
 </script>
 

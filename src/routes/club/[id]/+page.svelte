@@ -491,19 +491,39 @@ onDestroy(() => {
 {/if}
 
 {#if isPdfReaderOpen && data.activeCycle}
-	{#await import("$lib/components/PDFViewer.svelte") then { default: PDFViewer }}
-		<PDFViewer
-			isOpen={isPdfReaderOpen}
-			clubId={data.club.id}
-			bookTitle={data.activeCycle.book.title}
-			bookAuthor={data.activeCycle.book.authors.join(", ")}
-			pdfUrl={`/api/club/${data.club.id}/pdf?fileKey=${encodeURIComponent(data.activeCycle.pdfKey || "")}`}
-			initialPage={userProgress?.page || 1}
-			totalPages={data.activeCycle.book.pageCount || 1}
-			onclose={() => (isPdfReaderOpen = false)}
-			onpagechange={handleReaderPageChange}
-		/>
-	{/await}
+	{#if data.activeCycle.pdfKey?.endsWith(".epub")}
+		{#await import("$lib/components/EpubViewer.svelte") then { default: EpubViewer }}
+			<EpubViewer
+				isOpen={isPdfReaderOpen}
+				clubId={data.club.id}
+				bookTitle={data.activeCycle.book.title}
+				bookAuthor={data.activeCycle.book.authors.join(", ")}
+				epubUrl={`/api/club/${data.club.id}/pdf?fileKey=${encodeURIComponent(data.activeCycle.pdfKey || "")}`}
+				cacheKey={data.activeCycle.pdfKey || ""}
+				currentUserId={signedInUser?.id ?? null}
+				initialPage={userProgress?.page || 1}
+				totalPages={data.activeCycle.book.pageCount || 1}
+				onclose={() => (isPdfReaderOpen = false)}
+				onpagechange={handleReaderPageChange}
+			/>
+		{/await}
+	{:else}
+		{#await import("$lib/components/PDFViewer.svelte") then { default: PDFViewer }}
+			<PDFViewer
+				isOpen={isPdfReaderOpen}
+				clubId={data.club.id}
+				bookTitle={data.activeCycle.book.title}
+				bookAuthor={data.activeCycle.book.authors.join(", ")}
+				pdfUrl={`/api/club/${data.club.id}/pdf?fileKey=${encodeURIComponent(data.activeCycle.pdfKey || "")}`}
+				cacheKey={data.activeCycle.pdfKey || ""}
+				currentUserId={signedInUser?.id ?? null}
+				initialPage={userProgress?.page || 1}
+				totalPages={data.activeCycle.book.pageCount || 1}
+				onclose={() => (isPdfReaderOpen = false)}
+				onpagechange={handleReaderPageChange}
+			/>
+		{/await}
+	{/if}
 {/if}
 
 {#if isReviewModalOpen && data.activeCycle}

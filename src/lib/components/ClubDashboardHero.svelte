@@ -84,11 +84,11 @@ const {
 				<div class="hero-actions">
 					{#if activeCycle.pdfKey}
 						<Button variant="purple" size="md" onclick={onopenpdf}>
-							Read Online (PDF)
+							{activeCycle.pdfKey.endsWith(".epub") ? "Read Online (EPUB)" : "Read Online (PDF)"}
 						</Button>
 					{:else}
 						<Button variant="purple" size="md" disabled>
-							Read Online (No PDF)
+							Read Online (No Book File)
 						</Button>
 					{/if}
 

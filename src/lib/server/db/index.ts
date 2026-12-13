@@ -169,6 +169,21 @@ CREATE TABLE IF NOT EXISTS club_webhooks (
 	created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS reading_highlights (
+	id TEXT PRIMARY KEY,
+	club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+	cycle_id TEXT NOT NULL REFERENCES reading_cycles(id) ON DELETE CASCADE,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	username TEXT NOT NULL,
+	avatar_url TEXT NOT NULL,
+	page_number INTEGER NOT NULL,
+	quote TEXT NOT NULL,
+	note TEXT,
+	color TEXT NOT NULL DEFAULT 'yellow',
+	reactions_json TEXT NOT NULL DEFAULT '{}',
+	created_at INTEGER NOT NULL
+);
+
 CREATE UNIQUE INDEX IF NOT EXISTS club_members_club_user_unique ON club_members(club_id, user_id);
 CREATE INDEX IF NOT EXISTS club_members_club_idx ON club_members(club_id);
 CREATE UNIQUE INDEX IF NOT EXISTS club_join_requests_club_user_unique ON club_join_requests(club_id, user_id);
@@ -184,6 +199,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ranked_ballots_poll_user_unique ON ranked_ball
 CREATE INDEX IF NOT EXISTS cycle_checkpoints_club_cycle_idx ON cycle_checkpoints(club_id, cycle_id);
 CREATE INDEX IF NOT EXISTS cycle_wiki_entries_club_cycle_idx ON cycle_wiki_entries(club_id, cycle_id);
 CREATE INDEX IF NOT EXISTS club_webhooks_club_idx ON club_webhooks(club_id);
+CREATE INDEX IF NOT EXISTS reading_highlights_club_cycle_page_idx ON reading_highlights(club_id, cycle_id, page_number);
 `;
 
 async function ensureColumn(

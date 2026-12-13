@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>TheBookLub</title>
+  <rect width="128" height="128" rx="28" fill="#46178f" />
+  <rect x="28" y="22" width="72" height="84" rx="10" fill="#ffffff" stroke="#1a1a1a" stroke-width="6" />
+  <path d="M44 25h28v44l-14-9-14 9V25z" fill="#ffa602" stroke="#1a1a1a" stroke-width="4" />
+</svg>

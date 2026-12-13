@@ -261,6 +261,37 @@ export const clubWebhooks = sqliteTable(
 	(table) => [index("club_webhooks_club_idx").on(table.clubId)],
 );
 
+export const readingHighlights = sqliteTable(
+	"reading_highlights",
+	{
+		id: text("id").primaryKey(),
+		clubId: text("club_id")
+			.notNull()
+			.references(() => clubs.id, { onDelete: "cascade" }),
+		cycleId: text("cycle_id")
+			.notNull()
+			.references(() => readingCycles.id, { onDelete: "cascade" }),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		username: text("username").notNull(),
+		avatarUrl: text("avatar_url").notNull(),
+		pageNumber: integer("page_number").notNull(),
+		quote: text("quote").notNull(),
+		note: text("note"),
+		color: text("color").notNull().default("yellow"),
+		reactionsJson: text("reactions_json").notNull().default("{}"),
+		createdAt: integer("created_at").notNull(),
+	},
+	(table) => [
+		index("reading_highlights_club_cycle_page_idx").on(
+			table.clubId,
+			table.cycleId,
+			table.pageNumber,
+		),
+	],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Club = typeof clubs.$inferSelect;
@@ -289,3 +320,5 @@ export type CycleWikiEntryRecord = typeof cycleWikiEntries.$inferSelect;
 export type NewCycleWikiEntry = typeof cycleWikiEntries.$inferInsert;
 export type ClubWebhookRecord = typeof clubWebhooks.$inferSelect;
 export type NewClubWebhook = typeof clubWebhooks.$inferInsert;
+export type ReadingHighlightRecord = typeof readingHighlights.$inferSelect;
+export type NewReadingHighlight = typeof readingHighlights.$inferInsert;
