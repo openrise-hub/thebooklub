@@ -7,7 +7,9 @@ import {
 	REVIEW_COMMENT_MAX_LENGTH,
 } from "$lib/constants/ratings";
 import { ROUTES } from "$lib/constants/routes";
+import { useI18n } from "$lib/i18n";
 import type { Review, ReviewCriteriaScores, ReviewPostResponse } from "$lib/types/review";
+import { Radio, RadioGroup } from "@ui-sdk/svelte/radio";
 import Button from "./Button.svelte";
 import Modal from "./Modal.svelte";
 
@@ -36,6 +38,7 @@ const {
 	onclose,
 	onsubmit,
 }: Props = $props();
+const { t } = useI18n();
 
 let rating = $state(4.0);
 let comment = $state("");
@@ -122,27 +125,29 @@ async function handleSubmitReview(event: SubmitEvent) {
 }
 </script>
 
-<Modal {isOpen} title="Rate & Review Book" {onclose}>
+<Modal {isOpen} title={t("ratings_modal_title")} {onclose}>
 	{#snippet children()}
 		<form id="review-modal-form" onsubmit={handleSubmitReview} class="review-form">
 			<div class="book-banner">
-				<span class="book-banner-label">Reviewing:</span>
+				<span class="book-banner-label">{t("ratings_reviewing_label")}</span>
 				<span class="book-banner-title">{bookTitle}</span>
 			</div>
 
 			<div class="rating-picker-section">
-				<span class="rating-section-title">Overall Star Rating</span>
-				<div class="star-rating-row" role="radiogroup" aria-label="Book star rating">
-					{#each starValues as starVal}
-						<button
-							type="button"
-							role="radio"
-							aria-checked={rating === starVal}
-							class="star-step-btn"
-							class:active={rating >= starVal}
-							class:selected={rating === starVal}
-							onclick={() => handleSelectRating(starVal)}
-							aria-label="{starVal} Stars"
+				<span class="rating-section-title">{t("ratings_overall_label")}</span>
+				<RadioGroup
+					value={String(rating)}
+					onValueChange={(next) => {
+						if (next) handleSelectRating(Number(next));
+					}}
+					aria-label="Book star rating"
+					class="booklub-star-rating-row"
+				>
+					{#each starValues as starVal (starVal)}
+						<Radio
+							value={String(starVal)}
+							class={`booklub-star-step-btn ${rating >= starVal ? "active" : ""}`.trim()}
+							aria-label={`${starVal} Stars`}
 						>
 							<span class="star-step-label">{starVal}</span>
 							<span class="star-step-icon" aria-hidden="true">
@@ -150,9 +155,9 @@ async function handleSubmitReview(event: SubmitEvent) {
 									<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
 								</svg>
 							</span>
-						</button>
+						</Radio>
 					{/each}
-				</div>
+				</RadioGroup>
 
 				<div class="rating-display-badge">
 					<span class="rating-number">{formatRating(rating)}</span>
@@ -163,14 +168,14 @@ async function handleSubmitReview(event: SubmitEvent) {
 			{#if enableAdvancedCriteria}
 				<div class="advanced-rubric-section">
 					<div class="rubric-header">
-						<span class="rating-section-title">Detailed Rubric Ratings</span>
-						<span class="rubric-hint">Score each dimension from 1 to 5</span>
+						<span class="rating-section-title">{t("ratings_rubric_header")}</span>
+						<span class="rubric-hint">{t("ratings_rubric_hint")}</span>
 					</div>
 
 					<div class="criteria-grid">
-						{#each ADVANCED_CRITERIA_KEYS as key}
+						{#each ADVANCED_CRITERIA_KEYS as key (key)}
 							{@const meta = CRITERIA_METADATA[key]}
-							<div class="criterion-card" role="radiogroup" aria-label="{meta.label} rating">
+							<div class="criterion-card">
 								<div class="criterion-top">
 									<div class="criterion-titles">
 										<span class="criterion-name">{meta.label}</span>
@@ -182,21 +187,24 @@ async function handleSubmitReview(event: SubmitEvent) {
 									</div>
 								</div>
 
-								<div class="criterion-buttons">
-									{#each criteriaScoreSteps as stepVal}
-										<button
-											type="button"
-											role="radio"
-											aria-checked={criteria[key] === stepVal}
-											class="criterion-btn"
-											class:selected={criteria[key] === stepVal}
-											onclick={() => handleSetCriterion(key, stepVal)}
-											aria-label="{meta.label} {stepVal} of 5"
+								<RadioGroup
+									value={String(criteria[key])}
+									onValueChange={(next) => {
+										if (next) handleSetCriterion(key, Number(next));
+									}}
+									aria-label={`${meta.label} rating`}
+									class="booklub-criterion-buttons"
+								>
+									{#each criteriaScoreSteps as stepVal (stepVal)}
+										<Radio
+											value={String(stepVal)}
+											class="booklub-criterion-btn"
+											aria-label={`${meta.label} ${stepVal} of 5`}
 										>
 											{stepVal}
-										</button>
+										</Radio>
 									{/each}
-								</div>
+								</RadioGroup>
 							</div>
 						{/each}
 					</div>
@@ -205,12 +213,12 @@ async function handleSubmitReview(event: SubmitEvent) {
 
 			<div class="comment-section">
 				<label for="review-comment-input" class="comment-label">
-					Written Review <span class="optional-tag">(Optional)</span>
+					{t("ratings_notes_label")} <span class="optional-tag">{t("common_optional")}</span>
 				</label>
 				<textarea
 					id="review-comment-input"
 					bind:value={comment}
-					placeholder="What did you think of the plot, characters, or reading experience?"
+					placeholder={t("ratings_notes_placeholder")}
 					rows="4"
 					maxlength={REVIEW_COMMENT_MAX_LENGTH + 20}
 					class="comment-textarea"
@@ -239,7 +247,7 @@ async function handleSubmitReview(event: SubmitEvent) {
 
 	{#snippet footer()}
 		<Button variant="neutral" size="md" onclick={onclose} disabled={isSubmitting}>
-			Cancel
+			{t("common_cancel")}
 		</Button>
 		<Button
 			type="submit"
@@ -249,9 +257,9 @@ async function handleSubmitReview(event: SubmitEvent) {
 			disabled={isSubmitting || isOverLimit}
 		>
 			{#if isSubmitting}
-				Saving Review...
+				{t("ratings_submitting")}
 			{:else}
-				Submit Review &rarr;
+				{t("ratings_submit_button")} &rarr;
 			{/if}
 		</Button>
 	{/snippet}
@@ -300,38 +308,42 @@ async function handleSubmitReview(event: SubmitEvent) {
 		color: var(--text-primary);
 	}
 
-	.star-rating-row {
+	:global(.booklub-star-rating-row) {
 		display: flex;
-		gap: 4px;
+		gap: 6px;
 		flex-wrap: wrap;
 	}
 
-	.star-step-btn {
-		display: flex;
+	:global(.booklub-star-step-btn) {
+		display: inline-flex;
 		align-items: center;
+		justify-content: center;
 		gap: 4px;
+		min-width: 44px;
+		min-height: 44px;
 		padding: 6px 8px;
 		background-color: var(--bg-primary);
 		border: 2px solid var(--border-color);
-		border-radius: 4px;
+		border-radius: 6px;
 		font-size: 0.8rem;
 		font-weight: 800;
 		color: var(--text-secondary);
 		cursor: pointer;
-		transition: all 0.1s ease;
+		transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out),
+			transform 120ms var(--ease-out);
 	}
 
-	.star-step-btn:hover {
-		background-color: var(--color-yellow);
-		color: #000000;
-		border-color: var(--border-color);
+	@media (hover: hover) and (pointer: fine) {
+		:global(.booklub-star-step-btn:hover) {
+			background-color: var(--color-yellow-base);
+			color: var(--color-yellow-text);
+		}
 	}
 
-	.star-step-btn.selected {
-		background-color: var(--color-yellow);
-		color: #000000;
+	:global(.booklub-star-step-btn[data-checked]) {
+		background-color: var(--color-yellow-base);
+		color: var(--color-yellow-text);
 		box-shadow: 0 2px 0 var(--border-color);
-		border-color: var(--border-color);
 	}
 
 	.star-step-icon {
@@ -449,36 +461,37 @@ async function handleSubmitReview(event: SubmitEvent) {
 		color: var(--text-muted);
 	}
 
-	.criterion-buttons {
+	:global(.booklub-criterion-buttons) {
 		display: flex;
 		gap: 6px;
 	}
 
-	.criterion-btn {
+	:global(.booklub-criterion-btn) {
 		flex: 1;
+		min-height: 44px;
 		padding: 6px 0;
 		background-color: var(--bg-surface);
 		border: 2px solid var(--border-color);
-		border-radius: 4px;
+		border-radius: 6px;
 		font-size: 0.85rem;
 		font-weight: 800;
 		color: var(--text-secondary);
 		cursor: pointer;
 		text-align: center;
-		transition: all 0.1s ease;
+		transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
 	}
 
-	.criterion-btn:hover {
-		background-color: var(--color-blue);
-		color: #ffffff;
-		border-color: var(--border-color);
+	@media (hover: hover) and (pointer: fine) {
+		:global(.booklub-criterion-btn:hover) {
+			background-color: var(--color-blue-base);
+			color: var(--color-blue-text);
+		}
 	}
 
-	.criterion-btn.selected {
-		background-color: var(--color-blue);
-		color: #ffffff;
+	:global(.booklub-criterion-btn[data-checked]) {
+		background-color: var(--color-blue-base);
+		color: var(--color-blue-text);
 		box-shadow: 0 2px 0 var(--border-color);
-		border-color: var(--border-color);
 	}
 
 	.comment-section {
@@ -513,9 +526,8 @@ async function handleSubmitReview(event: SubmitEvent) {
 		resize: vertical;
 	}
 
-	.comment-textarea:focus {
-		outline: none;
-		border-color: var(--color-yellow);
+	.comment-textarea:focus-visible {
+		border-color: var(--color-yellow-base);
 	}
 
 	.comment-textarea.over-limit {

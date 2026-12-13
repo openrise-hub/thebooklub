@@ -1,29 +1,45 @@
 import type { RequestEvent, ResolveOptions } from "@sveltejs/kit";
-import { describe, expect, it, vi } from "vitest";
-import { handle } from "./hooks.server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AUTH_COOKIE_NAME } from "./lib/constants/auth";
 import { LOCALE_COOKIE_NAME } from "./lib/constants/i18n";
+import { createSessionToken } from "./lib/server/auth";
 
-vi.mock("$env/dynamic/private", () => ({
-	env: {
+const { mockEnv } = vi.hoisted(() => ({
+	mockEnv: {
 		AUTH_SECRET: "test-auth-secret-key-32-characters-minimum",
+		AUTH_PROVIDER: "local",
 		DATABASE_URL: "libsql://test.turso.io",
 		DATABASE_AUTH_TOKEN: "test-token",
 		R2_ACCOUNT_ID: "test-account",
 		R2_ACCESS_KEY_ID: "test-key",
 		R2_SECRET_ACCESS_KEY: "test-secret",
 		R2_BUCKET_NAME: "test-bucket",
-	},
+	} as Record<string, string | undefined>,
 }));
+
+vi.mock("$env/dynamic/private", () => ({
+	env: mockEnv,
+}));
+
+vi.mock("$lib/server/clerk", () => ({
+	resolveClerkUser: vi.fn(async () => null),
+}));
+
+import { handle } from "./hooks.server";
 
 function createMockEvent(options: {
 	pathname?: string;
 	cookieLocale?: string;
+	sessionCookie?: string;
 	acceptLanguage?: string;
 }): RequestEvent {
 	const pathname = options.pathname ?? "/";
 	const cookiesMap = new Map<string, string>();
 	if (options.cookieLocale) {
 		cookiesMap.set(LOCALE_COOKIE_NAME, options.cookieLocale);
+	}
+	if (options.sessionCookie) {
+		cookiesMap.set(AUTH_COOKIE_NAME, options.sessionCookie);
 	}
 
 	const headers = new Headers();
@@ -44,6 +60,11 @@ function createMockEvent(options: {
 }
 
 describe("hooks.server handle pipeline", () => {
+	beforeEach(() => {
+		mockEnv.AUTH_PROVIDER = "local";
+		mockEnv.CLERK_SECRET_KEY = undefined;
+	});
+
 	it("detects locale from cookie and attaches to event.locals", async () => {
 		const event = createMockEvent({ cookieLocale: "es" });
 		let transformedHtml = "";
@@ -105,5 +126,34 @@ describe("hooks.server handle pipeline", () => {
 
 		expect(event.locals.locale).toBe("en");
 		expect(transformedHtml).toBe('<!doctype html><html lang="en"><head></head></html>');
+	});
+
+	it("does not fall back to local HMAC cookie when AUTH_PROVIDER is clerk", async () => {
+		mockEnv.AUTH_PROVIDER = "clerk";
+		mockEnv.CLERK_SECRET_KEY = "sk_test_123";
+
+		const localToken = await createSessionToken(
+			{
+				id: "local-user-1",
+				email: "local@example.com",
+				username: "LocalUser",
+				userType: 2,
+				isEmailVerified: true,
+				avatarUrl: "https://gravatar.com/avatar/local",
+				createdAt: Math.floor(Date.now() / 1000),
+			},
+			mockEnv.AUTH_SECRET as string,
+		);
+
+		const event = createMockEvent({
+			pathname: "/api/club/some-club/discussions",
+			sessionCookie: localToken,
+		});
+		const mockResolve = vi.fn(async () => new Response("OK"));
+
+		const response = await handle({ event, resolve: mockResolve });
+		expect(response.status).toBe(401);
+		expect(event.locals.user).toBeNull();
+		expect(response.headers.get("x-content-type-options")).toBe("nosniff");
 	});
 });

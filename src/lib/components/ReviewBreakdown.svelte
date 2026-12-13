@@ -3,9 +3,8 @@ import {
 	ADVANCED_CRITERIA_KEYS,
 	type AdvancedCriteriaKey,
 	CRITERIA_MAX_SCORE,
-	CRITERIA_MIN_SCORE,
 } from "$lib/constants/ratings";
-import { type MessageKey, t } from "$lib/i18n";
+import { type MessageKey, useI18n } from "$lib/i18n";
 import type { ReviewCriteriaScores } from "$lib/types/review";
 
 interface Props {
@@ -14,11 +13,9 @@ interface Props {
 	title?: string;
 }
 
-const {
-	criteriaAverages = {},
-	totalReviews = 0,
-	title = t("ratings_breakdown_title"),
-}: Props = $props();
+const { criteriaAverages = {}, totalReviews = 0, title }: Props = $props();
+const { t } = useI18n();
+const resolvedTitle = $derived(title ?? t("ratings_breakdown_title"));
 
 const criteriaColors: Record<AdvancedCriteriaKey, string> = {
 	plot: "var(--color-red)",
@@ -50,7 +47,7 @@ function formatScore(score: number): string {
 <div class="review-breakdown-card" aria-label="Review criteria score breakdown">
 	<div class="breakdown-header">
 		<div class="header-text-group">
-			<h4 class="breakdown-title">{title}</h4>
+			<h4 class="breakdown-title">{resolvedTitle}</h4>
 			<span class="breakdown-subtitle">
 				{t("ratings_club_average")} ({totalReviews})
 			</span>
@@ -83,7 +80,7 @@ function formatScore(score: number): string {
 					role="progressbar"
 					aria-label="{t(`ratings_${key}_title` as MessageKey)} score"
 					aria-valuenow={score}
-					aria-valuemin={CRITERIA_MIN_SCORE}
+					aria-valuemin={0}
 					aria-valuemax={CRITERIA_MAX_SCORE}
 				>
 					<div

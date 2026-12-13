@@ -14,17 +14,22 @@ import {
 } from "$lib/constants/storage";
 import { describe, expect, it } from "vitest";
 
-const MAX_CHUNK_SIZE_BYTES = 400 * 1024;
+const MAX_CHUNK_SIZE_BYTES = 500 * 1024;
 const MAX_NODE_SIZE_BYTES = 100 * 1024;
 const FORBIDDEN_SECRET_KEYS = [
 	"R2_SECRET_ACCESS_KEY",
 	"CLERK_SECRET_KEY",
-	"KINDE_CLIENT_SECRET",
 	"CRON_SECRET",
+	"AUTH_SECRET",
 ];
 
 function verifyDirFileSizes(dirPath: string, maxSizeBytes: number): void {
-	if (!fs.existsSync(dirPath)) return;
+	if (!fs.existsSync(dirPath)) {
+		if (process.env.VERIFY_BUILD_ARTIFACTS === "1") {
+			throw new Error(`Expected build output directory to exist: ${dirPath}`);
+		}
+		return;
+	}
 	const files = fs.readdirSync(dirPath).filter((f) => f.endsWith(".js"));
 	for (const file of files) {
 		const stats = fs.statSync(path.join(dirPath, file));

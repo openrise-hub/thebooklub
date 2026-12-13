@@ -1,66 +1,54 @@
 <script lang="ts">
-import {
-	DEFAULT_LOCALE,
-	LOCALE_LABELS,
-	SUPPORTED_LOCALES,
-	type SupportedLocale,
-} from "$lib/constants/i18n";
-import { getLocale, setLocale } from "$lib/i18n";
-import { onMount } from "svelte";
+import { LOCALE_LABELS, SUPPORTED_LOCALES, type SupportedLocale } from "$lib/constants/i18n";
+import { useI18n } from "$lib/i18n";
+import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/svelte/segmented-control";
 
 interface Props {
 	class?: string;
 }
 
 const { class: customClass = "" }: Props = $props();
+const i18n = useI18n();
 
-let currentLocale = $state<SupportedLocale>(DEFAULT_LOCALE);
-
-onMount(() => {
-	currentLocale = getLocale();
-});
-
-function handleSelectLocale(locale: SupportedLocale) {
-	if (currentLocale === locale) return;
-	currentLocale = locale;
-	setLocale(locale);
+function handleLocaleChange(next: string | null) {
+	if (!next || !SUPPORTED_LOCALES.includes(next as SupportedLocale)) return;
+	const locale = next as SupportedLocale;
+	if (i18n.locale === locale) return;
+	i18n.setLocale(locale);
 }
 </script>
 
-<div
-	class="language-switch {customClass}"
-	role="group"
-	aria-label="Language selector"
+<SegmentedControl
+	value={i18n.locale}
+	onValueChange={handleLocaleChange}
+	aria-label={i18n.t("language_selector_aria")}
+	class={`booklub-language-switch ${customClass}`.trim()}
 >
-	{#each SUPPORTED_LOCALES as locale}
-		{@const isActive = currentLocale === locale}
-		<button
-			type="button"
-			class="locale-btn"
-			class:active={isActive}
-			aria-pressed={isActive}
-			aria-label={`Switch to ${LOCALE_LABELS[locale]}`}
-			onclick={() => handleSelectLocale(locale)}
+	{#each SUPPORTED_LOCALES as locale (locale)}
+		<SegmentedControlItem
+			value={locale}
+			class="booklub-locale-btn"
+			aria-label={i18n.t("language_switch_to", { language: LOCALE_LABELS[locale] })}
 		>
 			<span class="locale-code">{locale.toUpperCase()}</span>
-		</button>
+		</SegmentedControlItem>
 	{/each}
-</div>
+</SegmentedControl>
 
 <style>
-	.language-switch {
+	:global(.booklub-language-switch) {
 		display: inline-flex;
 		align-items: center;
-		background: var(--color-surface, #ffffff);
-		border: 3px solid var(--border-color, #1a1a1a);
+		background-color: var(--bg-surface);
+		border: var(--border-chunky);
 		border-radius: 12px;
-		box-shadow: 0 4px 0 var(--border-color, #1a1a1a);
+		box-shadow: 0 4px 0 var(--border-color);
 		padding: 2px;
 		gap: 2px;
 		user-select: none;
 	}
 
-	.locale-btn {
+	:global(.booklub-locale-btn) {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -68,44 +56,36 @@ function handleSelectLocale(locale: SupportedLocale) {
 		min-height: 44px;
 		padding: 6px 12px;
 		background: transparent;
-		border: none;
+		border: 2px solid transparent;
 		border-radius: 8px;
 		font-family: inherit;
 		font-size: 0.875rem;
 		font-weight: 700;
-		color: var(--text-muted, #5e6573);
+		color: var(--text-muted);
 		cursor: pointer;
-		transition: transform 0.05s ease, background-color 0.1s ease, color 0.1s ease;
+		transition: transform 120ms var(--ease-out), background-color 140ms var(--ease-out),
+			color 140ms var(--ease-out);
 	}
 
-	.locale-btn:hover:not(.active) {
-		background: var(--color-elevated, #f0e6df);
-		color: var(--text-primary, #1a1a1a);
+	@media (hover: hover) and (pointer: fine) {
+		:global(.booklub-locale-btn:not([data-checked]):hover) {
+			background-color: var(--bg-surface-elevated);
+			color: var(--text-primary);
+		}
 	}
 
-	.locale-btn:focus-visible {
-		outline: 3px solid var(--color-primary, #46178f);
-		outline-offset: 2px;
-	}
-
-	.locale-btn.active {
-		background: var(--color-primary, #46178f);
-		color: #ffffff;
+	:global(.booklub-locale-btn[data-checked]) {
+		background-color: var(--brand-primary);
+		color: var(--brand-text);
+		border-color: var(--border-color);
 		font-weight: 800;
 	}
 
-	.locale-btn:active {
-		transform: scale(0.95);
+	:global(.booklub-locale-btn:active) {
+		transform: scale(0.96);
 	}
 
 	.locale-code {
 		letter-spacing: 0.05em;
-	}
-
-	@media (max-width: 640px) {
-		.locale-btn {
-			min-height: 44px;
-			padding: 8px 10px;
-		}
 	}
 </style>

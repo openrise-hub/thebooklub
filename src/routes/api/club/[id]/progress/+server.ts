@@ -1,25 +1,21 @@
 import { calculateProgressPercent } from "$lib/club/progress";
+import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
 import { clubMembers, readingCycles } from "$lib/server/db/schema";
+import { parseJsonObjectBody, readFiniteNumber } from "$lib/server/validation";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
-
-export interface ProgressRequestBody {
-	currentPage: number;
-	totalPages: number;
-}
 
 interface ProgressValidationResult {
 	valid: boolean;
 	error?: string;
 }
 
-function validateProgressBounds(currentPage: number, totalPages: number): ProgressValidationResult {
-	if (
-		typeof currentPage !== "number" ||
-		Number.isNaN(currentPage) ||
-		!Number.isFinite(currentPage)
-	) {
+function validateProgressBounds(
+	currentPage: number | undefined,
+	totalPages: number,
+): ProgressValidationResult {
+	if (currentPage === undefined) {
 		return { valid: false, error: "Current page must be a valid number" };
 	}
 
@@ -27,13 +23,11 @@ function validateProgressBounds(currentPage: number, totalPages: number): Progre
 		return { valid: false, error: "Current page cannot be negative" };
 	}
 
-	if (typeof totalPages === "number" && totalPages > 0) {
-		if (currentPage > totalPages) {
-			return {
-				valid: false,
-				error: `Current page (${currentPage}) cannot exceed total pages (${totalPages})`,
-			};
-		}
+	if (totalPages > 0 && currentPage > totalPages) {
+		return {
+			valid: false,
+			error: `Current page (${currentPage}) cannot exceed total pages (${totalPages})`,
+		};
 	}
 
 	return { valid: true };
@@ -54,24 +48,40 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		);
 	}
 
-	let body: ProgressRequestBody;
-	try {
-		body = await request.json();
-	} catch {
-		return json({ success: false, error: "Invalid JSON request body" }, { status: 400 });
+	const parsed = await parseJsonObjectBody(request);
+	if (!parsed.ok) {
+		return json({ success: false, error: parsed.error }, { status: 400 });
 	}
 
-	const validation = validateProgressBounds(body.currentPage, body.totalPages);
-	if (!validation.valid) {
+	const db = await getDb();
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ success: false, error: access.error }, { status: access.status });
+	}
+
+	const activeCycle = await db
+		.select({ bookPageCount: readingCycles.bookPageCount })
+		.from(readingCycles)
+		.where(and(eq(readingCycles.clubId, clubId), eq(readingCycles.status, "active")))
+		.limit(1);
+
+	const clientTotalPages = readFiniteNumber(parsed.data.totalPages);
+	const authoritativeTotal =
+		activeCycle.length > 0 && activeCycle[0].bookPageCount > 0
+			? activeCycle[0].bookPageCount
+			: (clientTotalPages ?? 0);
+
+	const currentPage = readFiniteNumber(parsed.data.currentPage);
+	const validation = validateProgressBounds(currentPage, authoritativeTotal);
+	if (!validation.valid || currentPage === undefined) {
 		return json({ success: false, error: validation.error }, { status: 400 });
 	}
 
-	const total = body.totalPages > 0 ? body.totalPages : 1;
-	const pageVal = Math.floor(body.currentPage);
+	const total = authoritativeTotal > 0 ? authoritativeTotal : 1;
+	const pageVal = Math.floor(currentPage);
 	const percent = calculateProgressPercent(pageVal, total);
 	const now = Date.now();
 
-	const db = await getDb();
 	await db
 		.update(clubMembers)
 		.set({ currentPage: pageVal })
@@ -104,11 +114,10 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 	}
 
 	const db = await getDb();
-	const member = await db
-		.select()
-		.from(clubMembers)
-		.where(and(eq(clubMembers.clubId, clubId), eq(clubMembers.userId, user.id)))
-		.limit(1);
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ success: false, error: access.error }, { status: access.status });
+	}
 
 	const activeCycle = await db
 		.select()
@@ -116,9 +125,9 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 		.where(and(eq(readingCycles.clubId, clubId), eq(readingCycles.status, "active")))
 		.limit(1);
 
-	const currentPage = member.length > 0 ? member[0].currentPage : 0;
-	const totalPages = activeCycle.length > 0 ? activeCycle[0].bookPageCount : 100;
-	const percent = calculateProgressPercent(currentPage, totalPages);
+	const currentPage = access.member.currentPage;
+	const totalPages = activeCycle.length > 0 ? activeCycle[0].bookPageCount : 0;
+	const percent = totalPages > 0 ? calculateProgressPercent(currentPage, totalPages) : 0;
 
 	return json({
 		success: true,

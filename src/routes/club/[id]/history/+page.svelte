@@ -1,35 +1,59 @@
 <script lang="ts">
 import Button from "$lib/components/Button.svelte";
 import Card from "$lib/components/Card.svelte";
-import LanguageSwitch from "$lib/components/LanguageSwitch.svelte";
-import Modal from "$lib/components/Modal.svelte";
-import ThemeSwitch from "$lib/components/ThemeSwitch.svelte";
-import { CRITERIA_MAX_SCORE, STAR_MAX_RATING } from "$lib/constants/ratings";
+import ClubPageHeader from "$lib/components/ClubPageHeader.svelte";
+import HistoryArchiveModals from "$lib/components/HistoryArchiveModals.svelte";
+import { STAR_MAX_RATING } from "$lib/constants/ratings";
 import { ROUTES } from "$lib/constants/routes";
-import { t } from "$lib/i18n";
+import { useI18n } from "$lib/i18n";
 import type { ArchivedReadingCycle } from "$lib/types/cycle";
 import type { PageData } from "./$types";
 
-let { data }: { data: PageData } = $props();
+const { data }: { data: PageData } = $props();
+const i18n = useI18n();
+const t = i18n.t;
 
 let selectedCycleForReviews = $state<ArchivedReadingCycle | null>(null);
 let selectedCycleForDiscussions = $state<ArchivedReadingCycle | null>(null);
+let viewMode = $state<"shelf" | "list">("shelf");
+let isWrappedOpen = $state(false);
 
-let totalBooksRead = $derived(data.pastCycles.length);
+const shelfBooks = $derived(
+	data.pastCycles.map((cycle) => ({
+		id: cycle.id,
+		title: cycle.book.title,
+		authors: cycle.book.authors,
+		pageCount: cycle.book.pageCount ?? 0,
+		coverUrl: cycle.book.coverUrl,
+		averageRating: cycle.averageRating ?? 0,
+		totalReviews: cycle.totalReviews ?? cycle.reviews?.length ?? 0,
+		endDate: cycle.endDate,
+	})),
+);
 
-let averageClubScore = $derived.by(() => {
+function openCycleReviewsById(cycleId: string) {
+	selectedCycleForReviews = data.pastCycles.find((c) => c.id === cycleId) ?? null;
+}
+
+function openCycleDiscussionsById(cycleId: string) {
+	selectedCycleForDiscussions = data.pastCycles.find((c) => c.id === cycleId) ?? null;
+}
+
+const totalBooksRead = $derived(data.pastCycles.length);
+
+const averageClubScore = $derived.by(() => {
 	if (data.pastCycles.length === 0) return 0;
 	const sum = data.pastCycles.reduce((acc, cycle) => acc + (cycle.averageRating ?? 0), 0);
 	return Number((sum / data.pastCycles.length).toFixed(1));
 });
 
-let totalArchivedReviews = $derived.by(() => {
+const totalArchivedReviews = $derived.by(() => {
 	return data.pastCycles.reduce((acc, cycle) => acc + (cycle.totalReviews ?? 0), 0);
 });
 
 function formatDate(timestamp: number): string {
 	const date = new Date(timestamp);
-	return date.toLocaleDateString("en-US", {
+	return date.toLocaleDateString(i18n.locale === "es" ? "es-ES" : "en-US", {
 		month: "short",
 		day: "numeric",
 		year: "numeric",
@@ -38,23 +62,7 @@ function formatDate(timestamp: number): string {
 }
 
 function formatDateRange(startDate: number, endDate: number): string {
-	return `${formatDate(startDate)} – ${formatDate(endDate)}`;
-}
-
-function openReviewsModal(cycle: ArchivedReadingCycle) {
-	selectedCycleForReviews = cycle;
-}
-
-function closeReviewsModal() {
-	selectedCycleForReviews = null;
-}
-
-function openDiscussionsModal(cycle: ArchivedReadingCycle) {
-	selectedCycleForDiscussions = cycle;
-}
-
-function closeDiscussionsModal() {
-	selectedCycleForDiscussions = null;
+	return `${formatDate(startDate)} - ${formatDate(endDate)}`;
 }
 </script>
 
@@ -63,34 +71,25 @@ function closeDiscussionsModal() {
 </svelte:head>
 
 <div class="history-page">
-	<header class="history-header">
-		<div class="header-container">
-			<div class="header-left">
-				<a href={ROUTES.CLUB_DASHBOARD(data.club.id)} class="back-link">
-					<Button variant="neutral" size="sm">
-						&larr; {t("history_back_to_club")}
-					</Button>
-				</a>
-				<div class="club-title-group">
-					<h1 class="club-name">{data.club.name}</h1>
-					<span class="badge history-badge">{t("history_title")}</span>
-				</div>
-			</div>
+	<ClubPageHeader clubName={data.club.name} stackedTitle={false}>
+		{#snippet leading()}
+			<a href={ROUTES.CLUB_DASHBOARD(data.club.id)} class="chunky-link-btn neutral-link sm-link">
+				&larr; {t("history_back_to_club")}
+			</a>
+		{/snippet}
 
-			<div class="header-right">
-				<LanguageSwitch />
-				<ThemeSwitch />
-			</div>
-		</div>
-	</header>
+		{#snippet badges()}
+			<span class="badge history-badge">{t("history_title")}</span>
+		{/snippet}
+	</ClubPageHeader>
 
 	<main id="main-content" class="history-main" tabindex="-1">
 		<div class="history-content">
 			<div class="page-intro">
 				<div class="intro-text-group">
-					<h2 class="page-title">Past Reading Cycles</h2>
+					<h2 class="page-title">{t("history_past_cycles_heading")}</h2>
 					<p class="page-subtitle">
-						Explore past completed books, member reviews, rubrics, and discussion logs in read-only archive mode.
+						{t("history_page_subtitle")}
 					</p>
 				</div>
 
@@ -98,18 +97,18 @@ function closeDiscussionsModal() {
 					<div class="stats-ribbon">
 						<div class="stat-card">
 							<span class="stat-value">{totalBooksRead}</span>
-							<span class="stat-label">Books Read</span>
+							<span class="stat-label">{t("history_books_read")}</span>
 						</div>
 						<div class="stat-card">
 							<span class="stat-value star-stat">
 								<svg class="star-icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
 								{averageClubScore}
 							</span>
-							<span class="stat-label">Avg Rating</span>
+							<span class="stat-label">{t("history_avg_rating")}</span>
 						</div>
 						<div class="stat-card">
 							<span class="stat-value">{totalArchivedReviews}</span>
-							<span class="stat-label">Reviews</span>
+							<span class="stat-label">{t("history_reviews_label")}</span>
 						</div>
 					</div>
 				{/if}
@@ -121,18 +120,48 @@ function closeDiscussionsModal() {
 						<div class="empty-icon-box" aria-hidden="true">
 							<svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
 						</div>
-						<h3 class="empty-title">No Completed Cycles Yet</h3>
+						<h3 class="empty-title">{t("history_empty_heading")}</h3>
 						<p class="empty-description">
-							Once your club finishes its active reading cycle, past books, community ratings, and full discussion archives will be preserved here permanently.
+							{t("history_empty_desc")}
 						</p>
-						<a href={ROUTES.CLUB_DASHBOARD(data.club.id)}>
-							<Button variant="purple" size="md">
-								Go to Active Dashboard
-							</Button>
+						<a href={ROUTES.CLUB_DASHBOARD(data.club.id)} class="chunky-link-btn purple-link">
+							{t("history_go_dashboard")}
 						</a>
 					</div>
 				</Card>
 			{:else}
+				<div class="history-toolbar">
+					<div class="view-toggle" role="group" aria-label={t("bookshelf_view_aria")}>
+						<Button
+							variant={viewMode === "shelf" ? "purple" : "neutral"}
+							size="sm"
+							onclick={() => (viewMode = "shelf")}
+						>
+							{t("bookshelf_view_shelf")}
+						</Button>
+						<Button
+							variant={viewMode === "list" ? "purple" : "neutral"}
+							size="sm"
+							onclick={() => (viewMode = "list")}
+						>
+							{t("bookshelf_view_list")}
+						</Button>
+					</div>
+
+					<Button variant="yellow" size="sm" onclick={() => (isWrappedOpen = true)}>
+						{t("wrapped_open_btn")}
+					</Button>
+				</div>
+
+				{#if viewMode === "shelf"}
+					{#await import("$lib/components/VisualBookshelf.svelte") then { default: VisualBookshelf }}
+						<VisualBookshelf
+							books={shelfBooks}
+							onselectreviews={openCycleReviewsById}
+							onselectdiscussions={openCycleDiscussionsById}
+						/>
+					{/await}
+				{:else}
 				<div class="cycles-list">
 					{#each data.pastCycles as cycle (cycle.id)}
 						<Card padding="lg" class="cycle-archive-card">
@@ -154,10 +183,10 @@ function closeDiscussionsModal() {
 								<div class="cycle-details">
 									<div class="cycle-badges">
 										<span class="badge cadence-tag">
-											{cycle.cadence} cycle
+											{t("history_cycle_label", { cadence: cycle.cadence === "weekly" ? t("cadence_weekly") : cycle.cadence === "monthly" ? t("cadence_monthly") : t("cadence_custom") })}
 										</span>
 										<span class="badge status-tag" class:purged={cycle.status === "purged"}>
-											{cycle.status === "purged" ? "PDF Purged" : "Completed"}
+											{cycle.status === "purged" ? t("history_pdf_purged") : t("cadence_status_completed")}
 										</span>
 										<span class="badge date-tag">
 											{formatDateRange(cycle.startDate, cycle.endDate)}
@@ -165,7 +194,7 @@ function closeDiscussionsModal() {
 									</div>
 
 									<h3 class="book-title">{cycle.book.title}</h3>
-									<p class="book-authors">by {cycle.book.authors.join(", ")}</p>
+									<p class="book-authors">{t("hero_by_authors", { authors: cycle.book.authors.join(", ") })}</p>
 
 									{#if cycle.book.description}
 										<p class="book-description">{cycle.book.description}</p>
@@ -181,7 +210,7 @@ function closeDiscussionsModal() {
 										</div>
 
 										<span class="review-count-text">
-											{cycle.totalReviews ?? (cycle.reviews?.length ?? 0)} member reviews submitted
+											{t("history_member_reviews_count", { count: cycle.totalReviews ?? (cycle.reviews?.length ?? 0) })}
 										</span>
 									</div>
 
@@ -189,17 +218,17 @@ function closeDiscussionsModal() {
 										<Button
 											variant="yellow"
 											size="md"
-											onclick={() => openReviewsModal(cycle)}
+											onclick={() => (selectedCycleForReviews = cycle)}
 										>
-											Read Reviews ({cycle.reviews?.length ?? cycle.totalReviews ?? 0})
+											{t("history_read_reviews", { count: cycle.reviews?.length ?? cycle.totalReviews ?? 0 })}
 										</Button>
 
 										<Button
 											variant="neutral"
 											size="md"
-											onclick={() => openDiscussionsModal(cycle)}
+											onclick={() => (selectedCycleForDiscussions = cycle)}
 										>
-											View Discussion Archive ({cycle.discussions?.length ?? 0})
+											{t("history_view_discussion_archive", { count: cycle.discussions?.length ?? 0 })}
 										</Button>
 
 										{#if cycle.book.buyUrl}
@@ -207,11 +236,9 @@ function closeDiscussionsModal() {
 												href={cycle.book.buyUrl}
 												target="_blank"
 												rel="noopener noreferrer"
-												class="retailer-link"
+												class="chunky-link-btn neutral-link"
 											>
-												<Button variant="neutral" size="md">
-													Book Info &rarr;
-												</Button>
+												{t("history_book_info")} &rarr;
 											</a>
 										{/if}
 									</div>
@@ -220,210 +247,81 @@ function closeDiscussionsModal() {
 						</Card>
 					{/each}
 				</div>
+				{/if}
+
+				{#await import("$lib/components/TasteDnaPanel.svelte") then { default: TasteDnaPanel }}
+					<TasteDnaPanel dna={data.tasteDna} />
+				{/await}
 			{/if}
 		</div>
 	</main>
 </div>
 
-{#if selectedCycleForReviews}
-	<Modal
-		isOpen={true}
-		title="Archived Reviews: {selectedCycleForReviews.book.title}"
-		onclose={closeReviewsModal}
-	>
-		<div class="reviews-modal-content">
-			<div class="modal-summary-banner">
-				<div class="banner-score">
-					<svg class="star-icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-					<span class="banner-number">
-						{selectedCycleForReviews.averageRating?.toFixed(1) ?? "N/A"}
-					</span>
-					<span class="banner-max">/ {STAR_MAX_RATING.toFixed(1)}</span>
-				</div>
-				<span class="banner-count">
-					{selectedCycleForReviews.totalReviews ?? 0} club ratings recorded
-				</span>
-			</div>
-
-			<div class="reviews-list">
-				{#if selectedCycleForReviews.reviews && selectedCycleForReviews.reviews.length > 0}
-					{#each selectedCycleForReviews.reviews as review (review.id)}
-						<div class="review-item">
-							<div class="review-header">
-								<div class="reviewer-identity">
-									<img
-										src={review.avatarUrl}
-										alt={review.username}
-										class="reviewer-avatar"
-									/>
-									<div class="reviewer-meta">
-										<span class="reviewer-name">{review.username}</span>
-										<span class="review-date">{formatDate(review.createdAt)}</span>
-									</div>
-								</div>
-
-								<div class="reviewer-rating">
-									<span class="star-pill">
-										<svg class="star-icon-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-										{review.rating.toFixed(1)}
-									</span>
-								</div>
-							</div>
-
-							{#if review.comment}
-								<p class="review-comment">{review.comment}</p>
-							{/if}
-
-							{#if review.criteria}
-								<div class="criteria-grid">
-									<div class="criterion-item">
-										<span class="criterion-name">Plot:</span>
-										<span class="criterion-score">{review.criteria.plot} / {CRITERIA_MAX_SCORE}</span>
-									</div>
-									<div class="criterion-item">
-										<span class="criterion-name">Characters:</span>
-										<span class="criterion-score">{review.criteria.characters} / {CRITERIA_MAX_SCORE}</span>
-									</div>
-									<div class="criterion-item">
-										<span class="criterion-name">Pacing:</span>
-										<span class="criterion-score">{review.criteria.pacing} / {CRITERIA_MAX_SCORE}</span>
-									</div>
-									<div class="criterion-item">
-										<span class="criterion-name">Writing:</span>
-										<span class="criterion-score">{review.criteria.writing} / {CRITERIA_MAX_SCORE}</span>
-									</div>
-									<div class="criterion-item">
-										<span class="criterion-name">Emotion:</span>
-										<span class="criterion-score">{review.criteria.emotion} / {CRITERIA_MAX_SCORE}</span>
-									</div>
-								</div>
-							{/if}
-						</div>
-					{/each}
-				{:else}
-					<p class="no-items-text">No written reviews submitted for this cycle.</p>
-				{/if}
-			</div>
-		</div>
-
-		{#snippet footer()}
-			<Button variant="neutral" size="md" onclick={closeReviewsModal}>
-				Close
-			</Button>
-		{/snippet}
-	</Modal>
+{#if isWrappedOpen}
+	{#await import("$lib/components/WrappedModal.svelte") then { default: WrappedModal }}
+		<WrappedModal
+			isOpen={isWrappedOpen}
+			clubName={data.club.name}
+			slides={data.wrappedSlides}
+			onclose={() => (isWrappedOpen = false)}
+		/>
+	{/await}
 {/if}
 
-{#if selectedCycleForDiscussions}
-	<Modal
-		isOpen={true}
-		title="Discussion Log: {selectedCycleForDiscussions.book.title}"
-		onclose={closeDiscussionsModal}
-	>
-		<div class="discussions-modal-content">
-			<div class="archive-notice">
-				<span class="notice-icon" aria-hidden="true">
-					<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
-				</span>
-				<span class="notice-text">
-					Archived Discussion Log &bull; Read-Only Mode &bull; All Spoilers Revealed
-				</span>
-			</div>
-
-			<div class="messages-list">
-				{#if selectedCycleForDiscussions.discussions && selectedCycleForDiscussions.discussions.length > 0}
-					{#each selectedCycleForDiscussions.discussions as message (message.id)}
-						<div class="message-item">
-							<div class="message-header">
-								<div class="message-sender">
-									<img
-										src={message.avatarUrl}
-										alt={message.username}
-										class="message-avatar"
-									/>
-									<span class="message-username">{message.username}</span>
-								</div>
-
-								<div class="message-tags">
-									<span class="page-tag">
-										{message.pageReference === 0 ? "Book-wide" : `Page ${message.pageReference}`}
-									</span>
-									<span class="message-time">{formatDate(message.createdAt)}</span>
-								</div>
-							</div>
-
-							<p class="message-content">{message.content}</p>
-						</div>
-					{/each}
-				{:else}
-					<p class="no-items-text">No discussion comments archived for this cycle.</p>
-				{/if}
-			</div>
-		</div>
-
-		{#snippet footer()}
-			<Button variant="neutral" size="md" onclick={closeDiscussionsModal}>
-				Close
-			</Button>
-		{/snippet}
-	</Modal>
-{/if}
+<HistoryArchiveModals
+	reviewsCycle={selectedCycleForReviews}
+	discussionsCycle={selectedCycleForDiscussions}
+	{formatDate}
+	onclosereviews={() => (selectedCycleForReviews = null)}
+	onclosediscussions={() => (selectedCycleForDiscussions = null)}
+/>
 
 <style>
 	.history-page {
 		min-height: 100vh;
 		display: flex;
 		flex-direction: column;
-		background-color: var(--bg-primary);
+		background: transparent;
 		color: var(--text-primary);
 	}
 
-	.history-header {
-		background-color: var(--bg-surface);
-		border-bottom: var(--border-chunky);
-		padding: 14px 24px;
-		position: sticky;
-		top: 0;
-		z-index: 50;
-	}
-
-	.header-container {
-		max-width: 1140px;
-		margin: 0 auto;
-		display: flex;
+	.chunky-link-btn {
+		display: inline-flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: 16px;
-	}
-
-	.header-left {
-		display: flex;
-		align-items: center;
-		gap: 16px;
-		min-width: 0;
-	}
-
-	.back-link {
-		text-decoration: none;
-		flex-shrink: 0;
-	}
-
-	.club-title-group {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-width: 0;
-		flex-wrap: wrap;
-	}
-
-	.club-name {
+		justify-content: center;
+		min-height: 44px;
+		padding: 10px 18px;
 		font-family: var(--font-sans);
-		font-size: 1.25rem;
-		font-weight: 900;
+		font-weight: 800;
+		font-size: 0.95rem;
 		text-transform: uppercase;
-		letter-spacing: -0.01em;
+		letter-spacing: 0.04em;
+		border: var(--border-chunky);
+		border-radius: var(--radius-md);
+		text-decoration: none;
+		transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
+	}
+
+	.chunky-link-btn.sm-link {
+		padding: 8px 14px;
+		font-size: 0.85rem;
+		border-radius: var(--radius-sm);
+	}
+
+	.chunky-link-btn.neutral-link {
+		background-color: var(--bg-surface-elevated);
 		color: var(--text-primary);
-		margin: 0;
+		box-shadow: 0 4px 0 var(--border-color);
+	}
+
+	.chunky-link-btn.purple-link {
+		background-color: var(--brand-primary);
+		color: var(--brand-text);
+		box-shadow: 0 6px 0 var(--brand-shadow);
+	}
+
+	.chunky-link-btn:active {
+		transform: translateY(2px) scale(0.98);
 	}
 
 	.badge {
@@ -441,13 +339,6 @@ function closeDiscussionsModal() {
 		background-color: var(--brand-primary);
 		color: #ffffff;
 		border-color: var(--brand-shadow);
-	}
-
-	.header-right {
-		display: flex;
-		align-items: center;
-		gap: 14px;
-		flex-shrink: 0;
 	}
 
 	.history-main {
@@ -479,19 +370,21 @@ function closeDiscussionsModal() {
 	}
 
 	.page-title {
-		font-family: var(--font-sans);
-		font-size: 2rem;
-		font-weight: 900;
+		font-family: var(--font-display);
+		font-size: 2.1rem;
+		font-weight: 800;
 		letter-spacing: -0.02em;
 		text-transform: uppercase;
-		color: var(--text-primary);
+		color: var(--text-on-stage);
+		text-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
 		margin: 0;
 	}
 
 	.page-subtitle {
 		font-family: var(--font-sans);
 		font-size: 1rem;
-		color: var(--text-muted);
+		font-weight: 700;
+		color: var(--text-on-stage-muted);
 		margin: 0;
 		line-height: 1.5;
 	}
@@ -539,6 +432,19 @@ function closeDiscussionsModal() {
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
+	}
+
+	.history-toolbar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
+	}
+
+	.view-toggle {
+		display: flex;
+		gap: 8px;
 	}
 
 	:global(.cycle-archive-card) {
@@ -696,10 +602,6 @@ function closeDiscussionsModal() {
 		flex-wrap: wrap;
 	}
 
-	.retailer-link {
-		text-decoration: none;
-	}
-
 	.empty-state-content {
 		display: flex;
 		flex-direction: column;
@@ -734,217 +636,6 @@ function closeDiscussionsModal() {
 		line-height: 1.5;
 	}
 
-	.reviews-modal-content,
-	.discussions-modal-content {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-	}
-
-	.modal-summary-banner {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		background-color: var(--color-yellow-base);
-		color: var(--color-yellow-text);
-		border: 2px solid var(--color-yellow-shadow);
-		padding: 10px 16px;
-		border-radius: var(--radius-md);
-		flex-wrap: wrap;
-		gap: 8px;
-	}
-
-	.banner-score {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		font-family: var(--font-sans);
-		font-weight: 900;
-		font-size: 1.25rem;
-	}
-
-	.banner-max {
-		font-size: 0.85rem;
-		opacity: 0.85;
-	}
-
-	.banner-count {
-		font-family: var(--font-sans);
-		font-size: 0.85rem;
-		font-weight: 800;
-		text-transform: uppercase;
-	}
-
-	.reviews-list,
-	.messages-list {
-		display: flex;
-		flex-direction: column;
-		gap: 14px;
-		max-height: 60vh;
-		overflow-y: auto;
-		padding-right: 4px;
-	}
-
-	.review-item,
-	.message-item {
-		background-color: var(--bg-surface-elevated);
-		border: 2px solid var(--border-color);
-		border-radius: var(--radius-md);
-		padding: 14px;
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-	}
-
-	.review-header,
-	.message-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 10px;
-		flex-wrap: wrap;
-	}
-
-	.reviewer-identity,
-	.message-sender {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-	}
-
-	.reviewer-avatar,
-	.message-avatar {
-		width: 32px;
-		height: 32px;
-		border-radius: 50%;
-		border: 1.5px solid var(--border-color);
-		object-fit: cover;
-	}
-
-	.reviewer-meta {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-	}
-
-	.reviewer-name,
-	.message-username {
-		font-family: var(--font-sans);
-		font-weight: 800;
-		font-size: 0.9rem;
-		color: var(--text-primary);
-	}
-
-	.review-date,
-	.message-time {
-		font-family: var(--font-sans);
-		font-size: 0.75rem;
-		color: var(--text-muted);
-	}
-
-	.star-pill {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
-		background-color: var(--color-yellow-base);
-		color: var(--color-yellow-text);
-		border: 1.5px solid var(--color-yellow-shadow);
-		padding: 2px 8px;
-		border-radius: var(--radius-sm);
-		font-family: var(--font-sans);
-		font-weight: 800;
-		font-size: 0.85rem;
-	}
-
-	.review-comment,
-	.message-content {
-		font-family: var(--font-sans);
-		font-size: 0.9rem;
-		color: var(--text-primary);
-		line-height: 1.5;
-		margin: 0;
-	}
-
-	.criteria-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-		gap: 8px;
-		background-color: var(--bg-surface);
-		border: 1.5px solid var(--border-color);
-		border-radius: var(--radius-sm);
-		padding: 10px;
-	}
-
-	.criterion-item {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-	}
-
-	.criterion-name {
-		font-family: var(--font-sans);
-		font-size: 0.75rem;
-		font-weight: 800;
-		text-transform: uppercase;
-		color: var(--text-muted);
-	}
-
-	.criterion-score {
-		font-family: var(--font-sans);
-		font-size: 0.85rem;
-		font-weight: 900;
-		color: var(--brand-primary);
-	}
-
-	.archive-notice {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		background-color: var(--bg-surface-elevated);
-		border: 2px solid var(--border-color);
-		padding: 8px 12px;
-		border-radius: var(--radius-sm);
-		font-family: var(--font-sans);
-		font-size: 0.8rem;
-		font-weight: 800;
-		color: var(--text-muted);
-		text-transform: uppercase;
-		letter-spacing: 0.03em;
-	}
-
-	.notice-icon {
-		display: flex;
-		align-items: center;
-		color: var(--text-muted);
-	}
-
-	.message-tags {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-
-	.page-tag {
-		background-color: var(--color-blue-base);
-		color: var(--color-blue-text);
-		border: 1.5px solid var(--color-blue-shadow);
-		padding: 2px 8px;
-		border-radius: var(--radius-sm);
-		font-family: var(--font-sans);
-		font-weight: 800;
-		font-size: 0.75rem;
-		text-transform: uppercase;
-	}
-
-	.no-items-text {
-		font-family: var(--font-sans);
-		font-size: 0.9rem;
-		color: var(--text-muted);
-		text-align: center;
-		padding: 24px 0;
-		margin: 0;
-	}
-
 	@media (max-width: 768px) {
 		.cycle-layout {
 			flex-direction: column;
@@ -970,7 +661,7 @@ function closeDiscussionsModal() {
 		}
 
 		:global(.cycle-actions button),
-		:global(.cycle-actions .retailer-link) {
+		.cycle-actions .chunky-link-btn {
 			width: 100%;
 		}
 

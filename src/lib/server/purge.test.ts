@@ -76,7 +76,7 @@ describe("evaluateCyclePurgeStatus", () => {
 		expect(evaluation.reason).toContain("Purge Aborted");
 	});
 
-	it("aborts purge if cycle status is active", () => {
+	it("transitions expired active cycle within 24h grace window without aborting", () => {
 		const cycle: ReadingCycle = {
 			id: "c1",
 			clubId: "club-1",
@@ -90,8 +90,9 @@ describe("evaluateCyclePurgeStatus", () => {
 
 		const evaluation = evaluateCyclePurgeStatus(cycle, now);
 		expect(evaluation.eligible).toBe(false);
-		expect(evaluation.isAborted).toBe(true);
-		expect(evaluation.reason).toContain("Purge Aborted");
+		expect(evaluation.isAborted).toBe(false);
+		expect(evaluation.shouldMarkCompleted).toBe(true);
+		expect(evaluation.reason).toContain("grace period");
 	});
 
 	it("skips purge if cycle is completed but within 24-hour grace window", () => {

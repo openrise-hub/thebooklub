@@ -1,11 +1,11 @@
 import {
-	ALLOWED_PDF_MIME_TYPES,
+	ALLOWED_EBOOK_MIME_TYPES,
 	MAX_PDF_SIZE_BYTES,
 	PRESIGNED_READ_EXPIRY_SECONDS,
 	PRESIGNED_UPLOAD_EXPIRY_SECONDS,
 	R2_DEFAULT_REGION,
 } from "$lib/constants/storage";
-import type { ServerEnv } from "./env";
+import { type ServerEnv, isProductionEnv } from "./env";
 
 export interface R2Config {
 	accountId: string;
@@ -47,10 +47,20 @@ export function validatePdfUploadMetadata(
 	contentType: string,
 	fileSize: number,
 ): StorageValidationResult {
-	if (!ALLOWED_PDF_MIME_TYPES.includes(contentType as (typeof ALLOWED_PDF_MIME_TYPES)[number])) {
+	if (
+		!ALLOWED_EBOOK_MIME_TYPES.includes(contentType as (typeof ALLOWED_EBOOK_MIME_TYPES)[number])
+	) {
 		return {
 			valid: false,
-			error: "Only PDF documents (application/pdf) are supported.",
+			error:
+				"Only PDF documents (application/pdf) and EPUB books (application/epub+zip) are supported.",
+		};
+	}
+
+	if (typeof fileSize !== "number" || !Number.isFinite(fileSize)) {
+		return {
+			valid: false,
+			error: "File size must be a valid finite number.",
 		};
 	}
 
@@ -71,11 +81,16 @@ export function validatePdfUploadMetadata(
 	return { valid: true };
 }
 
-export function createPdfStorageKey(clubId: string, cycleId: string): string {
+export function createPdfStorageKey(
+	clubId: string,
+	cycleId: string,
+	contentType = "application/pdf",
+): string {
 	const sanitizedClub = clubId.replace(/[^a-zA-Z0-9_-]/g, "");
 	const sanitizedCycle = cycleId.replace(/[^a-zA-Z0-9_-]/g, "");
 	const fileId = crypto.randomUUID();
-	return `clubs/${sanitizedClub}/cycles/${sanitizedCycle}/${fileId}.pdf`;
+	const ext = contentType === "application/epub+zip" ? "epub" : "pdf";
+	return `clubs/${sanitizedClub}/cycles/${sanitizedCycle}/${fileId}.${ext}`;
 }
 
 export function getR2Config(env: ServerEnv): R2Config | null {
@@ -135,6 +150,25 @@ async function getSigningKey(
 	return await hmac(kService, "aws4_request");
 }
 
+function buildCanonicalHeaderEntries(
+	method: "PUT" | "GET" | "DELETE",
+	host: string,
+	contentType?: string,
+	contentLength?: number,
+): Array<[string, string]> {
+	const entries: Array<[string, string]> = [["host", host]];
+	if (method === "PUT") {
+		if (contentType) {
+			entries.push(["content-type", contentType]);
+		}
+		if (typeof contentLength === "number" && Number.isFinite(contentLength) && contentLength > 0) {
+			entries.push(["content-length", String(Math.floor(contentLength))]);
+		}
+	}
+	entries.sort(([a], [b]) => a.localeCompare(b));
+	return entries;
+}
+
 export async function generateAwsV4PresignedUrl(options: {
 	method: "PUT" | "GET" | "DELETE";
 	bucket: string;
@@ -142,6 +176,7 @@ export async function generateAwsV4PresignedUrl(options: {
 	config: R2Config;
 	expiresInSeconds?: number;
 	contentType?: string;
+	contentLength?: number;
 	now?: Date;
 }): Promise<string> {
 	const {
@@ -151,6 +186,7 @@ export async function generateAwsV4PresignedUrl(options: {
 		config,
 		expiresInSeconds = PRESIGNED_UPLOAD_EXPIRY_SECONDS,
 		contentType,
+		contentLength,
 		now = new Date(),
 	} = options;
 
@@ -167,7 +203,9 @@ export async function generateAwsV4PresignedUrl(options: {
 	const credentialScope = `${dateStamp}/${region}/s3/aws4_request`;
 	const credentialParam = `${config.accessKeyId}/${credentialScope}`;
 
-	const signedHeaders = "host";
+	const headerEntries = buildCanonicalHeaderEntries(method, host, contentType, contentLength);
+	const signedHeaders = headerEntries.map(([name]) => name).join(";");
+	const canonicalHeaders = `${headerEntries.map(([name, val]) => `${name}:${val}`).join("\n")}\n`;
 
 	const queryParams: Record<string, string> = {
 		"X-Amz-Algorithm": "AWS4-HMAC-SHA256",
@@ -177,16 +215,11 @@ export async function generateAwsV4PresignedUrl(options: {
 		"X-Amz-SignedHeaders": signedHeaders,
 	};
 
-	if (method === "PUT" && contentType) {
-		queryParams["Content-Type"] = contentType;
-	}
-
 	const sortedKeys = Object.keys(queryParams).sort();
 	const canonicalQueryString = sortedKeys
 		.map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(queryParams[k])}`)
 		.join("&");
 
-	const canonicalHeaders = `host:${host}\n`;
 	const payloadHash = "UNSIGNED-PAYLOAD";
 
 	const canonicalRequest = [
@@ -221,11 +254,14 @@ export async function generatePresignedUpload(
 		throw new Error(validation.error || "Invalid file metadata");
 	}
 
-	const fileKey = createPdfStorageKey(options.clubId, options.cycleId);
+	const fileKey = createPdfStorageKey(options.clubId, options.cycleId, options.contentType);
 	const expiresIn = options.expiresIn ?? PRESIGNED_UPLOAD_EXPIRY_SECONDS;
 	const config = getR2Config(env);
 
 	if (!config) {
+		if (isProductionEnv(env as unknown as Record<string, string | undefined>)) {
+			throw new Error("R2 object storage is not configured in production");
+		}
 		const uploadUrl = `https://mock-r2.local/upload/${options.clubId}/${fileKey}?expires=${expiresIn}`;
 		return {
 			uploadUrl,
@@ -242,6 +278,7 @@ export async function generatePresignedUpload(
 		config,
 		expiresInSeconds: expiresIn,
 		contentType: options.contentType,
+		contentLength: options.fileSize,
 	});
 
 	return {
@@ -260,15 +297,11 @@ export async function generatePresignedDownload(
 	const config = getR2Config(env);
 
 	if (!config) {
+		if (isProductionEnv(env as unknown as Record<string, string | undefined>)) {
+			throw new Error("R2 object storage is not configured in production");
+		}
 		return {
 			downloadUrl: `https://mock-r2.local/download/${fileKey}?expires=${expiresIn}`,
-			expiresIn,
-		};
-	}
-
-	if (config.publicUrl) {
-		return {
-			downloadUrl: `${config.publicUrl.replace(/\/$/, "")}/${fileKey}`,
 			expiresIn,
 		};
 	}
@@ -296,6 +329,9 @@ export async function deletePdfObject(
 	const config = getR2Config(env);
 
 	if (!config) {
+		if (isProductionEnv(env as unknown as Record<string, string | undefined>)) {
+			return false;
+		}
 		return true;
 	}
 

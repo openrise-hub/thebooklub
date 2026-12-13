@@ -1,5 +1,5 @@
 <script lang="ts">
-import { goto } from "$app/navigation";
+import { goto, invalidateAll } from "$app/navigation";
 import { page } from "$app/state";
 import { resolvePendingClubJoin, setPendingClubCode } from "$lib/club/join";
 import { normalizeInviteCode, validateInviteCode } from "$lib/club/validation";
@@ -8,18 +8,30 @@ import Button from "$lib/components/Button.svelte";
 import Card from "$lib/components/Card.svelte";
 import Input from "$lib/components/Input.svelte";
 import LanguageSwitch from "$lib/components/LanguageSwitch.svelte";
+import MultiClubHub from "$lib/components/MultiClubHub.svelte";
 import ThemeSwitch from "$lib/components/ThemeSwitch.svelte";
 import { ROUTES } from "$lib/constants/routes";
-import { t } from "$lib/i18n";
+import { useI18n } from "$lib/i18n";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
+const { t } = useI18n();
 
 let clubCode = $state("");
 let errorMessage = $state("");
+let noticeMessage = $state("");
 let isSubmitting = $state(false);
 let isAuthModalOpen = $state(false);
 let pendingInviteCode = $state("");
+let pendingRedirectPath = $state("");
+let handledRedirectParam = $state(false);
+
+function sanitizeLocalRedirect(raw: string | null): string {
+	if (!raw?.startsWith("/") || raw.startsWith("//")) {
+		return "";
+	}
+	return raw;
+}
 
 $effect(() => {
 	const joinParam = page.url.searchParams.get("join");
@@ -34,6 +46,19 @@ $effect(() => {
 				isAuthModalOpen = true;
 			}
 		}
+	}
+
+	const redirectParam = sanitizeLocalRedirect(page.url.searchParams.get("redirect"));
+	if (redirectParam && !handledRedirectParam) {
+		handledRedirectParam = true;
+		pendingRedirectPath = redirectParam;
+		if (!data.user) {
+			isAuthModalOpen = true;
+		}
+	}
+
+	if (page.url.searchParams.get("unverified") === "true") {
+		noticeMessage = t("landing_unverified_desc");
 	}
 });
 
@@ -65,23 +90,53 @@ async function handleJoinSubmit(event?: SubmitEvent) {
 
 	isSubmitting = true;
 	const joinRes = await resolvePendingClubJoin();
-	if (joinRes?.success) {
-		goto(joinRes.redirectUrl || ROUTES.CLUB_DASHBOARD(result.normalized));
+	isSubmitting = false;
+
+	if (joinRes?.success && joinRes.status === "pending") {
+		clubCode = "";
+		noticeMessage = t("hub_join_request_sent", { clubName: joinRes.clubName || "club" });
+		await invalidateAll();
+	} else if (joinRes?.success && joinRes.redirectUrl) {
+		await goto(joinRes.redirectUrl);
 	} else {
-		goto(ROUTES.CLUB_DASHBOARD(result.normalized));
+		errorMessage = joinRes?.error || t("landing_error_club_not_found");
 	}
 }
 
 async function handleAuthSuccess() {
 	isAuthModalOpen = false;
+	noticeMessage = "";
+	await invalidateAll();
+
 	const joinRes = await resolvePendingClubJoin();
-	if (joinRes?.success && joinRes.redirectUrl) {
-		goto(joinRes.redirectUrl);
-	} else if (pendingInviteCode) {
-		goto(ROUTES.CLUB_DASHBOARD(pendingInviteCode));
-	} else {
-		goto(ROUTES.HOME);
+	if (joinRes?.success && joinRes.status === "pending") {
+		noticeMessage = t("hub_join_request_sent", { clubName: joinRes.clubName || "club" });
+		await invalidateAll();
+		return;
 	}
+	if (joinRes?.success && joinRes.redirectUrl) {
+		await goto(joinRes.redirectUrl);
+		return;
+	}
+	if (joinRes && !joinRes.success && joinRes.error) {
+		errorMessage = joinRes.error;
+		return;
+	}
+	if (pendingRedirectPath) {
+		const target = pendingRedirectPath;
+		pendingRedirectPath = "";
+		await goto(target);
+		return;
+	}
+}
+
+async function handleSignOut() {
+	await fetch(ROUTES.API_AUTH, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ action: "logout" }),
+	});
+	await invalidateAll();
 }
 </script>
 
@@ -108,6 +163,9 @@ async function handleAuthSuccess() {
 						/>
 						<span class="user-name">{data.user.username}</span>
 					</div>
+					<Button variant="neutral" size="sm" onclick={handleSignOut}>
+						{t("common_sign_out")}
+					</Button>
 				{:else}
 					<Button
 						variant="neutral"
@@ -127,38 +185,64 @@ async function handleAuthSuccess() {
 	</header>
 
 	<main id="main-content" class="landing-main" tabindex="-1">
+		{#if data.user}
+			<MultiClubHub
+				myClubs={data.myClubs ?? []}
+				pendingJoinRequests={data.pendingJoinRequests ?? []}
+			/>
+		{/if}
 		<div class="landing-hero-container">
 			<div class="hero-brand-block">
-				<div class="hero-icon" aria-hidden="true">
-					<svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
+				<div class="hero-shapes-crest" aria-hidden="true">
+					<span class="crest-tile tile-red">
+						<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor"><polygon points="10,2 19,18 1,18" /></svg>
+					</span>
+					<span class="crest-tile tile-blue">
+						<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor"><polygon points="10,1 19,10 10,19 1,10" /></svg>
+					</span>
+					<span class="crest-tile tile-yellow">
+						<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor"><circle cx="10" cy="10" r="8" /></svg>
+					</span>
+					<span class="crest-tile tile-green">
+						<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor"><rect x="3" y="3" width="14" height="14" rx="2.5" /></svg>
+					</span>
 				</div>
-				<h1 class="hero-title">{t("app_name")}</h1>
+				<h1 class="hero-title">{t("app_name")}!</h1>
 				<p class="hero-tagline">
 					{t("landing_hero_tagline")}
 				</p>
 			</div>
 
-			<Card padding="lg" class="landing-card">
+			{#if noticeMessage}
+				<div class="notice-banner" role="alert">
+					{noticeMessage}
+				</div>
+			{/if}
+
+			<Card padding="lg" ribbon={true} class="landing-card">
 				<form onsubmit={handleJoinSubmit} class="join-form">
 					<div class="form-header">
 						<h2 class="form-title">{t("landing_welcome_title")}</h2>
 						<p class="form-subtitle">{t("landing_join_box_desc")}</p>
 					</div>
 
-					<Input
-						id="club-code-input"
-						label={t("landing_welcome_title")}
-						placeholder={t("landing_code_placeholder")}
-						maxlength={9}
-						bind:value={clubCode}
-						oninput={handleCodeInput}
-						error={errorMessage}
-						required
-					/>
+					<div class="pin-input-shell">
+						<Input
+							id="club-code-input"
+							label={t("landing_welcome_title")}
+							placeholder={t("landing_code_placeholder")}
+							maxlength={9}
+							bind:value={clubCode}
+							oninput={handleCodeInput}
+							error={errorMessage}
+							required
+						/>
+					</div>
 
 					<Button
 						type="submit"
 						variant="purple"
+						shape="diamond"
 						size="lg"
 						fullWidth
 						disabled={isSubmitting}
@@ -189,14 +273,15 @@ async function handleAuthSuccess() {
 		min-height: 100vh;
 		display: flex;
 		flex-direction: column;
-		background-color: var(--bg-primary);
-		color: var(--text-primary);
+		background: transparent;
+		color: var(--text-on-stage);
 	}
 
 	.landing-header {
-		background-color: var(--bg-surface);
-		border-bottom: var(--border-chunky);
-		padding: 16px 24px;
+		background: rgba(15, 6, 36, 0.28);
+		backdrop-filter: blur(12px);
+		border-bottom: 2px solid rgba(255, 255, 255, 0.16);
+		padding: 14px 24px;
 	}
 
 	.header-container {
@@ -205,27 +290,34 @@ async function handleAuthSuccess() {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
 	}
 
 	.header-actions {
 		display: flex;
 		align-items: center;
-		gap: 16px;
+		gap: 12px;
+		flex-wrap: wrap;
 	}
 
 	.user-greeting {
 		display: flex;
 		align-items: center;
 		gap: 8px;
+		padding: 4px 12px 4px 6px;
+		border-radius: 999px;
+		background-color: var(--bg-surface);
+		border: 2px solid var(--border-color);
 		font-family: var(--font-sans);
 		font-weight: 800;
-		font-size: 0.95rem;
+		font-size: 0.9rem;
 		color: var(--text-primary);
 	}
 
 	.user-avatar {
-		width: 32px;
-		height: 32px;
+		width: 30px;
+		height: 30px;
 		border-radius: 50%;
 		border: 2px solid var(--border-color);
 	}
@@ -234,37 +326,61 @@ async function handleAuthSuccess() {
 		display: flex;
 		align-items: center;
 		gap: 12px;
+		color: var(--text-on-stage);
 	}
 
 	.brand-badge {
-		font-size: 1.75rem;
-		line-height: 1;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 38px;
+		height: 38px;
+		border-radius: 10px;
+		background-color: var(--color-yellow-base);
+		color: var(--color-yellow-text);
+		border: 2px solid var(--border-color);
+		box-shadow: 0 3px 0 var(--border-color);
 	}
 
 	.brand-title {
-		font-family: var(--font-sans);
-		font-size: 1.35rem;
-		font-weight: 900;
+		font-family: var(--font-display);
+		font-size: 1.4rem;
+		font-weight: 800;
 		letter-spacing: -0.02em;
 		text-transform: uppercase;
-		color: var(--text-primary);
+		color: var(--text-on-stage);
 	}
 
 	.landing-main {
 		flex: 1;
 		display: flex;
+		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		padding: 40px 20px;
+		gap: 32px;
+		padding: 36px 20px 56px;
 	}
 
 	.landing-hero-container {
 		width: 100%;
-		max-width: 520px;
+		max-width: 500px;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 24px;
+		gap: 22px;
+	}
+
+	.notice-banner {
+		width: 100%;
+		padding: 12px 16px;
+		background-color: var(--color-yellow-base);
+		color: var(--color-yellow-text);
+		border: var(--border-chunky);
+		border-radius: var(--radius-md);
+		box-shadow: 0 4px 0 var(--border-color);
+		font-weight: 800;
+		font-size: 0.92rem;
+		text-align: center;
 	}
 
 	.hero-brand-block {
@@ -272,34 +388,70 @@ async function handleAuthSuccess() {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
+		gap: 12px;
+	}
+
+	.hero-shapes-crest {
+		display: inline-flex;
+		align-items: center;
 		gap: 8px;
 	}
 
-	.hero-icon {
-		font-size: 3rem;
-		line-height: 1;
-		margin-bottom: 4px;
+	.crest-tile {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 10px;
+		border: 2.5px solid var(--border-color);
+		box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+	}
+
+	.tile-red {
+		background-color: var(--color-red-base);
+		color: var(--color-red-text);
+		transform: rotate(-5deg);
+	}
+
+	.tile-blue {
+		background-color: var(--color-blue-base);
+		color: var(--color-blue-text);
+		transform: translateY(-4px) rotate(3deg);
+	}
+
+	.tile-yellow {
+		background-color: var(--color-yellow-base);
+		color: var(--color-yellow-text);
+		transform: translateY(-4px) rotate(-3deg);
+	}
+
+	.tile-green {
+		background-color: var(--color-green-base);
+		color: var(--color-green-text);
+		transform: rotate(5deg);
 	}
 
 	.hero-title {
-		font-family: var(--font-sans);
-		font-size: 2.5rem;
-		font-weight: 900;
-		text-transform: uppercase;
+		font-family: var(--font-display);
+		font-size: clamp(2.4rem, 5vw, 3.25rem);
+		font-weight: 800;
 		letter-spacing: -0.03em;
-		color: var(--text-primary);
-		line-height: 1.1;
+		color: var(--text-on-stage);
+		text-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+		line-height: 1.05;
 		margin: 0;
+		transform: rotate(-1.5deg);
 	}
 
 	.hero-tagline {
 		font-family: var(--font-sans);
-		font-size: 1.05rem;
-		font-weight: 600;
-		color: var(--text-muted);
+		font-size: 1.08rem;
+		font-weight: 700;
+		color: var(--text-on-stage-muted);
 		margin: 0;
-		max-width: 440px;
-		line-height: 1.4;
+		max-width: 460px;
+		line-height: 1.45;
 	}
 
 	:global(.landing-card) {
@@ -309,19 +461,30 @@ async function handleAuthSuccess() {
 	.join-form {
 		display: flex;
 		flex-direction: column;
-		gap: 24px;
+		gap: 20px;
+	}
+
+	.pin-input-shell :global(input) {
+		text-align: center;
+		font-family: var(--font-display);
+		font-size: 1.35rem;
+		font-weight: 800;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		min-height: 54px;
 	}
 
 	.form-header {
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
+		text-align: center;
 	}
 
 	.form-title {
-		font-family: var(--font-sans);
-		font-size: 1.5rem;
-		font-weight: 900;
+		font-family: var(--font-display);
+		font-size: 1.45rem;
+		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--text-primary);
 		margin: 0;
@@ -344,21 +507,25 @@ async function handleAuthSuccess() {
 	}
 
 	.create-club-link {
-		font-family: var(--font-sans);
-		font-size: 1rem;
+		font-family: var(--font-display);
+		font-size: 0.98rem;
 		font-weight: 800;
-		color: var(--brand-primary);
+		background-color: var(--color-yellow-base);
+		color: var(--color-yellow-text);
 		text-decoration: none;
-		padding: 10px 18px;
-		border-radius: var(--radius-md);
-		border: 2px solid transparent;
-		transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+		padding: 11px 22px;
+		border-radius: 999px;
+		border: var(--border-chunky);
+		box-shadow: var(--bevel-highlight), 0 5px 0 var(--color-yellow-shadow);
+		transition:
+			transform 110ms var(--ease-out),
+			box-shadow 110ms var(--ease-out),
+			filter 140ms var(--ease-out);
 	}
 
 	.create-club-link:hover {
-		background-color: var(--bg-surface);
-		border-color: var(--border-color);
 		transform: translateY(-2px);
+		filter: brightness(1.04);
 	}
 
 	.create-club-link:focus-visible {

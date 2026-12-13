@@ -1,6 +1,9 @@
 <script lang="ts">
-import { t } from "$lib/i18n";
+import { page } from "$app/state";
+import { useI18n } from "$lib/i18n";
 import type { UserSession } from "$lib/server/auth";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/svelte/tabs";
+import { SignIn, SignUp, useClerkContext } from "svelte-clerk";
 import Button from "./Button.svelte";
 import Input from "./Input.svelte";
 import Modal from "./Modal.svelte";
@@ -13,6 +16,24 @@ interface Props {
 }
 
 let { isOpen = false, pendingCode = "", onclose, onsuccess }: Props = $props();
+const { t } = useI18n();
+
+let clerkCtx: ReturnType<typeof useClerkContext> | null = null;
+try {
+	clerkCtx = useClerkContext();
+} catch {
+	clerkCtx = null;
+}
+
+$effect(() => {
+	if (isOpen && page.data?.authProvider === "clerk" && clerkCtx) {
+		const userId = clerkCtx.auth?.userId;
+		if (userId) {
+			handleClose();
+			window.location.href = "/";
+		}
+	}
+});
 
 let mode = $state<"login" | "register">("register");
 let email = $state("");
@@ -34,9 +55,11 @@ function handleClose() {
 	onclose();
 }
 
-function switchMode(newMode: "login" | "register") {
-	mode = newMode;
-	errorMessage = "";
+function handleTabChange(next: string | null) {
+	if (next === "login" || next === "register") {
+		mode = next;
+		errorMessage = "";
+	}
 }
 
 async function handleSubmit(event: SubmitEvent) {
@@ -79,14 +102,6 @@ async function handleSubmit(event: SubmitEvent) {
 		isLoading = false;
 	}
 }
-
-function handleGoogleOAuth() {
-	const params = new URLSearchParams();
-	if (pendingCode) {
-		params.set("join", pendingCode);
-	}
-	window.location.href = `/api/auth/google?${params.toString()}`;
-}
 </script>
 
 <Modal
@@ -106,112 +121,89 @@ function handleGoogleOAuth() {
 			</div>
 		{/if}
 
-		<div class="auth-tabs">
-			<button
-				type="button"
-				class="auth-tab"
-				class:active={mode === "register"}
-				onclick={() => switchMode("register")}
-			>
-				{t("auth_create_account_tab")}
-			</button>
-			<button
-				type="button"
-				class="auth-tab"
-				class:active={mode === "login"}
-				onclick={() => switchMode("login")}
-			>
-				{t("auth_sign_in_tab")}
-			</button>
-		</div>
+		<Tabs value={mode} onValueChange={handleTabChange}>
+			<TabsList aria-label="Authentication mode" class="booklub-auth-tabs">
+				<TabsTab value="register" class="booklub-auth-tab">
+					{t("auth_create_account_tab")}
+				</TabsTab>
+				<TabsTab value="login" class="booklub-auth-tab">
+					{t("auth_sign_in_tab")}
+				</TabsTab>
+			</TabsList>
 
-		<Button
-			variant="neutral"
-			fullWidth
-			onclick={handleGoogleOAuth}
-			disabled={isLoading}
-		>
-			<span class="google-btn-content">
-				<svg class="google-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-					<path
-						fill="#EA4335"
-						d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z"
-					/>
-					<path
-						fill="#4285F4"
-						d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"
-					/>
-					<path
-						fill="#FBBC05"
-						d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12.3 0 15.1s.7 5.4 1.9 7.8l3.7-2.9z"
-					/>
-					<path
-						fill="#34A853"
-						d="M12 23.5c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.4-6.4-5.2L1.9 16.5C3.7 20.2 7.5 23.5 12 23.5z"
-					/>
-				</svg>
-				{t("auth_continue_google")}
-			</span>
-		</Button>
+			<TabsPanel value={mode} class="booklub-auth-panel">
+				{#if page.data?.authProvider === "clerk"}
+					<div class="clerk-auth-wrapper">
+						{#if mode === "register"}
+							<SignUp
+								routing="hash"
+								fallbackRedirectUrl="/"
+								forceRedirectUrl="/"
+							/>
+						{:else}
+							<SignIn
+								routing="hash"
+								fallbackRedirectUrl="/"
+								forceRedirectUrl="/"
+							/>
+						{/if}
+					</div>
+				{:else}
+					<form onsubmit={handleSubmit} class="auth-form">
+						{#if errorMessage}
+							<div class="error-alert" role="alert">
+								{errorMessage}
+							</div>
+						{/if}
 
-		<div class="divider">
-			<span class="divider-line"></span>
-			<span class="divider-text">{t("common_or").toUpperCase()}</span>
-			<span class="divider-line"></span>
-		</div>
+						{#if mode === "register"}
+							<Input
+								id="auth-username"
+								label={t("auth_username_label")}
+								placeholder="reader_hero"
+								bind:value={username}
+								required
+								disabled={isLoading}
+							/>
+						{/if}
 
-		<form onsubmit={handleSubmit} class="auth-form">
-			{#if errorMessage}
-				<div class="error-alert" role="alert">
-					{errorMessage}
-				</div>
-			{/if}
+						<Input
+							id="auth-email"
+							label={t("auth_email_label")}
+							type="email"
+							placeholder="you@example.com"
+							bind:value={email}
+							required
+							disabled={isLoading}
+						/>
 
-			{#if mode === "register"}
-				<Input
-					id="auth-username"
-					label={t("auth_username_label")}
-					placeholder="reader_hero"
-					bind:value={username}
-					required
-					disabled={isLoading}
-				/>
-			{/if}
+						<Input
+							id="auth-password"
+							label={t("auth_password_label")}
+							type="password"
+							placeholder="••••••••"
+							bind:value={password}
+							required
+							disabled={isLoading}
+						/>
 
-			<Input
-				id="auth-email"
-				label={t("auth_email_label")}
-				type="email"
-				placeholder="you@example.com"
-				bind:value={email}
-				required
-				disabled={isLoading}
-			/>
-
-			<Input
-				id="auth-password"
-				label={t("auth_password_label")}
-				type="password"
-				placeholder="••••••••"
-				bind:value={password}
-				required
-				disabled={isLoading}
-			/>
-
-			<Button
-				type="submit"
-				variant="purple"
-				size="lg"
-				fullWidth
-				disabled={isLoading}
-			>
-				{isLoading
-					? t("common_loading")
-					: mode === "register"
-						? (pendingCode ? `${t("auth_create_account_tab")} & ${t("common_join")}` : t("auth_create_account_tab"))
-						: (pendingCode ? `${t("auth_sign_in_tab")} & ${t("common_join")}` : t("auth_sign_in_tab"))}
-			</Button>
-		</form>
+						<Button
+							type="submit"
+							variant="purple"
+							size="lg"
+							fullWidth
+							disabled={isLoading}
+						>
+							{isLoading
+								? t("common_loading")
+								: mode === "register"
+									? (pendingCode ? `${t("auth_create_account_tab")} & ${t("common_join")}` : t("auth_create_account_tab"))
+									: (pendingCode ? `${t("auth_sign_in_tab")} & ${t("common_join")}` : t("auth_sign_in_tab"))}
+						</Button>
+					</form>
+				{/if}
+			</TabsPanel>
+		</Tabs>
 	</div>
 </Modal>
 
@@ -220,6 +212,13 @@ function handleGoogleOAuth() {
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
+	}
+
+	.clerk-auth-wrapper {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		width: 100%;
 	}
 
 	.invite-banner {
@@ -240,7 +239,7 @@ function handleGoogleOAuth() {
 		font-size: 1.25rem;
 	}
 
-	.auth-tabs {
+	:global(.booklub-auth-tabs) {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 8px;
@@ -250,10 +249,11 @@ function handleGoogleOAuth() {
 		border: var(--border-chunky);
 	}
 
-	.auth-tab {
+	:global(.booklub-auth-tab) {
+		min-height: 44px;
 		font-family: var(--font-sans);
 		font-weight: 800;
-		font-size: 0.95rem;
+		font-size: 0.92rem;
 		text-transform: uppercase;
 		letter-spacing: 0.03em;
 		padding: 10px 12px;
@@ -262,46 +262,18 @@ function handleGoogleOAuth() {
 		background: transparent;
 		color: var(--text-muted);
 		cursor: pointer;
-		transition: background-color 0.1s ease, color 0.1s ease;
+		transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
 	}
 
-	.auth-tab.active {
+	:global(.booklub-auth-tab[data-selected]) {
 		background-color: var(--bg-surface);
 		color: var(--text-primary);
 		border-color: var(--border-color);
 		box-shadow: 0 2px 0 var(--border-color);
 	}
 
-	.google-btn-content {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 10px;
-	}
-
-	.google-icon {
-		flex-shrink: 0;
-	}
-
-	.divider {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-	}
-
-	.divider-line {
-		flex: 1;
-		height: 2px;
-		background-color: var(--border-color);
-		opacity: 0.2;
-	}
-
-	.divider-text {
-		font-family: var(--font-sans);
-		font-size: 0.8rem;
-		font-weight: 800;
-		color: var(--text-muted);
-		letter-spacing: 0.08em;
+	:global(.booklub-auth-panel) {
+		margin-top: 16px;
 	}
 
 	.auth-form {

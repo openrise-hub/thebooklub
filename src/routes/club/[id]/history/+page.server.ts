@@ -1,9 +1,14 @@
 import { calculateAverageRating } from "$lib/club/review";
+import { computeClubTasteDna } from "$lib/club/taste-dna";
+import { buildClubWrappedDeck } from "$lib/club/wrapped";
+import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
-import { clubs, discussions, readingCycles, reviews } from "$lib/server/db/schema";
+import { clubMembers, discussions, readingCycles, reviews, users } from "$lib/server/db/schema";
+import { safeJsonParse, safeParseStringArray } from "$lib/server/json";
 import type { ArchivedReadingCycle } from "$lib/types/cycle";
+import type { ReviewCriteriaScores } from "$lib/types/review";
 import { error, redirect } from "@sveltejs/kit";
-import { and, desc, eq, ne, or } from "drizzle-orm";
+import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";
 
 export interface ClubHistoryData {
@@ -28,21 +33,12 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	}
 
 	const db = await getDb();
-	const clubRecords = await db
-		.select()
-		.from(clubs)
-		.where(or(eq(clubs.id, clubId), eq(clubs.inviteCode, clubId)))
-		.limit(1);
-
-	let clubName = `Reading Club ${clubId}`;
-	let inviteCode = clubId;
-	let actualClubId = clubId;
-
-	if (clubRecords.length > 0) {
-		clubName = clubRecords[0].name;
-		inviteCode = clubRecords[0].inviteCode;
-		actualClubId = clubRecords[0].id;
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		throw error(access.status, access.error);
 	}
+
+	const actualClubId = access.club.id;
 
 	const cycleRecords = await db
 		.select()
@@ -50,20 +46,58 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		.where(and(eq(readingCycles.clubId, actualClubId), ne(readingCycles.status, "active")))
 		.orderBy(desc(readingCycles.endDate));
 
-	const pastCycles: ArchivedReadingCycle[] = [];
+	if (cycleRecords.length === 0) {
+		const emptyDna = computeClubTasteDna([], [], locals.locale);
+		return {
+			club: {
+				id: actualClubId,
+				name: access.club.name,
+				inviteCode: access.club.inviteCode,
+			},
+			pastCycles: [],
+			tasteDna: emptyDna,
+			wrappedSlides: buildClubWrappedDeck(access.club.name, [], emptyDna, locals.locale),
+		};
+	}
 
-	for (const c of cycleRecords) {
-		const cycleReviews = await db
+	const cycleIds = cycleRecords.map((c) => c.id);
+
+	const [allReviews, allDiscussions, memberRows] = await Promise.all([
+		db
 			.select()
 			.from(reviews)
-			.where(and(eq(reviews.clubId, actualClubId), eq(reviews.cycleId, c.id)));
-
-		const cycleDiscussions = await db
+			.where(and(eq(reviews.clubId, actualClubId), inArray(reviews.cycleId, cycleIds))),
+		db
 			.select()
 			.from(discussions)
-			.where(and(eq(discussions.clubId, actualClubId), eq(discussions.cycleId, c.id)));
+			.where(and(eq(discussions.clubId, actualClubId), inArray(discussions.cycleId, cycleIds))),
+		db
+			.select({
+				id: users.id,
+				username: users.username,
+				currentPage: clubMembers.currentPage,
+			})
+			.from(clubMembers)
+			.innerJoin(users, eq(clubMembers.userId, users.id))
+			.where(eq(clubMembers.clubId, actualClubId)),
+	]);
 
-		const formattedReviews = cycleReviews.map((r) => ({
+	const reviewsByCycle = new Map<string, typeof allReviews>();
+	for (const r of allReviews) {
+		const bucket = reviewsByCycle.get(r.cycleId) ?? [];
+		bucket.push(r);
+		reviewsByCycle.set(r.cycleId, bucket);
+	}
+
+	const discussionsByCycle = new Map<string, typeof allDiscussions>();
+	for (const d of allDiscussions) {
+		const bucket = discussionsByCycle.get(d.cycleId) ?? [];
+		bucket.push(d);
+		discussionsByCycle.set(d.cycleId, bucket);
+	}
+
+	const pastCycles: ArchivedReadingCycle[] = cycleRecords.map((c) => {
+		const formattedReviews = (reviewsByCycle.get(c.id) ?? []).map((r) => ({
 			id: r.id,
 			userId: r.userId,
 			username: r.username,
@@ -71,10 +105,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			rating: r.rating,
 			createdAt: r.createdAt,
 			comment: r.comment ?? undefined,
-			criteria: r.criteria ? JSON.parse(r.criteria) : undefined,
+			criteria: safeJsonParse<ReviewCriteriaScores | undefined>(r.criteria, undefined),
 		}));
 
-		const formattedDiscussions = cycleDiscussions.map((d) => ({
+		const formattedDiscussions = (discussionsByCycle.get(c.id) ?? []).map((d) => ({
 			id: d.id,
 			userId: d.userId,
 			username: d.username,
@@ -84,15 +118,13 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			createdAt: d.createdAt,
 		}));
 
-		const avgRating = calculateAverageRating(formattedReviews);
-
-		pastCycles.push({
+		return {
 			id: c.id,
 			clubId: actualClubId,
 			book: {
 				id: c.bookId,
 				title: c.bookTitle,
-				authors: JSON.parse(c.bookAuthors),
+				authors: safeParseStringArray(c.bookAuthors),
 				description: c.bookDescription ?? undefined,
 				pageCount: c.bookPageCount,
 				requiresManualPages: false,
@@ -107,161 +139,31 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			status: c.status as "completed" | "purged",
 			pdfKey: c.pdfKey,
 			totalReviews: formattedReviews.length,
-			averageRating: avgRating,
+			averageRating: calculateAverageRating(formattedReviews),
 			reviews: formattedReviews,
 			discussions: formattedDiscussions,
-		});
-	}
+		};
+	});
 
-	if (pastCycles.length === 0) {
-		const defaultPastCycles: ArchivedReadingCycle[] = [
-			{
-				id: `past-cycle-${actualClubId}-2`,
-				clubId: actualClubId,
-				book: {
-					id: "book-past-2",
-					title: "Hyperion",
-					authors: ["Dan Simmons"],
-					description:
-						"On the world of Hyperion, beyond the reach of galactic law, lies the Time Tombs.",
-					pageCount: 482,
-					requiresManualPages: false,
-					coverUrl:
-						"https://books.google.com/books/content?id=9eA0DwAAQBAJ&printsec=frontcover&img=1&zoom=1",
-					sourceProvider: "google_books",
-				},
-				startDate: Date.UTC(2026, 0, 8),
-				endDate: Date.UTC(2026, 0, 15),
-				cadence: "weekly",
-				status: "completed",
-				pdfKey: null,
-				totalReviews: 8,
-				averageRating: 4.8,
-				reviews: [
-					{
-						id: "rev-2-1",
-						userId: "user-1",
-						username: "Elena Vance",
-						avatarUrl:
-							"https://www.gravatar.com/avatar/205e460b479e2e5b48aec07710c08d50?d=retro&s=80",
-						rating: 5.0,
-						createdAt: Date.UTC(2026, 0, 14, 18, 30),
-						comment:
-							"A masterpiece of science fiction. The Canterbury Tales framing device works brilliantly.",
-						criteria: {
-							plot: 5,
-							characters: 5,
-							pacing: 4,
-							writing: 5,
-							emotion: 5,
-						},
-					},
-					{
-						id: "rev-2-2",
-						userId: "user-2",
-						username: "Marcus Cole",
-						avatarUrl:
-							"https://www.gravatar.com/avatar/93942e96f5acd83e2e047ad8fe03114d?d=retro&s=80",
-						rating: 4.5,
-						createdAt: Date.UTC(2026, 0, 15, 10, 15),
-						comment:
-							"The Priest's and Scholar's tales were unforgettable. Pacing dipped slightly in the middle.",
-						criteria: {
-							plot: 5,
-							characters: 4,
-							pacing: 4,
-							writing: 5,
-							emotion: 4,
-						},
-					},
-				],
-				discussions: [
-					{
-						id: "disc-2-1",
-						userId: "user-1",
-						username: "Elena Vance",
-						avatarUrl:
-							"https://www.gravatar.com/avatar/205e460b479e2e5b48aec07710c08d50?d=retro&s=80",
-						pageReference: 85,
-						content: "The concept of the Bikura and the cruciform is chilling and deeply original.",
-						createdAt: Date.UTC(2026, 0, 10, 14, 0),
-					},
-					{
-						id: "disc-2-2",
-						userId: "user-2",
-						username: "Marcus Cole",
-						avatarUrl:
-							"https://www.gravatar.com/avatar/93942e96f5acd83e2e047ad8fe03114d?d=retro&s=80",
-						pageReference: 230,
-						content:
-							"Rachel's Merlin's sickness disease is heartbreaking. Truly emotional storytelling.",
-						createdAt: Date.UTC(2026, 0, 12, 20, 45),
-					},
-				],
-			},
-			{
-				id: `past-cycle-${actualClubId}-1`,
-				clubId: actualClubId,
-				book: {
-					id: "book-past-1",
-					title: "Neuromancer",
-					authors: ["William Gibson"],
-					description:
-						"The sky above the port was the color of television, tuned to a dead channel.",
-					pageCount: 271,
-					requiresManualPages: false,
-					coverUrl: "https://covers.openlibrary.org/b/id/8234567-L.jpg",
-					sourceProvider: "open_library",
-				},
-				startDate: Date.UTC(2026, 0, 1),
-				endDate: Date.UTC(2026, 0, 8),
-				cadence: "weekly",
-				status: "purged",
-				pdfKey: null,
-				totalReviews: 12,
-				averageRating: 4.5,
-				reviews: [
-					{
-						id: "rev-1-1",
-						userId: "user-3",
-						username: "Sarah Connor",
-						avatarUrl:
-							"https://www.gravatar.com/avatar/b58996c504c5638798eb6b511e6f49af?d=retro&s=80",
-						rating: 4.5,
-						createdAt: Date.UTC(2026, 0, 7, 21, 0),
-						comment: "Foundational cyberpunk. The prose is dense, poetic, and razor sharp.",
-						criteria: {
-							plot: 4,
-							characters: 4,
-							pacing: 5,
-							writing: 5,
-							emotion: 4,
-						},
-					},
-				],
-				discussions: [
-					{
-						id: "disc-1-1",
-						userId: "user-3",
-						username: "Sarah Connor",
-						avatarUrl:
-							"https://www.gravatar.com/avatar/b58996c504c5638798eb6b511e6f49af?d=retro&s=80",
-						pageReference: 45,
-						content: "Night City world-building set the standard for every sci-fi that followed.",
-						createdAt: Date.UTC(2026, 0, 3, 11, 20),
-					},
-				],
-			},
-		];
-		pastCycles.push(...defaultPastCycles);
-	}
+	const tasteDna = computeClubTasteDna(
+		allReviews.map((r) => ({
+			userId: r.userId,
+			username: r.username,
+			rating: r.rating,
+			criteria: safeJsonParse<ReviewCriteriaScores | undefined>(r.criteria, undefined),
+		})),
+		memberRows,
+		locals.locale,
+	);
 
 	return {
 		club: {
 			id: actualClubId,
-			name: clubName,
-			inviteCode,
+			name: access.club.name,
+			inviteCode: access.club.inviteCode,
 		},
 		pastCycles,
+		tasteDna,
+		wrappedSlides: buildClubWrappedDeck(access.club.name, pastCycles, tasteDna, locals.locale),
 	};
 };

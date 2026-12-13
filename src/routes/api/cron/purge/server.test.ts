@@ -1,6 +1,5 @@
 import type { ServerEnv } from "$lib/server/env";
-import type { NormalizedBook } from "$lib/types/book";
-import type { ReadingCycle } from "$lib/types/cycle";
+import { seedTestClub, seedTestCycle, seedTestUser } from "$lib/server/test-fixtures";
 import type { RequestEvent } from "@sveltejs/kit";
 import { describe, expect, it } from "vitest";
 import { GET, POST } from "./+server";
@@ -32,17 +31,13 @@ function createMockCronEvent(
 	} as unknown as RequestEvent;
 }
 
-const mockBook: NormalizedBook = {
-	id: "b1",
-	title: "The Pragmatic Programmer",
-	authors: ["Andy Hunt"],
-	pageCount: 352,
-	requiresManualPages: false,
-	coverUrl: null,
-	sourceProvider: "google_books",
-};
-
 describe("Cron Purge Endpoint (/api/cron/purge)", () => {
+	it("rejects requests when CRON_SECRET is missing", async () => {
+		const event = createMockCronEvent("POST", {}, undefined, {});
+		const response = await POST(event);
+		expect(response.status).toBe(401);
+	});
+
 	it("rejects unauthorized cron requests when CRON_SECRET is configured", async () => {
 		const event = createMockCronEvent("POST", { authorization: "Bearer wrong-token" }, undefined, {
 			CRON_SECRET: "super-secret-cron-token",
@@ -84,27 +79,39 @@ describe("Cron Purge Endpoint (/api/cron/purge)", () => {
 		expect(data.success).toBe(true);
 	});
 
-	it("evaluates cycles provided in payload and executes purge reporting", async () => {
+	it("evaluates persisted expired cycles from DB and executes purge reporting", async () => {
 		const now = Date.now();
-
-		const expiredCycle: ReadingCycle = {
-			id: "cycle-expired-1",
-			clubId: "club-99",
-			book: mockBook,
+		await seedTestUser({
+			id: "cron-owner",
+			email: "cron-owner@example.com",
+			username: "CronOwner",
+			userType: 2,
+			isEmailVerified: true,
+			avatarUrl: "https://gravatar.com/avatar/cron",
+			createdAt: Math.floor(now / 1000),
+		});
+		await seedTestClub({
+			clubId: "club-cron-99",
+			inviteCode: "CRON-0099",
+			createdBy: "cron-owner",
+		});
+		await seedTestCycle({
+			id: "cycle-expired-db-1",
+			clubId: "club-cron-99",
+			bookTitle: "The Pragmatic Programmer",
+			bookAuthors: ["Andy Hunt"],
+			pageCount: 352,
 			startDate: now - 30 * 24 * 60 * 60 * 1000,
 			endDate: now - 26 * 60 * 60 * 1000,
-			cadence: "weekly",
 			status: "completed",
-			pdfKey: "clubs/club-99/cycles/cycle-expired-1/doc.pdf",
-		};
+			pdfKey: "clubs/club-cron-99/cycles/cycle-expired-db-1/doc.pdf",
+		});
 
 		const event = createMockCronEvent(
 			"POST",
-			{},
-			{
-				cycles: [expiredCycle],
-			},
-			{},
+			{ authorization: "Bearer super-secret-cron-token" },
+			undefined,
+			{ CRON_SECRET: "super-secret-cron-token" },
 		);
 		const response = await POST(event);
 		const data = await response.json();

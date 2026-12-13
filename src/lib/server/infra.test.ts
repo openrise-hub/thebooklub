@@ -15,7 +15,7 @@ describe("Deployment & Infrastructure Configuration", () => {
 			(c: { path: string }) => c.path === "/api/cron/purge",
 		);
 		expect(purgeCron).toBeDefined();
-		expect(purgeCron?.schedule).toBe("0 * * * *");
+		expect(purgeCron?.schedule).toBe("0 0 * * *");
 	});
 
 	it("validates wrangler.toml Cloudflare Pages and R2 bindings", () => {
@@ -26,7 +26,8 @@ describe("Deployment & Infrastructure Configuration", () => {
 		expect(content).toContain("the-book-club");
 		expect(content).toContain("BOOK_PDF_STORAGE");
 		expect(content).toContain("the-book-club-pdfs");
-		expect(content).toContain("0 * * * *");
+		expect(content).toContain("0 0 * * *");
+		expect(content).toContain("nodejs_compat");
 	});
 
 	it("validates GitHub Actions CI pipeline configuration", () => {

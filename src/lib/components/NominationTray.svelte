@@ -1,6 +1,7 @@
 <script lang="ts">
 import { type CandidateBook, assignCandidateColor } from "$lib/club/selection";
 import { MAX_CANDIDATE_BOOKS, MIN_CANDIDATE_BOOKS } from "$lib/constants/club";
+import { useI18n } from "$lib/i18n";
 import Button from "./Button.svelte";
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 }
 
 let { candidates = $bindable([]), onsearchbook, onremovecandidate }: Props = $props();
+const { t } = useI18n();
 
 const canAddMore = $derived(candidates.length < MAX_CANDIDATE_BOOKS);
 const hasMinimum = $derived(candidates.length >= MIN_CANDIDATE_BOOKS);
@@ -54,7 +56,7 @@ function handleMoveDown(index: number) {
 <div class="nomination-tray" aria-label="Book Nomination Tray">
 	<div class="tray-header">
 		<div class="tray-title-group">
-			<h3 class="tray-title">Nominated Candidates</h3>
+			<h3 class="tray-title">{t("selection_nominations_title")}</h3>
 			<span class="tray-count-badge" class:valid={hasMinimum}>
 				{candidates.length} / {MAX_CANDIDATE_BOOKS} (Min {MIN_CANDIDATE_BOOKS})
 			</span>
@@ -71,7 +73,7 @@ function handleMoveDown(index: number) {
 				<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
 					<path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
 				</svg>
-				<span>Add Candidate</span>
+				<span>{t("selection_add_candidate")}</span>
 			</span>
 		</Button>
 	</div>
@@ -83,9 +85,9 @@ function handleMoveDown(index: number) {
 					<path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"/>
 				</svg>
 			</div>
-			<h4 class="empty-heading">No Candidate Books Yet</h4>
+			<h4 class="empty-heading">{t("selection_no_candidates_heading")}</h4>
 			<p class="empty-sub">
-				Nominate between {MIN_CANDIDATE_BOOKS} and {MAX_CANDIDATE_BOOKS} books to launch the selection roulette or poll.
+				{t("selection_no_candidates_desc", { min: MIN_CANDIDATE_BOOKS, max: MAX_CANDIDATE_BOOKS })}
 			</p>
 			<Button
 				variant="purple"
@@ -93,7 +95,7 @@ function handleMoveDown(index: number) {
 				onclick={onsearchbook}
 				ariaLabel="Search and add first candidate book"
 			>
-				Search Book Catalog
+				{t("selection_search_catalog")}
 			</Button>
 		</div>
 	{:else}
@@ -354,24 +356,25 @@ function handleMoveDown(index: number) {
 
 	.reorder-group {
 		display: flex;
-		flex-direction: column;
-		gap: 2px;
+		flex-direction: row;
+		gap: 6px;
 	}
 
 	.reorder-btn {
-		display: flex;
+		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 26px;
-		height: 22px;
+		min-width: 44px;
+		min-height: 44px;
 		background-color: var(--bg-surface-elevated);
-		border: 1.5px solid var(--border-color);
-		border-radius: 4px;
-		font-size: 0.65rem;
+		border: 2px solid var(--border-color);
+		border-radius: 8px;
+		font-size: 0.78rem;
 		font-weight: 900;
 		color: var(--text-primary);
 		cursor: pointer;
-		outline: none;
+		transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out),
+			transform 120ms var(--ease-out);
 	}
 
 	.reorder-btn:disabled {

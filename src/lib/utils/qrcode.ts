@@ -5,6 +5,7 @@ import {
 	QR_CODE_ERROR_CORRECTION_LEVEL,
 	QR_CODE_HIGH_RES_WIDTH,
 } from "$lib/constants/qr";
+import { slugifyFilenamePart, triggerDownloadUrl } from "$lib/utils/download";
 import QRCode from "qrcode";
 
 export function buildClubInviteUrl(origin: string, inviteCode: string): string {
@@ -16,14 +17,7 @@ export function buildClubInviteUrl(origin: string, inviteCode: string): string {
 }
 
 export function formatQrFilename(clubName: string): string {
-	const clean =
-		(clubName || "club")
-			.toLowerCase()
-			.trim()
-			.replace(/[^a-z0-9]+/g, "-")
-			.replace(/^-+|-+$/g, "")
-			.slice(0, 40) || "club";
-	return `${clean}-invite-qr.png`;
+	return `${slugifyFilenamePart(clubName, "club", 40)}-invite-qr.png`;
 }
 
 export async function generateQrSvg(
@@ -62,14 +56,7 @@ export async function generateQrPngDataUrl(
 }
 
 export function downloadQrDataUrl(dataUrl: string, filename: string): void {
-	if (typeof window === "undefined" || typeof document === "undefined" || !dataUrl) return;
-
-	const link = document.createElement("a");
-	link.href = dataUrl;
-	link.download = filename;
-	document.body.appendChild(link);
-	link.click();
-	document.body.removeChild(link);
+	triggerDownloadUrl(dataUrl, filename);
 }
 
 export async function copyToClipboard(text: string): Promise<boolean> {

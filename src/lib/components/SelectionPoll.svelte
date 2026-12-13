@@ -6,8 +6,10 @@ import {
 	formatPollCountdown,
 } from "$lib/club/poll";
 import { POLL_TICK_INTERVAL_MS } from "$lib/constants/selection";
+import { useI18n } from "$lib/i18n";
 import { onDestroy, onMount } from "svelte";
 import Button from "./Button.svelte";
+import PollOutcomeBanner from "./PollOutcomeBanner.svelte";
 
 interface Props {
 	candidates: PollCandidate[];
@@ -28,6 +30,7 @@ let {
 	onspintiebreaker,
 	disabled = false,
 }: Props = $props();
+const { t } = useI18n();
 
 let isVoting = $state(false);
 let voteError = $state<string | null>(null);
@@ -72,22 +75,21 @@ async function handleVote(candidateId: string) {
 </script>
 
 <div class="selection-poll-container" aria-label="Timed Selection Poll">
-	<!-- Poll Header & Countdown Timer -->
 	<div class="poll-header">
 		<div class="poll-title-group">
 			<h3 class="poll-heading">Club Selection Ballot</h3>
 			<span class="ballot-status-badge" class:expired={countdown.isExpired}>
 				{#if countdown.isExpired}
-					Ballot Closed
+					{t("selection_ballot_closed")}
 				{:else if userVotedId}
-					Vote Recorded • Secret Ballot
+					{t("selection_vote_recorded")}
 				{:else}
-					Secret Ballot Active
+					{t("selection_secret_ballot_active")}
 				{/if}
 			</span>
 		</div>
 
-		<div class="countdown-badge" class:is-closed={countdown.isExpired} aria-live="polite">
+		<div class="countdown-badge" class:is-closed={countdown.isExpired} role="timer">
 			<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
 				<circle cx="12" cy="12" r="10"/>
 				<polyline points="12 6 12 12 16 14"/>
@@ -102,52 +104,10 @@ async function handleVote(candidateId: string) {
 		</div>
 	{/if}
 
-	<!-- Poll Outcome Banner (When Expired) -->
 	{#if countdown.isExpired}
-		<div class="outcome-banner-box">
-			{#if pollOutcome.isTie}
-				<div class="tie-alert-card">
-					<div class="tie-header">
-						<span class="tie-tag">Absolute Tie!</span>
-						<h4 class="tie-title">Multiple candidates received equal top votes</h4>
-					</div>
-					<p class="tie-sub">
-						Tied books: {pollOutcome.tiedCandidates.map((c) => `"${c.title}"`).join(", ")}
-					</p>
-					{#if onspintiebreaker}
-						<Button
-							variant="yellow"
-							size="md"
-							onclick={() => onspintiebreaker(pollOutcome.tiedCandidates)}
-							ariaLabel="Spin tie-breaker roulette between tied books"
-						>
-							🎡 Spin Tie-Breaker Roulette
-						</Button>
-					{/if}
-				</div>
-			{:else if pollOutcome.winner}
-				<div class="winner-alert-card">
-					<div class="winner-details">
-						<span class="winner-tag">Winning Book</span>
-						<h4 class="winner-title">{pollOutcome.winner.title}</h4>
-						<p class="winner-sub">by {pollOutcome.winner.author} • {pollOutcome.winner.votes} votes</p>
-					</div>
-					{#if onsetactive}
-						<Button
-							variant="green"
-							size="md"
-							onclick={() => onsetactive(pollOutcome.winner!)}
-							ariaLabel="Set {pollOutcome.winner.title} as active reading cycle"
-						>
-							Set as Active Cycle
-						</Button>
-					{/if}
-				</div>
-			{/if}
-		</div>
+		<PollOutcomeBanner {pollOutcome} {onsetactive} {onspintiebreaker} />
 	{/if}
 
-	<!-- Candidate Cards Grid -->
 	<div class="poll-grid" role="group" aria-label="Candidate Books">
 		{#each tallies as candidate (candidate.id)}
 			{@const isUserChoice = userVotedId === candidate.id}
@@ -191,7 +151,6 @@ async function handleVote(candidateId: string) {
 					</div>
 				</div>
 
-				<!-- Vote Progress / Result Bar -->
 				<div class="tally-bar-container">
 					<div class="tally-labels">
 						<span class="tally-label-text">
@@ -222,7 +181,6 @@ async function handleVote(candidateId: string) {
 					</div>
 				</div>
 
-				<!-- Action Button -->
 				<div class="vote-action-wrapper">
 					{#if !userVotedId && !countdown.isExpired}
 						<Button
@@ -233,7 +191,7 @@ async function handleVote(candidateId: string) {
 							onclick={() => handleVote(candidate.id)}
 							ariaLabel="Vote for {candidate.title}"
 						>
-							Vote for this Book
+							{t("selection_vote_button")}
 						</Button>
 					{:else if isUserChoice}
 						<div class="confirmed-vote-badge">
@@ -245,7 +203,6 @@ async function handleVote(candidateId: string) {
 		{/each}
 	</div>
 </div>
-
 
 <style>
 	.selection-poll-container {
@@ -308,7 +265,8 @@ async function handleVote(candidateId: string) {
 		box-shadow: 0 3px 0 var(--border-color);
 		font-weight: 800;
 		font-size: 0.85rem;
-		color: var(--color-yellow-shadow);
+		color: var(--text-primary);
+		font-variant-numeric: tabular-nums;
 	}
 
 	.countdown-badge.is-closed {
@@ -323,72 +281,6 @@ async function handleVote(candidateId: string) {
 		border-radius: var(--radius-sm);
 		font-size: 0.85rem;
 		font-weight: 800;
-	}
-
-	.outcome-banner-box {
-		width: 100%;
-	}
-
-	.tie-alert-card {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		background-color: #fff9e6;
-		color: #1a1a1a;
-		border: 3px solid #ffa602;
-		border-radius: var(--radius-md);
-		padding: 16px;
-		box-shadow: 0 4px 0 #1a1a1a;
-	}
-
-	.tie-tag {
-		font-size: 0.75rem;
-		font-weight: 900;
-		text-transform: uppercase;
-		color: #b87700;
-	}
-
-	.tie-title {
-		font-size: 1.1rem;
-		font-weight: 900;
-	}
-
-	.tie-sub {
-		font-size: 0.85rem;
-		color: #5e6573;
-		font-weight: 700;
-	}
-
-	.winner-alert-card {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 14px;
-		background-color: #eaf8e6;
-		color: #1a1a1a;
-		border: 3px solid #26890c;
-		border-radius: var(--radius-md);
-		padding: 16px;
-		box-shadow: 0 4px 0 #1a1a1a;
-	}
-
-	.winner-tag {
-		font-size: 0.72rem;
-		font-weight: 900;
-		text-transform: uppercase;
-		color: #195b07;
-	}
-
-	.winner-title {
-		font-size: 1.2rem;
-		font-weight: 900;
-	}
-
-	.winner-sub {
-		font-size: 0.85rem;
-		font-weight: 700;
-		color: #5e6573;
 	}
 
 	.poll-grid {
@@ -555,12 +447,12 @@ async function handleVote(candidateId: string) {
 
 	.confirmed-vote-badge {
 		text-align: center;
-		padding: 8px;
+		padding: 10px;
 		font-size: 0.82rem;
 		font-weight: 900;
-		background-color: var(--bg-surface-elevated);
+		background-color: var(--brand-primary);
 		border: 2px solid var(--border-color);
 		border-radius: var(--radius-sm);
-		color: var(--brand-primary);
+		color: var(--brand-text);
 	}
 </style>

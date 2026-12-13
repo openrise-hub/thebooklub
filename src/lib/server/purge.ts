@@ -6,6 +6,7 @@ import { deletePdfObject } from "./storage";
 export interface PurgeEvaluation {
 	eligible: boolean;
 	isAborted: boolean;
+	shouldMarkCompleted: boolean;
 	remainingGraceMs: number;
 	reason: string;
 }
@@ -14,7 +15,7 @@ export interface PurgeCycleResult {
 	cycleId: string;
 	clubId: string;
 	pdfKey: string | null;
-	action: "purged" | "skipped" | "aborted";
+	action: "purged" | "skipped" | "aborted" | "failed";
 	reason: string;
 	deletedFromStorage: boolean;
 }
@@ -24,6 +25,7 @@ export interface PurgeExecutionReport {
 	purgedCount: number;
 	skippedCount: number;
 	abortedCount: number;
+	failedCount: number;
 	timestamp: number;
 	results: PurgeCycleResult[];
 	updatedCycles: ReadingCycle[];
@@ -37,6 +39,7 @@ export function evaluateCyclePurgeStatus(
 		return {
 			eligible: false,
 			isAborted: false,
+			shouldMarkCompleted: false,
 			remainingGraceMs: 0,
 			reason: "No PDF file key attached to cycle",
 		};
@@ -46,15 +49,17 @@ export function evaluateCyclePurgeStatus(
 		return {
 			eligible: false,
 			isAborted: false,
+			shouldMarkCompleted: false,
 			remainingGraceMs: 0,
 			reason: "Cycle PDF has already been purged",
 		};
 	}
 
-	if (cycle.endDate > now || cycle.status === "active") {
+	if (cycle.endDate > now) {
 		return {
 			eligible: false,
 			isAborted: true,
+			shouldMarkCompleted: false,
 			remainingGraceMs: Math.max(0, cycle.endDate + PURGE_DELAY_MS - now),
 			reason: "Deadline extended or cycle is currently active (Purge Aborted)",
 		};
@@ -67,6 +72,7 @@ export function evaluateCyclePurgeStatus(
 		return {
 			eligible: false,
 			isAborted: false,
+			shouldMarkCompleted: cycle.status === "active",
 			remainingGraceMs,
 			reason: `Within 24-hour grace period (${Math.ceil(remainingGraceMs / (1000 * 60 * 60))}h remaining)`,
 		};
@@ -75,6 +81,7 @@ export function evaluateCyclePurgeStatus(
 	return {
 		eligible: true,
 		isAborted: false,
+		shouldMarkCompleted: false,
 		remainingGraceMs: 0,
 		reason: "24-hour post-cycle grace period expired. Ready for R2 deletion.",
 	};
@@ -112,6 +119,10 @@ export async function purgeSingleCycle(
 	}
 
 	if (!evaluation.eligible || !cycle.pdfKey) {
+		const updatedCycle: ReadingCycle = evaluation.shouldMarkCompleted
+			? { ...cycle, status: "completed" }
+			: cycle;
+
 		return {
 			result: {
 				cycleId: cycle.id,
@@ -121,12 +132,26 @@ export async function purgeSingleCycle(
 				reason: evaluation.reason,
 				deletedFromStorage: false,
 			},
-			updatedCycle: cycle,
+			updatedCycle,
 		};
 	}
 
 	const fileKeyToDelete = cycle.pdfKey;
 	const deleted = await deleteFn(env, fileKeyToDelete);
+
+	if (!deleted) {
+		return {
+			result: {
+				cycleId: cycle.id,
+				clubId: cycle.clubId,
+				pdfKey: fileKeyToDelete,
+				action: "failed",
+				reason: "Failed to delete PDF from R2 storage; cycle retained for retry",
+				deletedFromStorage: false,
+			},
+			updatedCycle: cycle,
+		};
+	}
 
 	const updatedCycle: ReadingCycle = {
 		...cycle,
@@ -141,7 +166,7 @@ export async function purgeSingleCycle(
 			pdfKey: fileKeyToDelete,
 			action: "purged",
 			reason: "Successfully removed PDF from R2 and marked cycle as purged",
-			deletedFromStorage: deleted,
+			deletedFromStorage: true,
 		},
 		updatedCycle,
 	};
@@ -162,6 +187,7 @@ export async function runPurgeProtocol(
 	let purgedCount = 0;
 	let skippedCount = 0;
 	let abortedCount = 0;
+	let failedCount = 0;
 
 	for (const cycle of cycles) {
 		const { result, updatedCycle } = await purgeSingleCycle(env, cycle, {
@@ -176,6 +202,8 @@ export async function runPurgeProtocol(
 			purgedCount++;
 		} else if (result.action === "aborted") {
 			abortedCount++;
+		} else if (result.action === "failed") {
+			failedCount++;
 		} else {
 			skippedCount++;
 		}
@@ -186,6 +214,7 @@ export async function runPurgeProtocol(
 		purgedCount,
 		skippedCount,
 		abortedCount,
+		failedCount,
 		timestamp: now,
 		results,
 		updatedCycles,

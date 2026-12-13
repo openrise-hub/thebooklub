@@ -1,75 +1,32 @@
 import type { CadenceType } from "$lib/constants/cadence";
 import type { ClubMemberRole } from "$lib/server/auth";
+import { isClubStaffRole, normalizeClubRole, requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
-import { clubMembers, clubs, readingCycles, users } from "$lib/server/db/schema";
+import {
+	clubJoinRequests,
+	clubMembers,
+	clubs,
+	cycleCheckpoints,
+	discussions,
+	readingCycles,
+	reviews,
+	users,
+} from "$lib/server/db/schema";
+import { safeJsonParse, safeParseStringArray } from "$lib/server/json";
+import { loadClubSprintState } from "$lib/server/live-state";
+import { loadClubSelectionState } from "$lib/server/selection-loader";
 import type { ReadingCycle } from "$lib/types/cycle";
+import type { DiscussionMessage } from "$lib/types/discussion";
+import type { ReviewCriteriaScores } from "$lib/types/review";
+import type { ClubExportPayload } from "$lib/utils/export";
 import { error, redirect } from "@sveltejs/kit";
-import { and, eq, or } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";
-
-export interface ClubDashboardData {
-	club: {
-		id: string;
-		name: string;
-		cadence: CadenceType;
-		inviteCode: string;
-		advancedReviews: boolean;
-		userRole: ClubMemberRole;
-	};
-	activeCycle: ReadingCycle | null;
-	members: Array<{
-		id: string;
-		username: string;
-		avatarUrl: string;
-		currentPage: number;
-		role: ClubMemberRole;
-	}>;
-}
-
-interface ClubMetadata {
-	actualClubId: string;
-	clubName: string;
-	cadence: CadenceType;
-	inviteCode: string;
-	advancedReviews: boolean;
-	createdBy?: string;
-}
-
-async function fetchClubMetadata(
-	db: Awaited<ReturnType<typeof getDb>>,
-	clubId: string,
-): Promise<ClubMetadata> {
-	const clubRecords = await db
-		.select()
-		.from(clubs)
-		.where(or(eq(clubs.id, clubId), eq(clubs.inviteCode, clubId)))
-		.limit(1);
-
-	if (clubRecords.length > 0) {
-		const rec = clubRecords[0];
-		return {
-			actualClubId: rec.id,
-			clubName: rec.name,
-			cadence: rec.cadence as CadenceType,
-			inviteCode: rec.inviteCode,
-			advancedReviews: rec.advancedReviews,
-			createdBy: rec.createdBy,
-		};
-	}
-
-	return {
-		actualClubId: clubId,
-		clubName: `Reading Club ${clubId}`,
-		cadence: "weekly",
-		inviteCode: clubId,
-		advancedReviews: true,
-	};
-}
 
 async function fetchClubMembers(
 	db: Awaited<ReturnType<typeof getDb>>,
-	clubMeta: ClubMetadata,
-	userId: string,
+	actualClubId: string,
+	userRole: ClubMemberRole,
 	user: NonNullable<Parameters<PageServerLoad>[0]["locals"]["user"]>,
 ) {
 	const memberRecords = await db
@@ -82,108 +39,103 @@ async function fetchClubMembers(
 		})
 		.from(clubMembers)
 		.innerJoin(users, eq(clubMembers.userId, users.id))
-		.where(eq(clubMembers.clubId, clubMeta.actualClubId));
+		.where(eq(clubMembers.clubId, actualClubId));
 
-	const currentMember = memberRecords.find((m) => m.id === userId);
-	const userRole: ClubMemberRole = currentMember
-		? (currentMember.role as ClubMemberRole)
-		: clubMeta.createdBy === userId
-			? "admin"
-			: "admin";
-
-	const members =
-		memberRecords.length > 0
-			? memberRecords.map((m) => ({
-					id: m.id,
-					username: m.username,
-					avatarUrl: m.avatarUrl,
-					currentPage: m.currentPage,
-					role: m.role as ClubMemberRole,
-				}))
-			: [
-					{
-						id: user.id,
-						username: user.username,
-						avatarUrl: user.avatarUrl,
-						currentPage: 184,
-						role: userRole,
-					},
-					{
-						id: "user-test-2",
-						username: "sci_fi_geek",
-						avatarUrl: "https://gravatar.com/avatar/sample2",
-						currentPage: 310,
-						role: "member" as ClubMemberRole,
-					},
-					{
-						id: "user-test-3",
-						username: "page_turner",
-						avatarUrl: "https://gravatar.com/avatar/sample3",
-						currentPage: 92,
-						role: "member" as ClubMemberRole,
-					},
-				];
-
-	return { userRole, members };
-}
-
-async function fetchActiveCycle(
-	db: Awaited<ReturnType<typeof getDb>>,
-	actualClubId: string,
-): Promise<ReadingCycle | null> {
-	const cycleRecords = await db
-		.select()
-		.from(readingCycles)
-		.where(and(eq(readingCycles.clubId, actualClubId), eq(readingCycles.status, "active")))
-		.limit(1);
-
-	if (cycleRecords.length > 0) {
-		const c = cycleRecords[0];
-		return {
-			id: c.id,
-			clubId: actualClubId,
-			book: {
-				id: c.bookId,
-				title: c.bookTitle,
-				authors: JSON.parse(c.bookAuthors),
-				description: c.bookDescription ?? undefined,
-				pageCount: c.bookPageCount,
-				requiresManualPages: false,
-				coverUrl: c.bookCoverUrl ?? null,
-				infoUrl: c.bookInfoUrl ?? undefined,
-				buyUrl: c.bookBuyUrl ?? undefined,
-				sourceProvider: (c.bookSourceProvider as "google_books" | "open_library") ?? "google_books",
-			},
-			startDate: c.startDate,
-			endDate: c.endDate,
-			cadence: c.cadence as CadenceType,
-			status: c.status as "active" | "completed" | "purged",
-			pdfKey: c.pdfKey,
-		};
+	if (memberRecords.length > 0) {
+		return memberRecords.map((m) => ({
+			id: m.id,
+			username: m.username,
+			avatarUrl: m.avatarUrl,
+			currentPage: m.currentPage,
+			role: normalizeClubRole(m.role),
+		}));
 	}
 
-	const now = Date.now();
+	return [
+		{
+			id: user.id,
+			username: user.username,
+			avatarUrl: user.avatarUrl,
+			currentPage: 0,
+			role: userRole,
+		},
+	];
+}
+
+function mapCycleRecord(c: typeof readingCycles.$inferSelect, actualClubId: string): ReadingCycle {
 	return {
-		id: `cycle-${actualClubId}`,
+		id: c.id,
 		clubId: actualClubId,
 		book: {
-			id: "book-sample-1",
-			title: "Dune",
-			authors: ["Frank Herbert"],
-			description: "Set on the desert planet Arrakis, Dune is the story of the boy Paul Atreides.",
-			pageCount: 412,
+			id: c.bookId,
+			title: c.bookTitle,
+			authors: safeParseStringArray(c.bookAuthors),
+			description: c.bookDescription ?? undefined,
+			pageCount: c.bookPageCount,
 			requiresManualPages: false,
-			coverUrl:
-				"https://books.google.com/books/content?id=B1hSGwAACAAJ&printsec=frontcover&img=1&zoom=1",
-			infoUrl: "https://books.google.com/books?id=B1hSGwAACAAJ",
-			buyUrl: "https://books.google.com/books?id=B1hSGwAACAAJ",
-			sourceProvider: "google_books",
+			coverUrl: c.bookCoverUrl ?? null,
+			infoUrl: c.bookInfoUrl ?? undefined,
+			buyUrl: c.bookBuyUrl ?? undefined,
+			sourceProvider: (c.bookSourceProvider as "google_books" | "open_library") ?? "google_books",
 		},
-		startDate: now - 2 * 24 * 60 * 60 * 1000,
-		endDate: now + 5 * 24 * 60 * 60 * 1000,
-		cadence: "weekly",
-		status: "active",
-		pdfKey: null,
+		startDate: c.startDate,
+		endDate: c.endDate,
+		cadence: c.cadence as CadenceType,
+		status: c.status as "active" | "completed" | "purged",
+		pdfKey: c.pdfKey,
+	};
+}
+
+function buildExportPayload(
+	club: { id: string; name: string; inviteCode: string; cadence: string; createdAt: number },
+	allCycles: Array<typeof readingCycles.$inferSelect>,
+	allReviews: Array<typeof reviews.$inferSelect>,
+	members: Array<{ id: string; username: string; currentPage: number }>,
+	activeCycle: ReadingCycle | null,
+): ClubExportPayload {
+	const cycleTitleById = new Map(allCycles.map((c) => [c.id, c.bookTitle]));
+	return {
+		club: {
+			id: club.id,
+			name: club.name,
+			inviteCode: club.inviteCode,
+			cadence: club.cadence,
+			createdAt: new Date(club.createdAt * 1000).toISOString(),
+		},
+		cycles: allCycles.map((c) => ({
+			id: c.id,
+			bookTitle: c.bookTitle,
+			bookAuthor: safeParseStringArray(c.bookAuthors).join(", "),
+			totalPages: c.bookPageCount,
+			startDate: new Date(c.startDate).toISOString(),
+			endDate: new Date(c.endDate).toISOString(),
+			status: c.status,
+		})),
+		reviews: allReviews.map((r) => ({
+			id: r.id,
+			cycleId: r.cycleId,
+			bookTitle: cycleTitleById.get(r.cycleId) ?? "",
+			username: r.username,
+			rating: r.rating,
+			comment: r.comment,
+			createdAt: new Date(r.createdAt).toISOString(),
+			criteriaRatings: safeJsonParse<ReviewCriteriaScores | null>(r.criteria, null),
+		})),
+		progress: activeCycle
+			? members.map((m) => {
+					const total = activeCycle.book.pageCount || 1;
+					return {
+						userId: m.id,
+						username: m.username,
+						cycleId: activeCycle.id,
+						bookTitle: activeCycle.book.title,
+						currentPage: m.currentPage,
+						totalPages: total,
+						percent: Math.min(100, Math.max(0, Math.round((m.currentPage / total) * 100))),
+					};
+				})
+			: [],
+		exportedAt: new Date().toISOString(),
 	};
 }
 
@@ -200,20 +152,120 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	}
 
 	const db = await getDb();
-	const clubMeta = await fetchClubMetadata(db, clubId);
-	const { userRole, members } = await fetchClubMembers(db, clubMeta, user.id, user);
-	const activeCycle = await fetchActiveCycle(db, clubMeta.actualClubId);
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		throw error(access.status, access.error);
+	}
+
+	const [members, allCycles, allReviews, selectionState, initialSprint] = await Promise.all([
+		fetchClubMembers(db, access.club.id, access.role, user),
+		db
+			.select()
+			.from(readingCycles)
+			.where(eq(readingCycles.clubId, access.club.id))
+			.orderBy(desc(readingCycles.createdAt)),
+		db
+			.select()
+			.from(reviews)
+			.where(eq(reviews.clubId, access.club.id))
+			.orderBy(desc(reviews.createdAt)),
+		loadClubSelectionState(db, access.club.id, user.id),
+		loadClubSprintState(db, access.club.id),
+	]);
+
+	const activeRow = allCycles.find((c) => c.status === "active");
+	const activeCycle = activeRow ? mapCycleRecord(activeRow, access.club.id) : null;
+
+	let calendarToken = access.club.calendarToken;
+	if (!calendarToken) {
+		calendarToken = crypto.randomUUID().replace(/-/g, "");
+		await db.update(clubs).set({ calendarToken }).where(eq(clubs.id, access.club.id));
+	}
+
+	const [initialDiscussions, checkpoints] = activeCycle
+		? await Promise.all([
+				db
+					.select()
+					.from(discussions)
+					.where(
+						and(eq(discussions.clubId, access.club.id), eq(discussions.cycleId, activeCycle.id)),
+					)
+					.orderBy(asc(discussions.createdAt))
+					.then((rows) =>
+						rows.map((r) => ({
+							id: r.id,
+							clubId: r.clubId,
+							cycleId: r.cycleId,
+							userId: r.userId,
+							username: r.username,
+							avatarUrl: r.avatarUrl,
+							content: r.content,
+							pageReference: r.pageReference,
+							createdAt: r.createdAt,
+						})),
+					),
+				db
+					.select({
+						id: cycleCheckpoints.id,
+						title: cycleCheckpoints.title,
+						targetPage: cycleCheckpoints.targetPage,
+						dueDate: cycleCheckpoints.dueDate,
+					})
+					.from(cycleCheckpoints)
+					.where(
+						and(
+							eq(cycleCheckpoints.clubId, access.club.id),
+							eq(cycleCheckpoints.cycleId, activeCycle.id),
+						),
+					)
+					.orderBy(asc(cycleCheckpoints.targetPage), asc(cycleCheckpoints.dueDate)),
+			])
+		: [[] as DiscussionMessage[], []];
+
+	const exportPayload = buildExportPayload(
+		access.club,
+		allCycles,
+		allReviews,
+		members,
+		activeCycle,
+	);
+
+	const pendingRequestCount = isClubStaffRole(access.role)
+		? (
+				await db
+					.select({ id: clubJoinRequests.id })
+					.from(clubJoinRequests)
+					.where(
+						and(
+							eq(clubJoinRequests.clubId, access.club.id),
+							eq(clubJoinRequests.status, "pending"),
+						),
+					)
+			).length
+		: 0;
 
 	return {
 		club: {
-			id: clubMeta.actualClubId,
-			name: clubMeta.clubName,
-			cadence: clubMeta.cadence,
-			inviteCode: clubMeta.inviteCode,
-			advancedReviews: clubMeta.advancedReviews,
-			userRole,
+			id: access.club.id,
+			name: access.club.name,
+			cadence: access.club.cadence as CadenceType,
+			inviteCode: access.club.inviteCode,
+			advancedReviews: access.club.advancedReviews,
+			requireApproval: access.club.requireApproval,
+			publicSlug: access.club.publicSlug,
+			isPublicShowcase: access.club.isPublicShowcase,
+			calendarToken,
+			createdBy: access.club.createdBy,
+			userRole: access.role,
+			pendingRequestCount,
 		},
 		activeCycle,
+		checkpoints,
+		initialSprint,
 		members,
+		initialDiscussions,
+		selectionCandidates: selectionState.candidates,
+		activePoll: selectionState.activePoll,
+		exportPayload,
 	};
 };

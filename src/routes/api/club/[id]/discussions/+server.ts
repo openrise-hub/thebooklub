@@ -1,7 +1,9 @@
 import { validateDiscussionMessage } from "$lib/club/discussion";
+import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
 import { discussions } from "$lib/server/db/schema";
-import type { DiscussionMessage, DiscussionPostRequest } from "$lib/types/discussion";
+import { parseJsonObjectBody, readFiniteNumber, readString } from "$lib/server/validation";
+import type { DiscussionMessage } from "$lib/types/discussion";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { asc, eq } from "drizzle-orm";
 
@@ -21,6 +23,11 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 	}
 
 	const db = await getDb();
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ success: false, error: access.error }, { status: access.status });
+	}
+
 	const records = await db
 		.select()
 		.from(discussions)
@@ -61,22 +68,28 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		);
 	}
 
-	let body: DiscussionPostRequest;
-	try {
-		body = await request.json();
-	} catch {
-		return json({ success: false, error: "Invalid JSON request body" }, { status: 400 });
+	const parsed = await parseJsonObjectBody(request);
+	if (!parsed.ok) {
+		return json({ success: false, error: parsed.error }, { status: 400 });
 	}
 
-	const validation = validateDiscussionMessage(body.content, body.pageReference, 10000);
+	const db = await getDb();
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ success: false, error: access.error }, { status: access.status });
+	}
+
+	const content = readString(parsed.data.content) ?? "";
+	const pageReference = readFiniteNumber(parsed.data.pageReference) ?? Number.NaN;
+	const cycleId = readString(parsed.data.cycleId)?.trim() || "cycle-active";
+
+	const validation = validateDiscussionMessage(content, pageReference, 10000);
 	if (!validation.valid) {
 		return json({ success: false, error: validation.error }, { status: 400 });
 	}
 
-	const db = await getDb();
-	const msgId = `msg-${crypto.randomUUID().slice(0, 8)}`;
+	const msgId = `msg-${crypto.randomUUID()}`;
 	const now = Date.now();
-	const cycleId = body.cycleId || "cycle-active";
 
 	const newMessage: DiscussionMessage = {
 		id: msgId,
@@ -85,8 +98,8 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		userId: user.id,
 		username: user.username,
 		avatarUrl: user.avatarUrl,
-		content: body.content.trim(),
-		pageReference: Math.floor(body.pageReference),
+		content: content.trim(),
+		pageReference: Math.floor(pageReference),
 		createdAt: now,
 	};
 
@@ -97,8 +110,8 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		userId: user.id,
 		username: user.username,
 		avatarUrl: user.avatarUrl,
-		content: body.content.trim(),
-		pageReference: Math.floor(body.pageReference),
+		content: content.trim(),
+		pageReference: Math.floor(pageReference),
 		createdAt: now,
 	});
 

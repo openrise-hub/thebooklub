@@ -1,7 +1,7 @@
+import { isClubStaffRole, requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
-import { clubMembers, clubs, selectionNominations } from "$lib/server/db/schema";
+import { loadClubSelectionState } from "$lib/server/selection-loader";
 import { error, redirect } from "@sveltejs/kit";
-import { and, eq, or } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ params, locals }) => {
@@ -16,50 +16,24 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	}
 
 	const db = await getDb();
-	const clubRecords = await db
-		.select()
-		.from(clubs)
-		.where(or(eq(clubs.id, clubId), eq(clubs.inviteCode, clubId)))
-		.limit(1);
-
-	let clubName = "The Book Club";
-	let inviteCode = clubId;
-	let actualClubId = clubId;
-	let isAdmin = false;
-
-	if (clubRecords.length > 0) {
-		const rec = clubRecords[0];
-		clubName = rec.name;
-		inviteCode = rec.inviteCode;
-		actualClubId = rec.id;
-		isAdmin = rec.createdBy === user.id || user.userType === 42;
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		throw error(access.status, access.error);
 	}
 
-	const memberRecord = await db
-		.select()
-		.from(clubMembers)
-		.where(and(eq(clubMembers.clubId, actualClubId), eq(clubMembers.userId, user.id)))
-		.limit(1);
-
-	if (memberRecord.length > 0 && memberRecord[0].role === "admin") {
-		isAdmin = true;
-	}
-
-	const nominations = await db
-		.select()
-		.from(selectionNominations)
-		.where(eq(selectionNominations.clubId, actualClubId));
-
-	const candidates = nominations.map((n) => JSON.parse(n.bookData));
+	const actualClubId = access.club.id;
+	const isAdmin = isClubStaffRole(access.role);
+	const selectionState = await loadClubSelectionState(db, actualClubId, user.id);
 
 	return {
 		clubId: actualClubId,
 		club: {
 			id: actualClubId,
-			name: clubName,
-			inviteCode,
+			name: access.club.name,
+			inviteCode: access.club.inviteCode,
 			isAdmin,
 		},
-		candidates,
+		candidates: selectionState.candidates,
+		activePoll: selectionState.activePoll,
 	};
 };

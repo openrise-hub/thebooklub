@@ -1,26 +1,30 @@
+import type { UserSession } from "$lib/server/auth";
+import { getDb } from "$lib/server/db/index";
+import { selectionNominations, selectionPolls } from "$lib/server/db/schema";
+import { seedTestClub, seedTestMember, seedTestUser } from "$lib/server/test-fixtures";
 import type { RequestEvent } from "@sveltejs/kit";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { POST } from "./+server";
+
+const clubId = "vote-club-123";
+const memberUser: UserSession = {
+	id: "vote-member-1",
+	email: "vote-member@club.com",
+	username: "MemberUser",
+	userType: 2,
+	isEmailVerified: true,
+	avatarUrl: "",
+	createdAt: Math.floor(Date.now() / 1000),
+};
 
 function createMockVoteEvent(options: {
 	clubId?: string;
 	body?: Record<string, unknown>;
 	user?: unknown;
 }): RequestEvent {
-	const {
-		clubId,
-		body,
-		user = {
-			id: "user-1",
-			email: "member@club.com",
-			username: "MemberUser",
-			isEmailVerified: true,
-			avatarUrl: "",
-			createdAt: Date.now(),
-		},
-	} = options;
+	const { clubId: id, body, user = memberUser } = options;
 	return {
-		params: clubId !== undefined ? { id: clubId } : {},
+		params: id !== undefined ? { id } : {},
 		request: {
 			json: async () => body ?? {},
 		},
@@ -30,10 +34,41 @@ function createMockVoteEvent(options: {
 	} as unknown as RequestEvent;
 }
 
+beforeAll(async () => {
+	await seedTestUser(memberUser);
+	await seedTestClub({ clubId, inviteCode: "VOTE-0123", createdBy: memberUser.id });
+	await seedTestMember({ clubId, userId: memberUser.id, role: "member" });
+
+	const db = await getDb();
+	const now = Date.now();
+	await db
+		.insert(selectionNominations)
+		.values({
+			id: "vote-nom-1",
+			clubId,
+			bookData: JSON.stringify({ id: "cand-456", title: "Dune", author: "Frank Herbert" }),
+			colorIndex: 0,
+			nominatedBy: memberUser.id,
+			createdAt: now,
+		})
+		.onConflictDoNothing();
+
+	await db
+		.insert(selectionPolls)
+		.values({
+			id: "vote-poll-1",
+			clubId,
+			status: "active",
+			expiresAt: now + 3600 * 1000,
+			createdAt: now,
+		})
+		.onConflictDoNothing();
+});
+
 describe("POST /api/club/[id]/selection/poll/vote", () => {
 	it("records user vote successfully", async () => {
 		const event = createMockVoteEvent({
-			clubId: "club-123",
+			clubId,
 			body: { candidateId: "cand-456" },
 		});
 
@@ -47,7 +82,7 @@ describe("POST /api/club/[id]/selection/poll/vote", () => {
 
 	it("rejects missing candidate ID", async () => {
 		const event = createMockVoteEvent({
-			clubId: "club-123",
+			clubId,
 			body: {},
 		});
 
@@ -57,7 +92,7 @@ describe("POST /api/club/[id]/selection/poll/vote", () => {
 
 	it("rejects missing club ID", async () => {
 		const event = createMockVoteEvent({
-			body: { candidateId: "cand-1" },
+			body: { candidateId: "cand-456" },
 		});
 
 		const res = await POST(event);

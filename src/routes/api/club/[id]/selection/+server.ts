@@ -4,18 +4,72 @@ import {
 	DEFAULT_SELECTION_MODE,
 	type SelectionMode,
 } from "$lib/constants/selection";
+import { requireClubMember, requireClubModerator } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
 import { selectionNominations, selectionPolls } from "$lib/server/db/schema";
+import { safeJsonParse } from "$lib/server/json";
+import {
+	isPlainObject,
+	parseJsonObjectBody,
+	readFiniteNumber,
+	readString,
+} from "$lib/server/validation";
+import { dispatchClubWebhooks } from "$lib/server/webhooks";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 
-export const GET: RequestHandler = async ({ params }) => {
+interface RawCandidateInput {
+	id?: string;
+	title: string;
+	author: string;
+	coverUrl?: string;
+	totalPages?: number;
+}
+
+function parseCandidateInputs(raw: unknown): RawCandidateInput[] | null {
+	if (!Array.isArray(raw)) {
+		return null;
+	}
+	const parsed: RawCandidateInput[] = [];
+	for (const item of raw) {
+		if (!isPlainObject(item)) return null;
+		const title = readString(item.title)?.trim();
+		const author = readString(item.author)?.trim();
+		if (!title || !author) return null;
+		parsed.push({
+			id: readString(item.id),
+			title,
+			author,
+			coverUrl: readString(item.coverUrl),
+			totalPages: readFiniteNumber(item.totalPages),
+		});
+	}
+	return parsed;
+}
+
+function resolveSelectionMode(raw: string | undefined): SelectionMode {
+	if (raw === "poll") return "poll";
+	if (raw === "ranked") return "ranked";
+	return DEFAULT_SELECTION_MODE;
+}
+
+export const GET: RequestHandler = async ({ params, locals }) => {
+	const user = locals.user;
 	const clubId = params.id;
 	if (!clubId) {
 		return json({ error: "Missing club ID" }, { status: 400 });
 	}
 
+	if (!user) {
+		return json({ error: "Authentication required" }, { status: 401 });
+	}
+
 	const db = await getDb();
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ error: access.error }, { status: access.status });
+	}
+
 	const nominations = await db
 		.select()
 		.from(selectionNominations)
@@ -27,16 +81,19 @@ export const GET: RequestHandler = async ({ params }) => {
 		.where(eq(selectionPolls.clubId, clubId))
 		.limit(1);
 
-	const candidates = nominations.map((n) => JSON.parse(n.bookData));
+	const candidates = nominations
+		.map((n) => safeJsonParse<Record<string, unknown> | null>(n.bookData, null))
+		.filter((c): c is Record<string, unknown> => c !== null);
 
 	return json({
 		clubId,
+		candidates,
 		session:
 			activePoll.length > 0
 				? {
 						id: activePoll[0].id,
 						clubId,
-						mode: "poll",
+						mode: activePoll[0].mode === "ranked" ? "ranked" : "poll",
 						status: activePoll[0].status,
 						candidates,
 						pollEndsAt: new Date(activePoll[0].expiresAt).toISOString(),
@@ -45,43 +102,6 @@ export const GET: RequestHandler = async ({ params }) => {
 				: null,
 	});
 };
-
-async function saveSelectionCandidates(
-	db: Awaited<ReturnType<typeof getDb>>,
-	clubId: string,
-	userId: string,
-	candidates: ReturnType<typeof createCandidateBook>[],
-	now: number,
-): Promise<void> {
-	await db.delete(selectionNominations).where(eq(selectionNominations.clubId, clubId));
-	for (let i = 0; i < candidates.length; i++) {
-		await db.insert(selectionNominations).values({
-			id: `nom-${crypto.randomUUID().slice(0, 8)}`,
-			clubId,
-			bookData: JSON.stringify(candidates[i]),
-			colorIndex: i,
-			nominatedBy: userId,
-			createdAt: now,
-		});
-	}
-}
-
-async function savePollSession(
-	db: Awaited<ReturnType<typeof getDb>>,
-	sessionId: string,
-	clubId: string,
-	pollEndsAt: number,
-	now: number,
-): Promise<void> {
-	await db.delete(selectionPolls).where(eq(selectionPolls.clubId, clubId));
-	await db.insert(selectionPolls).values({
-		id: sessionId,
-		clubId,
-		status: "active",
-		expiresAt: pollEndsAt,
-		createdAt: now,
-	});
-}
 
 export const POST: RequestHandler = async ({ params, request, locals }) => {
 	const user = locals.user;
@@ -94,52 +114,67 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		return json({ error: "Authentication required to configure book selection" }, { status: 401 });
 	}
 
-	let body: {
-		mode?: SelectionMode;
-		userRole?: "admin" | "member";
-		candidates?: Array<{
-			id?: string;
-			title: string;
-			author: string;
-			coverUrl?: string;
-			totalPages?: number;
-		}>;
-		pollDurationHours?: number;
-	};
-
-	try {
-		body = await request.json();
-	} catch {
-		return json({ error: "Invalid JSON payload" }, { status: 400 });
+	const parsed = await parseJsonObjectBody(request);
+	if (!parsed.ok) {
+		return json({ error: parsed.error }, { status: 400 });
 	}
 
-	if (body.userRole && body.userRole !== "admin") {
-		return json(
-			{ error: "Only club administrators can configure book selection" },
-			{ status: 403 },
-		);
+	const db = await getDb();
+	const access = await requireClubModerator(
+		db,
+		clubId,
+		user.id,
+		"Only club administrators or moderators can configure book selection",
+	);
+	if (!access.ok) {
+		return json({ error: access.error }, { status: access.status });
 	}
 
-	const rawCandidates = body.candidates || [];
+	const rawCandidates = parseCandidateInputs(parsed.data.candidates ?? []);
+	if (!rawCandidates) {
+		return json({ error: "Invalid candidate list" }, { status: 400 });
+	}
+
 	const validation = validateCandidateCount(rawCandidates.length);
 	if (!validation.valid) {
 		return json({ error: validation.error }, { status: 400 });
 	}
 
-	const mode = body.mode === "poll" ? "poll" : DEFAULT_SELECTION_MODE;
+	const mode = resolveSelectionMode(readString(parsed.data.mode));
 	const candidates = rawCandidates.map((c, idx) => createCandidateBook(c, idx));
-	const pollDurationHours = Math.max(1, body.pollDurationHours || DEFAULT_POLL_HOURS);
+	const requestedHours = readFiniteNumber(parsed.data.pollDurationHours) ?? DEFAULT_POLL_HOURS;
+	const pollDurationHours = Math.min(168, Math.max(1, requestedHours));
 
 	const now = Date.now();
 	const pollEndsAt = now + pollDurationHours * 60 * 60 * 1000;
-	const sessionId = `selection-${now}`;
+	const sessionId = `selection-${crypto.randomUUID()}`;
+	const isTimedBallot = mode === "poll" || mode === "ranked";
 
-	const db = await getDb();
-	await saveSelectionCandidates(db, clubId, user.id, candidates, now);
+	await db.transaction(async (tx) => {
+		await tx.delete(selectionNominations).where(eq(selectionNominations.clubId, clubId));
+		for (let i = 0; i < candidates.length; i++) {
+			await tx.insert(selectionNominations).values({
+				id: `nom-${crypto.randomUUID()}`,
+				clubId,
+				bookData: JSON.stringify(candidates[i]),
+				colorIndex: i,
+				nominatedBy: user.id,
+				createdAt: now,
+			});
+		}
 
-	if (mode === "poll") {
-		await savePollSession(db, sessionId, clubId, pollEndsAt, now);
-	}
+		await tx.delete(selectionPolls).where(eq(selectionPolls.clubId, clubId));
+		if (isTimedBallot) {
+			await tx.insert(selectionPolls).values({
+				id: sessionId,
+				clubId,
+				mode,
+				status: "active",
+				expiresAt: pollEndsAt,
+				createdAt: now,
+			});
+		}
+	});
 
 	const session = {
 		id: sessionId,
@@ -147,11 +182,18 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		mode,
 		status: "active",
 		candidates,
-		pollDurationHours: mode === "poll" ? pollDurationHours : undefined,
-		pollEndsAt: mode === "poll" ? new Date(pollEndsAt).toISOString() : undefined,
+		pollDurationHours: isTimedBallot ? pollDurationHours : undefined,
+		pollEndsAt: isTimedBallot ? new Date(pollEndsAt).toISOString() : undefined,
 		seed: Math.floor(Math.random() * 1000000),
 		createdAt: new Date(now).toISOString(),
 	};
+
+	dispatchClubWebhooks(db, clubId, {
+		type: "selection_launched",
+		clubName: access.club.name,
+		title: mode === "roulette" ? "Roulette Candidates Ready" : "Book Selection Ballot Opened",
+		message: `${candidates.length} nominated books are ready for ${access.club.name}.`,
+	}).catch(() => {});
 
 	return json({
 		success: true,

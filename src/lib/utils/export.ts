@@ -1,4 +1,5 @@
 import { DEFAULT_EXPORT_FORMAT, EXPORT_MIME_TYPES, type ExportFormat } from "$lib/constants/export";
+import { downloadBlobFile, slugifyFilenamePart } from "$lib/utils/download";
 
 export interface ExportClubMetadata {
 	id: string;
@@ -54,27 +55,19 @@ export interface ClubExportPayload {
 	exportedAt: string;
 }
 
+const FORMULA_PREFIX_PATTERN = /^[\t\r]*[=+\-@]|^[\t\r]/;
+
 export function escapeCsvField(val: unknown): string {
 	if (val === null || val === undefined) {
 		return '""';
 	}
-	const str = String(val);
-	if (str.includes('"') || str.includes(",") || str.includes("\n") || str.includes("\r")) {
-		return `"${str.replace(/"/g, '""')}"`;
-	}
-	return `"${str}"`;
+	const raw = String(val);
+	const neutralized = FORMULA_PREFIX_PATTERN.test(raw) ? `'${raw}` : raw;
+	return `"${neutralized.replace(/"/g, '""')}"`;
 }
 
 export function formatExportSlug(input: string): string {
-	if (!input) return "club";
-	return (
-		input
-			.toLowerCase()
-			.trim()
-			.replace(/[^a-z0-9]+/g, "-")
-			.replace(/^-+|-+$/g, "")
-			.slice(0, 40) || "club"
-	);
+	return slugifyFilenamePart(input, "club", 40);
 }
 
 export function formatExportFilename(
@@ -184,14 +177,5 @@ export function downloadTextBlob(
 	mimeType: string = EXPORT_MIME_TYPES.json,
 ): void {
 	if (typeof window === "undefined" || typeof document === "undefined") return;
-
-	const blob = new Blob([content], { type: mimeType });
-	const url = URL.createObjectURL(blob);
-	const link = document.createElement("a");
-	link.href = url;
-	link.download = filename;
-	document.body.appendChild(link);
-	link.click();
-	document.body.removeChild(link);
-	URL.revokeObjectURL(url);
+	downloadBlobFile(new Blob([content], { type: mimeType }), filename);
 }

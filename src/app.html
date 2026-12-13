@@ -3,18 +3,21 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#46178f" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+		<meta property="csp-nonce" />
 		<script>
-			// Anti-theme-flash synchronous bootstrap
-			(function () {
+			(() => {
 				try {
-					var storedTheme = localStorage.getItem('thebooklub_theme');
-					if (storedTheme === 'midnight' || storedTheme === 'bookshelf' || storedTheme === 'classic') {
-						document.documentElement.setAttribute('data-theme', storedTheme);
+					const storedTheme = localStorage.getItem("thebooklub_theme");
+					if (storedTheme === "midnight" || storedTheme === "bookshelf" || storedTheme === "classic") {
+						document.documentElement.setAttribute("data-theme", storedTheme);
 					} else {
-						document.documentElement.setAttribute('data-theme', 'classic');
+						document.documentElement.setAttribute("data-theme", "classic");
 					}
-				} catch (e) {
-					document.documentElement.setAttribute('data-theme', 'classic');
+				} catch {
+					document.documentElement.setAttribute("data-theme", "classic");
 				}
 			})();
 		</script>

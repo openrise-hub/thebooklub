@@ -1,6 +1,7 @@
 import type { UserSession } from "$lib/server/auth";
+import { seedTestClub, seedTestMember, seedTestUser } from "$lib/server/test-fixtures";
 import type { RequestEvent } from "@sveltejs/kit";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { GET, POST } from "./+server";
 
 function createMockPostEvent(
@@ -31,19 +32,26 @@ function createMockGetEvent(user: UserSession | null, clubId: string | undefined
 	} as unknown as RequestEvent;
 }
 
-describe("POST /api/club/[id]/progress", () => {
-	const verifiedUser: UserSession = {
-		id: "user-sync-99",
-		email: "sync@example.com",
-		username: "speedsync",
-		userType: 2,
-		isEmailVerified: true,
-		avatarUrl: "https://gravatar.com/avatar/sync",
-		createdAt: 1000,
-	};
+const clubId = "progress-club-123";
+const verifiedUser: UserSession = {
+	id: "user-sync-99",
+	email: "sync@example.com",
+	username: "speedsync",
+	userType: 2,
+	isEmailVerified: true,
+	avatarUrl: "https://gravatar.com/avatar/sync",
+	createdAt: 1000,
+};
 
+beforeAll(async () => {
+	await seedTestUser(verifiedUser);
+	await seedTestClub({ clubId, inviteCode: "PROG-0123", createdBy: verifiedUser.id });
+	await seedTestMember({ clubId, userId: verifiedUser.id, role: "member", currentPage: 20 });
+});
+
+describe("POST /api/club/[id]/progress", () => {
 	it("returns 401 Unauthorized if user is not authenticated", async () => {
-		const event = createMockPostEvent(null, "club-123", {
+		const event = createMockPostEvent(null, clubId, {
 			currentPage: 42,
 			totalPages: 300,
 		});
@@ -69,7 +77,7 @@ describe("POST /api/club/[id]/progress", () => {
 	});
 
 	it("returns 400 Bad Request if body is invalid JSON", async () => {
-		const event = createMockPostEvent(verifiedUser, "club-123", "{ invalid json");
+		const event = createMockPostEvent(verifiedUser, clubId, "{ invalid json");
 		const response = await POST(event);
 		const data = await response.json();
 
@@ -79,7 +87,7 @@ describe("POST /api/club/[id]/progress", () => {
 	});
 
 	it("returns 400 Bad Request if currentPage is negative", async () => {
-		const event = createMockPostEvent(verifiedUser, "club-123", {
+		const event = createMockPostEvent(verifiedUser, clubId, {
 			currentPage: -5,
 			totalPages: 100,
 		});
@@ -92,7 +100,7 @@ describe("POST /api/club/[id]/progress", () => {
 	});
 
 	it("returns 400 Bad Request if currentPage exceeds totalPages", async () => {
-		const event = createMockPostEvent(verifiedUser, "club-123", {
+		const event = createMockPostEvent(verifiedUser, clubId, {
 			currentPage: 250,
 			totalPages: 200,
 		});
@@ -105,7 +113,7 @@ describe("POST /api/club/[id]/progress", () => {
 	});
 
 	it("returns 200 and calculates reading percentage accurately", async () => {
-		const event = createMockPostEvent(verifiedUser, "club-123", {
+		const event = createMockPostEvent(verifiedUser, clubId, {
 			currentPage: 184,
 			totalPages: 412,
 		});
@@ -114,7 +122,7 @@ describe("POST /api/club/[id]/progress", () => {
 
 		expect(response.status).toBe(200);
 		expect(data.success).toBe(true);
-		expect(data.clubId).toBe("club-123");
+		expect(data.clubId).toBe(clubId);
 		expect(data.userId).toBe("user-sync-99");
 		expect(data.currentPage).toBe(184);
 		expect(data.totalPages).toBe(412);
@@ -124,18 +132,8 @@ describe("POST /api/club/[id]/progress", () => {
 });
 
 describe("GET /api/club/[id]/progress", () => {
-	const verifiedUser: UserSession = {
-		id: "user-sync-99",
-		email: "sync@example.com",
-		username: "speedsync",
-		userType: 2,
-		isEmailVerified: true,
-		avatarUrl: "https://gravatar.com/avatar/sync",
-		createdAt: 1000,
-	};
-
 	it("returns 401 Unauthorized if user is not authenticated", async () => {
-		const event = createMockGetEvent(null, "club-123");
+		const event = createMockGetEvent(null, clubId);
 		const response = await GET(event);
 		const data = await response.json();
 
@@ -154,14 +152,14 @@ describe("GET /api/club/[id]/progress", () => {
 		expect(data.error).toBe("Club ID is required");
 	});
 
-	it("returns 200 with reading progress status for authenticated user", async () => {
-		const event = createMockGetEvent(verifiedUser, "club-123");
+	it("returns 200 with reading progress status for authenticated member", async () => {
+		const event = createMockGetEvent(verifiedUser, clubId);
 		const response = await GET(event);
 		const data = await response.json();
 
 		expect(response.status).toBe(200);
 		expect(data.success).toBe(true);
-		expect(data.clubId).toBe("club-123");
+		expect(data.clubId).toBe(clubId);
 		expect(data.userId).toBe("user-sync-99");
 		expect(data.currentPage).toBeDefined();
 		expect(data.totalPages).toBeDefined();

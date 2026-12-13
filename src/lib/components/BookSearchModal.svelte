@@ -1,10 +1,13 @@
 <script lang="ts">
 import { SEARCH_DEBOUNCE_MS } from "$lib/constants/cadence";
 import { ROUTES } from "$lib/constants/routes";
-import { t } from "$lib/i18n";
+import { useI18n } from "$lib/i18n";
 import type { BookSearchResponse, NormalizedBook } from "$lib/types/book";
+import { sanitizeHttpUrl } from "$lib/utils/url";
+import { onDestroy } from "svelte";
 import Button from "./Button.svelte";
 import Input from "./Input.svelte";
+import ManualBookForm from "./ManualBookForm.svelte";
 import Modal from "./Modal.svelte";
 
 interface Props {
@@ -13,7 +16,8 @@ interface Props {
 	onselect: (book: NormalizedBook) => void;
 }
 
-let { isOpen = false, onclose, onselect }: Props = $props();
+const { isOpen = false, onclose, onselect }: Props = $props();
+const { t } = useI18n();
 
 let searchQuery = $state("");
 let isSearching = $state(false);
@@ -22,6 +26,8 @@ let selectedBook = $state<NormalizedBook | null>(null);
 let manualPageInput = $state<string>("");
 let searchError = $state("");
 let isManualMode = $state(false);
+let isScanningIsbn = $state(false);
+let isbnScanMessage = $state("");
 
 let manualTitle = $state("");
 let manualAuthor = $state("");
@@ -29,8 +35,9 @@ let manualPages = $state<string>("");
 let manualCoverUrl = $state("");
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let searchController: AbortController | null = null;
 
-let isSelectionValid = $derived.by(() => {
+const isSelectionValid = $derived.by(() => {
 	if (isManualMode) {
 		const pages = Number.parseInt(manualPages, 10);
 		return manualTitle.trim().length > 0 && manualAuthor.trim().length > 0 && pages > 0;
@@ -43,6 +50,17 @@ let isSelectionValid = $derived.by(() => {
 	return true;
 });
 
+function clearPendingSearch() {
+	if (debounceTimer) {
+		clearTimeout(debounceTimer);
+		debounceTimer = null;
+	}
+	if (searchController) {
+		searchController.abort();
+		searchController = null;
+	}
+}
+
 function resetState() {
 	searchQuery = "";
 	isSearching = false;
@@ -51,14 +69,13 @@ function resetState() {
 	manualPageInput = "";
 	searchError = "";
 	isManualMode = false;
+	isScanningIsbn = false;
+	isbnScanMessage = "";
 	manualTitle = "";
 	manualAuthor = "";
 	manualPages = "";
 	manualCoverUrl = "";
-	if (debounceTimer) {
-		clearTimeout(debounceTimer);
-		debounceTimer = null;
-	}
+	clearPendingSearch();
 }
 
 function handleClose() {
@@ -66,15 +83,96 @@ function handleClose() {
 	onclose();
 }
 
+async function runCatalogSearch(trimmed: string) {
+	clearPendingSearch();
+	if (trimmed.length < 2) {
+		searchResults = [];
+		isSearching = false;
+		return;
+	}
+	isSearching = true;
+	searchError = "";
+	const controller = new AbortController();
+	searchController = controller;
+	try {
+		const res = await fetch(`${ROUTES.API_BOOKS_SEARCH}?q=${encodeURIComponent(trimmed)}`, {
+			signal: controller.signal,
+		});
+		if (!res.ok) {
+			searchError = "Search failed. Please try again.";
+			searchResults = [];
+			return;
+		}
+		const data: BookSearchResponse = await res.json();
+		searchResults = data.results || [];
+	} catch (err) {
+		if (err instanceof DOMException && err.name === "AbortError") {
+			return;
+		}
+		searchError = "Network error. Please verify your connection.";
+		searchResults = [];
+	} finally {
+		if (searchController === controller) {
+			searchController = null;
+			isSearching = false;
+		}
+	}
+}
+
+async function handleScanIsbn() {
+	isbnScanMessage = "";
+	const detectorCtor =
+		typeof window !== "undefined"
+			? (
+					window as unknown as {
+						BarcodeDetector?: new (opts: {
+							formats: string[];
+						}) => {
+							detect: (src: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
+						};
+					}
+				).BarcodeDetector
+			: undefined;
+
+	if (!detectorCtor || !navigator.mediaDevices?.getUserMedia) {
+		isbnScanMessage =
+			"Camera barcode scan unavailable in this browser. Type a 10 or 13 digit ISBN above.";
+		return;
+	}
+
+	isScanningIsbn = true;
+	let stream: MediaStream | null = null;
+	try {
+		stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+		const video = document.createElement("video");
+		video.srcObject = stream;
+		await video.play();
+		const detector = new detectorCtor({ formats: ["ean_13", "ean_8", "upc_a"] });
+		const codes = await detector.detect(video);
+		const isbn = codes[0]?.rawValue?.replace(/[^0-9Xx]/g, "");
+		if (isbn) {
+			searchQuery = isbn;
+			await runCatalogSearch(isbn);
+		} else {
+			isbnScanMessage =
+				"No ISBN barcode detected. Hold the back cover steady or enter ISBN manually.";
+		}
+	} catch {
+		isbnScanMessage = "Camera permission declined or unavailable. Type the ISBN in search.";
+	} finally {
+		for (const track of stream?.getTracks() ?? []) {
+			track.stop();
+		}
+		isScanningIsbn = false;
+	}
+}
+
 function handleSearchInput(event: Event) {
 	const target = event.target as HTMLInputElement;
 	searchQuery = target.value;
 	selectedBook = null;
 	manualPageInput = "";
-
-	if (debounceTimer) {
-		clearTimeout(debounceTimer);
-	}
+	clearPendingSearch();
 
 	const trimmed = searchQuery.trim();
 	if (trimmed.length < 2) {
@@ -85,35 +183,16 @@ function handleSearchInput(event: Event) {
 
 	isSearching = true;
 	searchError = "";
-
-	debounceTimer = setTimeout(async () => {
-		try {
-			const res = await fetch(`${ROUTES.API_BOOKS_SEARCH}?q=${encodeURIComponent(trimmed)}`);
-			if (!res.ok) {
-				searchError = "Search failed. Please try again.";
-				searchResults = [];
-				isSearching = false;
-				return;
-			}
-
-			const data: BookSearchResponse = await res.json();
-			searchResults = data.results || [];
-		} catch {
-			searchError = "Network error. Please verify your connection.";
-			searchResults = [];
-		} finally {
-			isSearching = false;
-		}
+	debounceTimer = setTimeout(() => {
+		runCatalogSearch(trimmed);
 	}, SEARCH_DEBOUNCE_MS);
 }
 
+onDestroy(clearPendingSearch);
+
 function handleSelectBook(book: NormalizedBook) {
 	selectedBook = book;
-	if (book.pageCount) {
-		manualPageInput = String(book.pageCount);
-	} else {
-		manualPageInput = "";
-	}
+	manualPageInput = book.pageCount ? String(book.pageCount) : "";
 }
 
 function handleConfirmSelection() {
@@ -125,7 +204,7 @@ function handleConfirmSelection() {
 			authors: [manualAuthor.trim()],
 			pageCount: pages,
 			requiresManualPages: false,
-			coverUrl: manualCoverUrl.trim() || null,
+			coverUrl: sanitizeHttpUrl(manualCoverUrl.trim()),
 			sourceProvider: "open_library",
 		};
 		onselect(customBook);
@@ -150,11 +229,7 @@ function handleConfirmSelection() {
 }
 </script>
 
-<Modal
-	{isOpen}
-	title={t("search_modal_title")}
-	onclose={handleClose}
->
+<Modal {isOpen} title={t("search_modal_title")} onclose={handleClose}>
 	<div class="search-modal-body">
 		{#if !isManualMode}
 			<div class="search-bar-wrap">
@@ -166,6 +241,19 @@ function handleConfirmSelection() {
 					oninput={handleSearchInput}
 					autocomplete="off"
 				/>
+				<div class="isbn-scan-row">
+					<Button
+						variant="neutral"
+						size="sm"
+						disabled={isScanningIsbn}
+						onclick={handleScanIsbn}
+					>
+						{isScanningIsbn ? "Scanning..." : "Scan ISBN Barcode"}
+					</Button>
+					{#if isbnScanMessage}
+						<span class="isbn-hint" role="status">{isbnScanMessage}</span>
+					{/if}
+				</div>
 			</div>
 
 			{#if isSearching}
@@ -178,12 +266,13 @@ function handleConfirmSelection() {
 					{searchError}
 				</div>
 			{:else if searchResults.length > 0}
-				<div class="results-container" role="listbox" aria-label="Book search results">
+				<div class="results-container" role="group" aria-label="Book search results">
 					{#each searchResults as book (book.id)}
 						<button
 							type="button"
 							class="book-card-tile"
 							class:selected={selectedBook?.id === book.id}
+							aria-pressed={selectedBook?.id === book.id}
 							onclick={() => handleSelectBook(book)}
 						>
 							<div class="book-cover-wrap">
@@ -227,11 +316,7 @@ function handleConfirmSelection() {
 			{:else if searchQuery.trim().length >= 2}
 				<div class="search-status empty">
 					<p>No books found matching "<strong>{searchQuery}</strong>".</p>
-					<Button
-						variant="neutral"
-						size="sm"
-						onclick={() => (isManualMode = true)}
-					>
+					<Button variant="neutral" size="sm" onclick={() => (isManualMode = true)}>
 						Enter Book Details Manually
 					</Button>
 				</div>
@@ -267,47 +352,13 @@ function handleConfirmSelection() {
 				</button>
 			</div>
 		{:else}
-			<div class="manual-form-grid">
-				<Input
-					id="manual-title"
-					label="Book Title"
-					placeholder="e.g. The Left Hand of Darkness"
-					bind:value={manualTitle}
-					required
-				/>
-
-				<Input
-					id="manual-author"
-					label="Author"
-					placeholder="e.g. Ursula K. Le Guin"
-					bind:value={manualAuthor}
-					required
-				/>
-
-				<Input
-					id="manual-pages"
-					label="Total Pages"
-					type="number"
-					placeholder="e.g. 304"
-					bind:value={manualPages}
-					required
-				/>
-
-				<Input
-					id="manual-cover"
-					label="Cover Image URL (Optional)"
-					placeholder="https://example.com/cover.jpg"
-					bind:value={manualCoverUrl}
-				/>
-
-				<button
-					type="button"
-					class="manual-switch-link"
-					onclick={() => (isManualMode = false)}
-				>
-					&larr; Back to catalog search
-				</button>
-			</div>
+			<ManualBookForm
+				bind:title={manualTitle}
+				bind:author={manualAuthor}
+				bind:pages={manualPages}
+				bind:coverUrl={manualCoverUrl}
+				onback={() => (isManualMode = false)}
+			/>
 		{/if}
 	</div>
 
@@ -338,6 +389,22 @@ function handleConfirmSelection() {
 
 	.search-bar-wrap {
 		width: 100%;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.isbn-scan-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+	}
+
+	.isbn-hint {
+		font-size: 0.78rem;
+		font-weight: 700;
+		color: var(--text-muted);
 	}
 
 	.search-status {
@@ -565,12 +632,6 @@ function handleConfirmSelection() {
 
 	.manual-switch-link:hover {
 		background-color: var(--bg-surface-elevated);
-	}
-
-	.manual-form-grid {
-		display: flex;
-		flex-direction: column;
-		gap: 14px;
 	}
 
 	.modal-footer-actions {

@@ -39,11 +39,13 @@ export function calculatePollTallies(
 	}));
 }
 
-export function determinePollWinner(candidates: PollCandidate[]): {
+export interface PollOutcome {
 	winner: PollCandidate | null;
 	isTie: boolean;
 	tiedCandidates: PollCandidate[];
-} {
+}
+
+export function determinePollWinner(candidates: PollCandidate[]): PollOutcome {
 	if (!candidates || candidates.length === 0) {
 		return { winner: null, isTie: false, tiedCandidates: [] };
 	}
@@ -82,6 +84,15 @@ export function formatPollCountdown(
 } {
 	const endMs = new Date(endsAt).getTime();
 	const nowMs = now.getTime();
+	if (!Number.isFinite(endMs) || !Number.isFinite(nowMs)) {
+		return {
+			label: "Ballot Closed",
+			isExpired: true,
+			hours: 0,
+			minutes: 0,
+			seconds: 0,
+		};
+	}
 	const totalMs = Math.max(0, endMs - nowMs);
 	const isExpired = totalMs <= 0;
 

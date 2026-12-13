@@ -1,26 +1,28 @@
+import type { UserSession } from "$lib/server/auth";
+import { seedTestClub, seedTestMember, seedTestUser } from "$lib/server/test-fixtures";
 import type { RequestEvent } from "@sveltejs/kit";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { POST } from "./+server";
+
+const clubId = "spin-club-123";
+const adminUser: UserSession = {
+	id: "spin-admin-1",
+	email: "spin-admin@club.com",
+	username: "AdminUser",
+	userType: 2,
+	isEmailVerified: true,
+	avatarUrl: "",
+	createdAt: Math.floor(Date.now() / 1000),
+};
 
 function createMockSpinEvent(options: {
 	clubId?: string;
 	body?: Record<string, unknown>;
 	user?: unknown;
 }): RequestEvent {
-	const {
-		clubId,
-		body,
-		user = {
-			id: "user-1",
-			email: "admin@club.com",
-			username: "AdminUser",
-			isEmailVerified: true,
-			avatarUrl: "",
-			createdAt: Date.now(),
-		},
-	} = options;
+	const { clubId: id, body, user = adminUser } = options;
 	return {
-		params: clubId !== undefined ? { id: clubId } : {},
+		params: id !== undefined ? { id } : {},
 		request: {
 			json: async () => body ?? {},
 		},
@@ -29,6 +31,12 @@ function createMockSpinEvent(options: {
 		},
 	} as unknown as RequestEvent;
 }
+
+beforeAll(async () => {
+	await seedTestUser(adminUser);
+	await seedTestClub({ clubId, inviteCode: "SPIN-0123", createdBy: adminUser.id });
+	await seedTestMember({ clubId, userId: adminUser.id, role: "admin" });
+});
 
 describe("POST /api/club/[id]/selection/spin", () => {
 	const validCandidates = [
@@ -39,7 +47,7 @@ describe("POST /api/club/[id]/selection/spin", () => {
 
 	it("selects winner and returns spin metadata", async () => {
 		const event = createMockSpinEvent({
-			clubId: "club-123",
+			clubId,
 			body: {
 				candidates: validCandidates,
 			},
@@ -59,7 +67,7 @@ describe("POST /api/club/[id]/selection/spin", () => {
 
 	it("rejects fewer than 2 candidates", async () => {
 		const event = createMockSpinEvent({
-			clubId: "club-123",
+			clubId,
 			body: {
 				candidates: [{ id: "1", title: "Book 1", author: "Author 1", totalPages: 200 }],
 			},
@@ -71,16 +79,9 @@ describe("POST /api/club/[id]/selection/spin", () => {
 
 	it("rejects invalid JSON payload", async () => {
 		const event = {
-			params: { id: "club-123" },
+			params: { id: clubId },
 			locals: {
-				user: {
-					id: "user-1",
-					email: "admin@club.com",
-					username: "AdminUser",
-					isEmailVerified: true,
-					avatarUrl: "",
-					createdAt: Date.now(),
-				},
+				user: adminUser,
 			},
 			request: {
 				json: async () => {

@@ -1,9 +1,15 @@
 <script lang="ts">
+import { ROUTES } from "$lib/constants/routes";
 import { DEFAULT_ZOOM, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "$lib/constants/storage";
 import { STORAGE_KEYS } from "$lib/constants/ui";
-import { t } from "$lib/i18n";
-import { onDestroy, onMount } from "svelte";
+import { useI18n } from "$lib/i18n";
+import { enqueueOfflineAction, getCachedBook, saveCachedBook } from "$lib/offline/reader-cache";
+import { Dialog, DialogBackdrop, DialogContent } from "@ui-sdk/svelte/dialog";
+import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { onDestroy, onMount, untrack } from "svelte";
 import Button from "./Button.svelte";
+import PdfToolbar from "./PdfToolbar.svelte";
+import ReaderHighlightsDrawer from "./ReaderHighlightsDrawer.svelte";
 
 interface PdfPageProxy {
 	getViewport: (options: { scale: number }) => {
@@ -19,6 +25,12 @@ interface PdfPageProxy {
 interface PdfDocumentProxy {
 	numPages: number;
 	getPage: (pageNumber: number) => Promise<PdfPageProxy>;
+	destroy?: () => Promise<void> | void;
+}
+
+interface PdfLoadingTask {
+	promise: Promise<PdfDocumentProxy>;
+	destroy?: () => Promise<void> | void;
 }
 
 interface RenderTask {
@@ -32,6 +44,8 @@ interface Props {
 	bookTitle: string;
 	bookAuthor?: string;
 	pdfUrl: string;
+	cacheKey?: string;
+	currentUserId?: string | null;
 	initialPage?: number;
 	totalPages?: number;
 	onclose?: () => void;
@@ -44,11 +58,14 @@ const {
 	bookTitle,
 	bookAuthor = "",
 	pdfUrl,
+	cacheKey = "",
+	currentUserId = null,
 	initialPage = 1,
 	totalPages = 1,
 	onclose,
 	onpagechange,
 }: Props = $props();
+const { t } = useI18n();
 
 let currentPage = $state(1);
 let numPages = $state(1);
@@ -58,11 +75,17 @@ let isFullscreen = $state(false);
 let isLoading = $state(true);
 let errorMessage = $state<string | null>(null);
 let pageInputValue = $state("1");
+let showHighlights = $state(false);
+let isSavedOffline = $state(false);
+let canSaveOffline = $state(false);
+let cachedPdfBytes: ArrayBuffer | null = null;
 
 let viewerContainer = $state<HTMLDivElement | null>(null);
 let canvasElement = $state<HTMLCanvasElement | null>(null);
-let pdfDoc = $state<PdfDocumentProxy | null>(null);
-let renderTask = $state<RenderTask | null>(null);
+let pdfDoc: PdfDocumentProxy | null = null;
+let activeLoadingTask: PdfLoadingTask | null = null;
+let renderTask: RenderTask | null = null;
+let activeAbortController: AbortController | null = null;
 
 function clampPage(page: number, max: number): number {
 	if (Number.isNaN(page) || page < 1) return 1;
@@ -79,12 +102,12 @@ function savePageToStorage(page: number) {
 	try {
 		localStorage.setItem(STORAGE_KEYS.READER_PAGE(clubId), String(page));
 	} catch {
-		// Ignore storage quota errors
+		return;
 	}
 }
 
-function getStoredPage(): number {
-	if (typeof window === "undefined") return initialPage;
+function getStoredPage(fallbackPage: number): number {
+	if (typeof window === "undefined") return fallbackPage;
 	try {
 		const stored = localStorage.getItem(STORAGE_KEYS.READER_PAGE(clubId));
 		if (stored) {
@@ -92,42 +115,117 @@ function getStoredPage(): number {
 			if (!Number.isNaN(parsed) && parsed >= 1) return parsed;
 		}
 	} catch {
-		// Ignore storage access errors
+		return fallbackPage;
 	}
-	return initialPage;
+	return fallbackPage;
 }
 
-async function loadPdfDocument() {
+function cleanupPdfResources() {
+	if (activeAbortController) {
+		activeAbortController.abort();
+		activeAbortController = null;
+	}
+	if (renderTask) {
+		renderTask.cancel();
+		renderTask = null;
+	}
+	if (activeLoadingTask) {
+		activeLoadingTask.destroy?.();
+		activeLoadingTask = null;
+	}
+	if (pdfDoc) {
+		pdfDoc.destroy?.();
+		pdfDoc = null;
+	}
+}
+
+async function resolveBinaryPdfUrl(sourceUrl: string, signal: AbortSignal): Promise<string> {
+	if (!sourceUrl.startsWith("/api/")) {
+		return sourceUrl;
+	}
+	const res = await fetch(sourceUrl, { signal });
+	const data = (await res.json()) as { success?: boolean; downloadUrl?: string; error?: string };
+	if (!res.ok || !data.success || !data.downloadUrl) {
+		throw new Error(data.error || "Unable to fetch PDF download URL");
+	}
+	return data.downloadUrl;
+}
+
+async function resolvePdfSource(
+	sourceUrl: string,
+	signal: AbortSignal,
+): Promise<{ url?: string; data?: Uint8Array }> {
+	if (cacheKey) {
+		const cached = await getCachedBook(cacheKey);
+		if (cached) {
+			isSavedOffline = true;
+			canSaveOffline = true;
+			cachedPdfBytes = cached.data;
+			return { data: new Uint8Array(cached.data.slice(0)) };
+		}
+	}
+	const binaryUrl = await resolveBinaryPdfUrl(sourceUrl, signal);
+	if (cacheKey && !binaryUrl.startsWith("https://mock-r2.local/")) {
+		try {
+			const res = await fetch(binaryUrl, { signal });
+			if (res.ok) {
+				const buf = await res.arrayBuffer();
+				cachedPdfBytes = buf;
+				canSaveOffline = true;
+				return { data: new Uint8Array(buf.slice(0)) };
+			}
+		} catch {
+			return { url: binaryUrl };
+		}
+	}
+	return { url: binaryUrl };
+}
+
+async function handleSaveOffline() {
+	if (!cacheKey || !cachedPdfBytes) return;
+	const saved = await saveCachedBook(cacheKey, cachedPdfBytes, "application/pdf");
+	if (saved) isSavedOffline = true;
+}
+
+async function loadPdfDocument(startPage: number) {
 	if (!pdfUrl || typeof window === "undefined") return;
 
+	cleanupPdfResources();
 	isLoading = true;
 	errorMessage = null;
 
+	const controller = new AbortController();
+	activeAbortController = controller;
+
 	try {
+		const source = await resolvePdfSource(pdfUrl, controller.signal);
+		if (controller.signal.aborted) return;
+
 		const pdfjsLib = await import("pdfjs-dist");
+		pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
-		if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
-			pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
-		}
-
-		const loadingTask = pdfjsLib.getDocument({
-			url: pdfUrl,
-			cMapUrl: `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/cmaps/`,
-			cMapPacked: true,
-		});
+		const loadingTask = pdfjsLib.getDocument(source) as unknown as PdfLoadingTask;
+		activeLoadingTask = loadingTask;
 
 		const doc = await loadingTask.promise;
-		pdfDoc = doc as unknown as PdfDocumentProxy;
+		if (controller.signal.aborted) {
+			doc.destroy?.();
+			return;
+		}
+
+		pdfDoc = doc;
 		numPages = doc.numPages;
 
-		const storedPage = getStoredPage();
+		const storedPage = getStoredPage(startPage);
 		currentPage = clampPage(storedPage, numPages);
 		pageInputValue = String(currentPage);
 
 		await renderCurrentPage();
 	} catch (err) {
-		const msg = err instanceof Error ? err.message : "Failed to load PDF document";
-		errorMessage = msg;
+		if (err instanceof DOMException && err.name === "AbortError") {
+			return;
+		}
+		errorMessage = err instanceof Error ? err.message : "Failed to load PDF document";
 		isLoading = false;
 	}
 }
@@ -169,12 +267,10 @@ async function renderCurrentPage() {
 		canvas.style.width = `${viewport.width / pixelRatio}px`;
 		canvas.style.height = `${viewport.height / pixelRatio}px`;
 
-		const renderContext = {
+		const task = page.render({
 			canvasContext: context,
 			viewport,
-		};
-
-		const task = page.render(renderContext);
+		});
 		renderTask = task;
 		await task.promise;
 
@@ -182,6 +278,12 @@ async function renderCurrentPage() {
 		pageInputValue = String(currentPage);
 		savePageToStorage(currentPage);
 		onpagechange?.(currentPage, numPages);
+		if (typeof navigator !== "undefined" && !navigator.onLine) {
+			enqueueOfflineAction(ROUTES.API_CLUB_PROGRESS(clubId), "POST", {
+				currentPage,
+				totalPages: numPages,
+			}).catch(() => {});
+		}
 	} catch (err: unknown) {
 		const errorObj = err as { name?: string };
 		if (errorObj?.name !== "RenderingCancelledException") {
@@ -283,18 +385,24 @@ function handleKeydown(event: KeyboardEvent) {
 function handleRetryFromBeginning() {
 	currentPage = 1;
 	pageInputValue = "1";
-	loadPdfDocument();
+	loadPdfDocument(1);
 }
 
 $effect(() => {
-	if (isOpen) {
-		currentPage = initialPage;
-		numPages = totalPages;
-		pageInputValue = String(initialPage);
-		if (pdfUrl) {
-			loadPdfDocument();
-		}
+	const open = isOpen;
+	const targetUrl = pdfUrl;
+	if (open && targetUrl) {
+		const startPage = untrack(() => initialPage);
+		const startTotal = untrack(() => totalPages);
+		currentPage = startPage;
+		numPages = startTotal;
+		pageInputValue = String(startPage);
+		loadPdfDocument(startPage);
+		return () => {
+			cleanupPdfResources();
+		};
 	}
+	cleanupPdfResources();
 });
 
 onMount(() => {
@@ -307,293 +415,130 @@ onDestroy(() => {
 	if (typeof document !== "undefined") {
 		document.removeEventListener("fullscreenchange", handleFullscreenChange);
 	}
-	if (renderTask) {
-		renderTask.cancel();
-	}
+	cleanupPdfResources();
 });
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
 
-{#if isOpen}
-	<div
-		class="pdf-viewer-overlay"
-		role="dialog"
-		aria-modal="true"
-		aria-label="PDF Reader: {bookTitle}"
-		bind:this={viewerContainer}
-	>
-		<header class="reader-toolbar">
-			<div class="toolbar-section toolbar-left">
-				<Button
-					variant="neutral"
-					size="sm"
-					onclick={onclose}
-					ariaLabel="Close reader"
-				>
-					<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-					<span class="btn-text">{t("common_close")}</span>
-				</Button>
+<Dialog
+	open={isOpen}
+	onOpenChange={(next) => {
+		if (!next) onclose?.();
+	}}
+>
+	<DialogBackdrop class="booklub-pdf-backdrop" />
+	<DialogContent class="booklub-pdf-dialog" aria-label={`PDF Reader: ${bookTitle}`}>
+		<div class="pdf-viewer-overlay" bind:this={viewerContainer}>
+			<PdfToolbar
+				{bookTitle}
+				{bookAuthor}
+				{currentPage}
+				{numPages}
+				bind:pageInputValue
+				{zoomLevel}
+				{isFitToWidth}
+				{isFullscreen}
+				{isLoading}
+				{showHighlights}
+				{isSavedOffline}
+				{canSaveOffline}
+				{onclose}
+				onprevpage={handlePrevPage}
+				onnextpage={handleNextPage}
+				onpagesubmit={handlePageInputSubmit}
+				onzoomin={handleZoomIn}
+				onzoomout={handleZoomOut}
+				ontogglefit={handleToggleFitToWidth}
+				ontogglefullscreen={handleToggleFullscreen}
+				ontogglehighlights={() => (showHighlights = !showHighlights)}
+				onsaveoffline={cacheKey ? handleSaveOffline : undefined}
+			/>
 
-				<div class="book-info">
-					<span class="book-title-heading">{bookTitle}</span>
-					{#if bookAuthor}
-						<span class="book-author-sub">{bookAuthor}</span>
+			<div class="reader-workspace">
+				<div class="reader-canvas-container">
+					{#if errorMessage}
+						<div class="reader-error-card">
+							<div class="error-icon" aria-hidden="true">
+								<svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+							</div>
+							<h3 class="error-title">Document Error</h3>
+							<p class="error-description">{errorMessage}</p>
+							<div class="error-actions">
+								<Button variant="purple" size="md" onclick={handleRetryFromBeginning}>
+									Reload Document from Page 1
+								</Button>
+								{#if onclose}
+									<Button variant="neutral" size="md" onclick={onclose}>
+										{t("common_close")}
+									</Button>
+								{/if}
+							</div>
+						</div>
+					{:else}
+						<div class="canvas-scroll-viewport">
+							<div class="canvas-wrapper" class:loading={isLoading}>
+								<canvas bind:this={canvasElement} class="pdf-canvas"></canvas>
+								{#if isLoading}
+									<div class="canvas-loading-spinner" aria-label="Rendering page...">
+										<div class="chunky-spinner"></div>
+										<span class="loading-text">Loading Page {currentPage}...</span>
+									</div>
+								{/if}
+							</div>
+						</div>
 					{/if}
 				</div>
-			</div>
 
-			<div class="toolbar-section toolbar-center">
-				<Button
-					variant="neutral"
-					size="sm"
-					disabled={currentPage <= 1 || isLoading}
-					onclick={handlePrevPage}
-					ariaLabel="Previous page"
-				>
-					&larr; Prev
-				</Button>
-
-				<form onsubmit={handlePageInputSubmit} class="page-jumper-form">
-					<label for="page-jumper-input" class="jumper-label">Page</label>
-					<input
-						id="page-jumper-input"
-						type="number"
-						min="1"
-						max={numPages}
-						class="jumper-input"
-						bind:value={pageInputValue}
-						onblur={handlePageInputSubmit}
-						aria-label="Current page number"
+				{#if showHighlights}
+					<ReaderHighlightsDrawer
+						{clubId}
+						{currentPage}
+						{currentUserId}
 					/>
-					<span class="jumper-total">of {numPages}</span>
-				</form>
-
-				<Button
-					variant="neutral"
-					size="sm"
-					disabled={currentPage >= numPages || isLoading}
-					onclick={handleNextPage}
-					ariaLabel="Next page"
-				>
-					Next &rarr;
-				</Button>
+				{/if}
 			</div>
-
-			<div class="toolbar-section toolbar-right">
-				<div class="zoom-controls">
-					<Button
-						variant="neutral"
-						size="sm"
-						disabled={zoomLevel <= ZOOM_MIN || isLoading}
-						onclick={handleZoomOut}
-						ariaLabel="Zoom out"
-					>
-						-
-					</Button>
-					<span class="zoom-badge">{Math.round(zoomLevel * 100)}%</span>
-					<Button
-						variant="neutral"
-						size="sm"
-						disabled={zoomLevel >= ZOOM_MAX || isLoading}
-						onclick={handleZoomIn}
-						ariaLabel="Zoom in"
-					>
-						+
-					</Button>
-				</div>
-
-				<Button
-					variant={isFitToWidth ? "purple" : "neutral"}
-					size="sm"
-					onclick={handleToggleFitToWidth}
-					ariaLabel={t("pdf_fit_width")}
-				>
-					{t("pdf_fit_width")}
-				</Button>
-
-				<Button
-					variant="neutral"
-					size="sm"
-					onclick={handleToggleFullscreen}
-					ariaLabel={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-				>
-					<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-						{#if isFullscreen}
-							<path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-14v3h3v2h-5V5h2z"/>
-						{:else}
-							<path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
-						{/if}
-					</svg>
-				</Button>
-			</div>
-		</header>
-
-		<main class="reader-canvas-container">
-			{#if errorMessage}
-				<div class="reader-error-card">
-					<div class="error-icon" aria-hidden="true">
-						<svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-					</div>
-					<h3 class="error-title">Document Error</h3>
-					<p class="error-description">{errorMessage}</p>
-					<div class="error-actions">
-						<Button variant="purple" size="md" onclick={handleRetryFromBeginning}>
-							Reload Document from Page 1
-						</Button>
-						{#if onclose}
-							<Button variant="neutral" size="md" onclick={onclose}>
-								Exit Reader
-							</Button>
-						{/if}
-					</div>
-				</div>
-			{:else}
-				<div class="canvas-scroll-viewport">
-					<div class="canvas-wrapper" class:loading={isLoading}>
-						<canvas bind:this={canvasElement} class="pdf-canvas"></canvas>
-						{#if isLoading}
-							<div class="canvas-loading-spinner" aria-label="Rendering page...">
-								<div class="chunky-spinner"></div>
-								<span class="loading-text">Loading Page {currentPage}...</span>
-							</div>
-						{/if}
-					</div>
-				</div>
-			{/if}
-		</main>
-	</div>
-{/if}
+		</div>
+	</DialogContent>
+</Dialog>
 
 <style>
-	.pdf-viewer-overlay {
+	:global(.booklub-pdf-backdrop) {
 		position: fixed;
 		inset: 0;
 		background-color: var(--bg-primary);
+	}
+
+	:global(.booklub-pdf-dialog) {
+		position: fixed;
+		inset: 0;
+		width: 100vw;
+		height: 100vh;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: none;
+		background-color: var(--bg-primary);
 		color: var(--text-primary);
-		z-index: 1000;
+		overscroll-behavior: contain;
+	}
+
+	.pdf-viewer-overlay {
+		width: 100%;
+		height: 100%;
+		background-color: var(--bg-primary);
+		color: var(--text-primary);
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
 	}
 
-	.reader-toolbar {
+	.reader-workspace {
+		flex: 1;
+		min-height: 0;
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 10px 16px;
-		background-color: var(--bg-surface);
-		border-bottom: var(--border-chunky);
-		gap: 12px;
-		flex-wrap: wrap;
-		z-index: 20;
-	}
-
-	.toolbar-section {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-	}
-
-	.toolbar-left {
-		min-width: 0;
-		flex: 1 1 240px;
-	}
-
-	.btn-text {
-		font-family: var(--font-sans);
-		font-weight: 800;
-	}
-
-	.book-info {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-
-	.book-title-heading {
-		font-family: var(--font-sans);
-		font-weight: 900;
-		font-size: 0.95rem;
-		text-transform: uppercase;
-		letter-spacing: -0.01em;
-		color: var(--text-primary);
-		white-space: nowrap;
 		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.book-author-sub {
-		font-family: var(--font-sans);
-		font-size: 0.75rem;
-		font-weight: 700;
-		color: var(--text-muted);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.toolbar-center {
-		justify-content: center;
-		flex: 1 1 auto;
-	}
-
-	.page-jumper-form {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		font-family: var(--font-sans);
-		font-weight: 800;
-		font-size: 0.85rem;
-	}
-
-	.jumper-label {
-		text-transform: uppercase;
-		color: var(--text-muted);
-	}
-
-	.jumper-input {
-		width: 54px;
-		padding: 4px 6px;
-		text-align: center;
-		font-family: var(--font-sans);
-		font-weight: 900;
-		font-size: 0.9rem;
-		background-color: var(--bg-surface-elevated);
-		border: 2px solid var(--border-color);
-		border-radius: var(--radius-sm);
-		color: var(--text-primary);
-		box-shadow: 0 2px 0 var(--border-color);
-	}
-
-	.jumper-input:focus {
-		outline: none;
-		border-color: var(--brand-primary);
-		box-shadow: 0 2px 0 var(--brand-shadow);
-	}
-
-	.jumper-total {
-		color: var(--text-muted);
-	}
-
-	.toolbar-right {
-		justify-content: flex-end;
-		flex: 1 1 auto;
-	}
-
-	.zoom-controls {
-		display: flex;
-		align-items: center;
-		gap: 4px;
-	}
-
-	.zoom-badge {
-		font-family: var(--font-sans);
-		font-weight: 800;
-		font-size: 0.8rem;
-		min-width: 44px;
-		text-align: center;
-		color: var(--text-primary);
 	}
 
 	.reader-canvas-container {
@@ -604,6 +549,12 @@ onDestroy(() => {
 		justify-content: center;
 		position: relative;
 		background-color: var(--bg-surface-elevated);
+	}
+
+	@media (max-width: 900px) {
+		.reader-workspace {
+			flex-direction: column;
+		}
 	}
 
 	.canvas-scroll-viewport {
@@ -706,25 +657,5 @@ onDestroy(() => {
 		margin-top: 8px;
 		flex-wrap: wrap;
 		justify-content: center;
-	}
-
-	@media (max-width: 768px) {
-		.reader-toolbar {
-			flex-direction: column;
-			align-items: stretch;
-			gap: 8px;
-			padding: 8px 12px;
-		}
-
-		.toolbar-left,
-		.toolbar-center,
-		.toolbar-right {
-			justify-content: space-between;
-			width: 100%;
-		}
-
-		.canvas-scroll-viewport {
-			padding: 8px;
-		}
 	}
 </style>

@@ -307,7 +307,7 @@ describe("Export Constants", () => {
 
 describe("Selection Constants", () => {
 	it("defines selection modes, roulette math, poll presets, theme colors, and duration presets", () => {
-		expect(SELECTION_MODES).toEqual(["roulette", "poll"]);
+		expect(SELECTION_MODES).toEqual(["roulette", "poll", "ranked"]);
 		expect(SELECTION_STATUSES).toEqual(["draft", "active", "completed"]);
 		expect(SELECTION_THEME_COLORS).toEqual(["purple", "blue", "green", "yellow", "red"]);
 		expect(SELECTION_COLOR_PALETTE.length).toBe(12);
