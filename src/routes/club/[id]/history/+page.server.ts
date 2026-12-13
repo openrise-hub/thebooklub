@@ -1,7 +1,9 @@
 import { calculateAverageRating } from "$lib/club/review";
+import { computeClubTasteDna } from "$lib/club/taste-dna";
+import { buildClubWrappedDeck } from "$lib/club/wrapped";
 import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
-import { discussions, readingCycles, reviews } from "$lib/server/db/schema";
+import { clubMembers, discussions, readingCycles, reviews, users } from "$lib/server/db/schema";
 import { safeJsonParse, safeParseStringArray } from "$lib/server/json";
 import type { ArchivedReadingCycle } from "$lib/types/cycle";
 import type { ReviewCriteriaScores } from "$lib/types/review";
@@ -45,6 +47,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		.orderBy(desc(readingCycles.endDate));
 
 	if (cycleRecords.length === 0) {
+		const emptyDna = computeClubTasteDna([], []);
 		return {
 			club: {
 				id: actualClubId,
@@ -52,12 +55,14 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				inviteCode: access.club.inviteCode,
 			},
 			pastCycles: [],
+			tasteDna: emptyDna,
+			wrappedSlides: buildClubWrappedDeck(access.club.name, [], emptyDna),
 		};
 	}
 
 	const cycleIds = cycleRecords.map((c) => c.id);
 
-	const [allReviews, allDiscussions] = await Promise.all([
+	const [allReviews, allDiscussions, memberRows] = await Promise.all([
 		db
 			.select()
 			.from(reviews)
@@ -66,6 +71,15 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			.select()
 			.from(discussions)
 			.where(and(eq(discussions.clubId, actualClubId), inArray(discussions.cycleId, cycleIds))),
+		db
+			.select({
+				id: users.id,
+				username: users.username,
+				currentPage: clubMembers.currentPage,
+			})
+			.from(clubMembers)
+			.innerJoin(users, eq(clubMembers.userId, users.id))
+			.where(eq(clubMembers.clubId, actualClubId)),
 	]);
 
 	const reviewsByCycle = new Map<string, typeof allReviews>();
@@ -131,6 +145,16 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		};
 	});
 
+	const tasteDna = computeClubTasteDna(
+		allReviews.map((r) => ({
+			userId: r.userId,
+			username: r.username,
+			rating: r.rating,
+			criteria: safeJsonParse<ReviewCriteriaScores | undefined>(r.criteria, undefined),
+		})),
+		memberRows,
+	);
+
 	return {
 		club: {
 			id: actualClubId,
@@ -138,5 +162,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			inviteCode: access.club.inviteCode,
 		},
 		pastCycles,
+		tasteDna,
+		wrappedSlides: buildClubWrappedDeck(access.club.name, pastCycles, tasteDna),
 	};
 };

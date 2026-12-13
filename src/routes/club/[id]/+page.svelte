@@ -59,9 +59,9 @@ const currentMember = $derived(
 	signedInUser ? (members.find((m) => m.id === signedInUser.id) ?? null) : null,
 );
 
-let activeTab = $state<"discussion" | "wiki" | "reviews" | "selection" | "history" | "settings">(
-	"discussion",
-);
+let activeTab = $state<
+	"discussion" | "wiki" | "companion" | "reviews" | "selection" | "history" | "settings"
+>("discussion");
 
 let reviewsList = $state<Review[]>([]);
 let criteriaAverages = $state<Record<AdvancedCriteriaKey, number>>({
@@ -128,13 +128,22 @@ function handleReviewSubmitted(newReview: Review) {
 const tabKeys: Record<string, MessageKey> = {
 	discussion: "nav_discussion",
 	wiki: "nav_wiki",
+	companion: "nav_companion",
 	reviews: "nav_reviews",
 	selection: "nav_selection",
 	history: "nav_history",
 	settings: "nav_settings",
 };
 
-const tabIds = ["discussion", "wiki", "reviews", "selection", "history", "settings"] as const;
+const tabIds = [
+	"discussion",
+	"wiki",
+	"companion",
+	"reviews",
+	"selection",
+	"history",
+	"settings",
+] as const;
 
 const cycleEvaluation = $derived(data.activeCycle ? evaluateCycleState(data.activeCycle) : null);
 
@@ -315,6 +324,7 @@ onDestroy(() => {
 						if (
 							next === "discussion" ||
 							next === "wiki" ||
+							next === "companion" ||
 							next === "reviews" ||
 							next === "selection" ||
 							next === "history" ||
@@ -376,6 +386,15 @@ onDestroy(() => {
 										<p class="panel-text">{t("wiki_subtitle")}</p>
 									</div>
 								{/if}
+							{:else if activeTab === "companion"}
+								{#await import("$lib/components/AiCompanionPanel.svelte") then { default: AiCompanionPanel }}
+									<AiCompanionPanel
+										clubId={data.club.id}
+										currentPage={userProgress?.page ?? 0}
+										totalPages={data.activeCycle?.book.pageCount || 1}
+										hasActiveCycle={Boolean(data.activeCycle)}
+									/>
+								{/await}
 							{:else if activeTab === "reviews"}
 								{#if data.activeCycle}
 									<ClubReviewsPanel
@@ -473,6 +492,8 @@ onDestroy(() => {
 										cadence={data.club.cadence}
 										userRole={data.club.userRole}
 										requireApproval={data.club.requireApproval}
+										publicSlug={data.club.publicSlug}
+										isPublicShowcase={data.club.isPublicShowcase}
 										calendarToken={data.club.calendarToken}
 										checkpoints={data.checkpoints ?? []}
 										currentUser={signedInUser}

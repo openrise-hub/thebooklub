@@ -5,6 +5,7 @@ export const ROUTES = {
 	CLUB_HISTORY: (id: string) => `/club/${id}/history`,
 	CLUB_SELECT: (id: string) => `/club/${id}/select`,
 	CLUB_NIGHT: (id: string) => `/club/${id}/night`,
+	SHOWCASE: (slug: string) => `/showcase/${encodeURIComponent(slug)}`,
 	API_BOOKS_SEARCH: "/api/books/search",
 	API_AUTH: "/api/auth",
 	API_CLUB_CREATE: "/api/club/create",
@@ -22,6 +23,8 @@ export const ROUTES = {
 	API_CLUB_SPRINTS: (id: string) => `/api/club/${id}/sprints`,
 	API_CLUB_NIGHT: (id: string) => `/api/club/${id}/night`,
 	API_CLUB_EVENTS: (id: string) => `/api/club/${id}/events`,
+	API_CLUB_SHOWCASE: (id: string) => `/api/club/${id}/showcase`,
+	API_CLUB_COMPANION: (id: string) => `/api/club/${id}/companion`,
 	API_CLUB_CALENDAR: (id: string, token: string) =>
 		`/api/club/${id}/calendar.ics?token=${encodeURIComponent(token)}`,
 	API_CRON_PURGE: "/api/cron/purge",

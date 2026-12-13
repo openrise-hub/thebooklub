@@ -14,6 +14,29 @@ const { t } = useI18n();
 
 let selectedCycleForReviews = $state<ArchivedReadingCycle | null>(null);
 let selectedCycleForDiscussions = $state<ArchivedReadingCycle | null>(null);
+let viewMode = $state<"shelf" | "list">("shelf");
+let isWrappedOpen = $state(false);
+
+const shelfBooks = $derived(
+	data.pastCycles.map((cycle) => ({
+		id: cycle.id,
+		title: cycle.book.title,
+		authors: cycle.book.authors,
+		pageCount: cycle.book.pageCount ?? 0,
+		coverUrl: cycle.book.coverUrl,
+		averageRating: cycle.averageRating ?? 0,
+		totalReviews: cycle.totalReviews ?? cycle.reviews?.length ?? 0,
+		endDate: cycle.endDate,
+	})),
+);
+
+function openCycleReviewsById(cycleId: string) {
+	selectedCycleForReviews = data.pastCycles.find((c) => c.id === cycleId) ?? null;
+}
+
+function openCycleDiscussionsById(cycleId: string) {
+	selectedCycleForDiscussions = data.pastCycles.find((c) => c.id === cycleId) ?? null;
+}
 
 const totalBooksRead = $derived(data.pastCycles.length);
 
@@ -106,6 +129,38 @@ function formatDateRange(startDate: number, endDate: number): string {
 					</div>
 				</Card>
 			{:else}
+				<div class="history-toolbar">
+					<div class="view-toggle" role="group" aria-label={t("bookshelf_view_aria")}>
+						<Button
+							variant={viewMode === "shelf" ? "purple" : "neutral"}
+							size="sm"
+							onclick={() => (viewMode = "shelf")}
+						>
+							{t("bookshelf_view_shelf")}
+						</Button>
+						<Button
+							variant={viewMode === "list" ? "purple" : "neutral"}
+							size="sm"
+							onclick={() => (viewMode = "list")}
+						>
+							{t("bookshelf_view_list")}
+						</Button>
+					</div>
+
+					<Button variant="yellow" size="sm" onclick={() => (isWrappedOpen = true)}>
+						{t("wrapped_open_btn")}
+					</Button>
+				</div>
+
+				{#if viewMode === "shelf"}
+					{#await import("$lib/components/VisualBookshelf.svelte") then { default: VisualBookshelf }}
+						<VisualBookshelf
+							books={shelfBooks}
+							onselectreviews={openCycleReviewsById}
+							onselectdiscussions={openCycleDiscussionsById}
+						/>
+					{/await}
+				{:else}
 				<div class="cycles-list">
 					{#each data.pastCycles as cycle (cycle.id)}
 						<Card padding="lg" class="cycle-archive-card">
@@ -191,10 +246,26 @@ function formatDateRange(startDate: number, endDate: number): string {
 						</Card>
 					{/each}
 				</div>
+				{/if}
+
+				{#await import("$lib/components/TasteDnaPanel.svelte") then { default: TasteDnaPanel }}
+					<TasteDnaPanel dna={data.tasteDna} />
+				{/await}
 			{/if}
 		</div>
 	</main>
 </div>
+
+{#if isWrappedOpen}
+	{#await import("$lib/components/WrappedModal.svelte") then { default: WrappedModal }}
+		<WrappedModal
+			isOpen={isWrappedOpen}
+			clubName={data.club.name}
+			slides={data.wrappedSlides}
+			onclose={() => (isWrappedOpen = false)}
+		/>
+	{/await}
+{/if}
 
 <HistoryArchiveModals
 	reviewsCycle={selectedCycleForReviews}
@@ -358,6 +429,19 @@ function formatDateRange(startDate: number, endDate: number): string {
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
+	}
+
+	.history-toolbar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
+	}
+
+	.view-toggle {
+		display: flex;
+		gap: 8px;
 	}
 
 	:global(.cycle-archive-card) {

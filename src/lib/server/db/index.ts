@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS clubs (
 	advanced_reviews INTEGER NOT NULL DEFAULT 0,
 	require_approval INTEGER NOT NULL DEFAULT 0,
 	calendar_token TEXT,
+	public_slug TEXT,
+	is_public_showcase INTEGER NOT NULL DEFAULT 0,
 	created_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	created_at INTEGER NOT NULL
 );
@@ -288,6 +290,11 @@ async function initDatabaseSchema(client: Client, dbUrl: string): Promise<void> 
 	await client.executeMultiple(INIT_DDL);
 	await ensureColumn(client, "clubs", "require_approval", "INTEGER NOT NULL DEFAULT 0");
 	await ensureColumn(client, "clubs", "calendar_token", "TEXT");
+	await ensureColumn(client, "clubs", "public_slug", "TEXT");
+	await ensureColumn(client, "clubs", "is_public_showcase", "INTEGER NOT NULL DEFAULT 0");
+	await client.execute(
+		"CREATE UNIQUE INDEX IF NOT EXISTS clubs_public_slug_unique ON clubs(public_slug);",
+	);
 	await ensureColumn(client, "selection_polls", "mode", "TEXT NOT NULL DEFAULT 'poll'");
 }
 

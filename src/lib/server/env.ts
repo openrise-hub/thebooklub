@@ -16,6 +16,8 @@ export interface ServerEnv {
 	R2_PUBLIC_URL?: string;
 	CRON_SECRET?: string;
 	GOOGLE_BOOKS_API_KEY?: string;
+	GEMINI_API_KEY?: string;
+	GEMINI_MODEL?: string;
 }
 
 const DEV_FALLBACK_AUTH_SECRET = "dev-auth-secret-min-32-chars-bookclub-session";
@@ -60,5 +62,7 @@ export function validateEnv(env: Record<string, string | undefined>): ServerEnv 
 		R2_PUBLIC_URL: env.R2_PUBLIC_URL,
 		CRON_SECRET: env.CRON_SECRET,
 		GOOGLE_BOOKS_API_KEY: env.GOOGLE_BOOKS_API_KEY,
+		GEMINI_API_KEY: env.GEMINI_API_KEY,
+		GEMINI_MODEL: env.GEMINI_MODEL,
 	};
 }
