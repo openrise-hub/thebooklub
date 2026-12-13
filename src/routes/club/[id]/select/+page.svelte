@@ -20,6 +20,8 @@ import {
 	type SelectionMode,
 } from "$lib/constants/selection";
 import type { NormalizedBook } from "$lib/types/book";
+import { Radio, RadioGroup } from "@ui-sdk/svelte/radio";
+import { toast } from "@ui-sdk/svelte/toast";
 import { untrack } from "svelte";
 import type { PageData } from "./$types";
 
@@ -180,6 +182,7 @@ async function handleActivateWinner(winner: CandidateBook | PollCandidate) {
 			launchError = result.error || "Failed to activate reading cycle";
 			return;
 		}
+		toast.success("Reading cycle activated", { description: winner.title });
 		await goto(ROUTES.CLUB_DASHBOARD(data.clubId));
 	} catch (err) {
 		launchError = err instanceof Error ? err.message : "Network error activating cycle";
@@ -270,15 +273,17 @@ function handleTiebreaker(tied: PollCandidate[]) {
 			<section class="selection-config-card">
 				<h2 class="section-heading">1. Choose Selection Mode</h2>
 
-				<div class="mode-selector-grid" role="radiogroup" aria-label="Selection Mode">
-					<button
-						type="button"
-						class="mode-card"
-						class:selected={selectedMode === "roulette"}
-						onclick={() => (selectedMode = "roulette")}
-						role="radio"
-						aria-checked={selectedMode === "roulette"}
-					>
+				<RadioGroup
+					value={selectedMode}
+					onValueChange={(next) => {
+						if (next === "roulette" || next === "poll") {
+							selectedMode = next;
+						}
+					}}
+					aria-label="Selection Mode"
+					class="booklub-mode-selector-grid"
+				>
+					<Radio value="roulette" class="booklub-mode-card">
 						<div class="mode-icon roulette-icon" aria-hidden="true">
 							<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
 								<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
@@ -288,16 +293,9 @@ function handleTiebreaker(tied: PollCandidate[]) {
 							<h3 class="mode-title">Mode A: Roulette Wheel</h3>
 							<p class="mode-desc">Live synchronized spinning wheel with instant arcade winner reveal.</p>
 						</div>
-					</button>
+					</Radio>
 
-					<button
-						type="button"
-						class="mode-card"
-						class:selected={selectedMode === "poll"}
-						onclick={() => (selectedMode = "poll")}
-						role="radio"
-						aria-checked={selectedMode === "poll"}
-					>
+					<Radio value="poll" class="booklub-mode-card">
 						<div class="mode-icon poll-icon" aria-hidden="true">
 							<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
 								<path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>
@@ -307,8 +305,8 @@ function handleTiebreaker(tied: PollCandidate[]) {
 							<h3 class="mode-title">Mode B: Timed Ballot Poll</h3>
 							<p class="mode-desc">Secret ballot voting with live countdown timer and masked vote tallies.</p>
 						</div>
-					</button>
-				</div>
+					</Radio>
+				</RadioGroup>
 
 				{#if selectedMode === "poll"}
 					<div class="poll-settings-box">
@@ -476,16 +474,18 @@ function handleTiebreaker(tied: PollCandidate[]) {
 		height: fit-content;
 	}
 
-	.mode-selector-grid {
+	:global(.booklub-mode-selector-grid) {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
 	}
 
-	.mode-card {
+	:global(.booklub-mode-card) {
 		display: flex;
 		align-items: center;
 		gap: 14px;
+		width: 100%;
+		min-height: 44px;
 		background-color: var(--bg-surface-elevated);
 		border: 2.5px solid var(--border-color);
 		border-radius: var(--radius-md);
@@ -494,10 +494,10 @@ function handleTiebreaker(tied: PollCandidate[]) {
 		text-align: left;
 		cursor: pointer;
 		color: var(--text-primary);
-		transition: transform 0.1s ease, border-color 0.1s ease;
+		transition: transform 140ms var(--ease-out), border-color 140ms var(--ease-out);
 	}
 
-	.mode-card.selected {
+	:global(.booklub-mode-card[data-checked]) {
 		border-color: var(--brand-primary);
 		box-shadow: 0 4px 0 var(--brand-primary);
 		transform: translateY(-2px);

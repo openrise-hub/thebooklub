@@ -103,8 +103,7 @@ let {
 		color: var(--text-primary);
 		border: var(--border-chunky);
 		border-radius: var(--radius-md);
-		outline: none;
-		transition: border-color 0.15s ease, box-shadow 0.15s ease;
+		transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
 	}
 
 	.chunky-input::placeholder {

@@ -9,6 +9,7 @@ import {
 	exportReviewsToCsv,
 	formatExportFilename,
 } from "$lib/utils/export";
+import { toast } from "@ui-sdk/svelte/toast";
 import { onDestroy } from "svelte";
 import Button from "./Button.svelte";
 import Modal from "./Modal.svelte";
@@ -27,6 +28,7 @@ let feedbackTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
 function flashFeedback(name: string) {
 	exportedFormat = name;
+	toast.success("Export downloaded", { description: `${name.toUpperCase()} export saved` });
 	if (feedbackTimeoutId) clearTimeout(feedbackTimeoutId);
 	feedbackTimeoutId = setTimeout(() => {
 		exportedFormat = null;

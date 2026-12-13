@@ -3,7 +3,6 @@ import {
 	ADVANCED_CRITERIA_KEYS,
 	type AdvancedCriteriaKey,
 	CRITERIA_MAX_SCORE,
-	CRITERIA_MIN_SCORE,
 } from "$lib/constants/ratings";
 import { type MessageKey, t } from "$lib/i18n";
 import type { ReviewCriteriaScores } from "$lib/types/review";
@@ -83,7 +82,7 @@ function formatScore(score: number): string {
 					role="progressbar"
 					aria-label="{t(`ratings_${key}_title` as MessageKey)} score"
 					aria-valuenow={score}
-					aria-valuemin={CRITERIA_MIN_SCORE}
+					aria-valuemin={0}
 					aria-valuemax={CRITERIA_MAX_SCORE}
 				>
 					<div

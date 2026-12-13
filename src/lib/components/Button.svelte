@@ -59,12 +59,10 @@ const {
 		border-radius: var(--radius-md);
 		cursor: pointer;
 		user-select: none;
-		outline: none;
-		transition: transform 0.08s ease, box-shadow 0.08s ease;
+		transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
 		box-shadow: 0 6px 0 var(--btn-shadow);
 	}
 
-	/* Size Variants */
 	.size-sm {
 		padding: 8px 14px;
 		font-size: 0.85rem;
@@ -91,7 +89,6 @@ const {
 		width: 100%;
 	}
 
-	/* Color Variants */
 	.variant-purple {
 		background-color: var(--brand-primary);
 		color: var(--brand-text);
@@ -128,13 +125,14 @@ const {
 		--btn-shadow: var(--border-color);
 	}
 
-	/* Tactile Push-down Interaction */
-	.chunky-button:hover:not(:disabled) {
-		filter: brightness(1.04);
+	@media (hover: hover) and (pointer: fine) {
+		.chunky-button:hover:not(:disabled) {
+			filter: brightness(1.04);
+		}
 	}
 
 	.chunky-button:active:not(:disabled) {
-		transform: translateY(var(--press-offset));
+		transform: translateY(var(--press-offset)) scale(0.98);
 		box-shadow: 0 2px 0 var(--btn-shadow);
 	}
 
@@ -153,7 +151,6 @@ const {
 		outline-offset: 3px;
 	}
 
-	/* Disabled State */
 	.chunky-button:disabled {
 		opacity: 0.5;
 		cursor: not-allowed;

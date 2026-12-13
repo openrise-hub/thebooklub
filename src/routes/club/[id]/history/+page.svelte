@@ -66,10 +66,8 @@ function closeDiscussionsModal() {
 	<header class="history-header">
 		<div class="header-container">
 			<div class="header-left">
-				<a href={ROUTES.CLUB_DASHBOARD(data.club.id)} class="back-link">
-					<Button variant="neutral" size="sm">
-						&larr; {t("history_back_to_club")}
-					</Button>
+				<a href={ROUTES.CLUB_DASHBOARD(data.club.id)} class="chunky-link-btn neutral-link sm-link">
+					&larr; {t("history_back_to_club")}
 				</a>
 				<div class="club-title-group">
 					<h1 class="club-name">{data.club.name}</h1>
@@ -125,10 +123,8 @@ function closeDiscussionsModal() {
 						<p class="empty-description">
 							Once your club finishes its active reading cycle, past books, community ratings, and full discussion archives will be preserved here permanently.
 						</p>
-						<a href={ROUTES.CLUB_DASHBOARD(data.club.id)}>
-							<Button variant="purple" size="md">
-								Go to Active Dashboard
-							</Button>
+						<a href={ROUTES.CLUB_DASHBOARD(data.club.id)} class="chunky-link-btn purple-link">
+							Go to Active Dashboard
 						</a>
 					</div>
 				</Card>
@@ -207,11 +203,9 @@ function closeDiscussionsModal() {
 												href={cycle.book.buyUrl}
 												target="_blank"
 												rel="noopener noreferrer"
-												class="retailer-link"
+												class="chunky-link-btn neutral-link"
 											>
-												<Button variant="neutral" size="md">
-													Book Info &rarr;
-												</Button>
+												Book Info &rarr;
 											</a>
 										{/if}
 									</div>
@@ -396,16 +390,50 @@ function closeDiscussionsModal() {
 		gap: 16px;
 	}
 
+	.chunky-link-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		padding: 10px 18px;
+		font-family: var(--font-sans);
+		font-weight: 800;
+		font-size: 0.95rem;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		border: var(--border-chunky);
+		border-radius: var(--radius-md);
+		text-decoration: none;
+		transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
+	}
+
+	.chunky-link-btn.sm-link {
+		padding: 8px 14px;
+		font-size: 0.85rem;
+		border-radius: var(--radius-sm);
+	}
+
+	.chunky-link-btn.neutral-link {
+		background-color: var(--bg-surface-elevated);
+		color: var(--text-primary);
+		box-shadow: 0 4px 0 var(--border-color);
+	}
+
+	.chunky-link-btn.purple-link {
+		background-color: var(--brand-primary);
+		color: var(--brand-text);
+		box-shadow: 0 6px 0 var(--brand-shadow);
+	}
+
+	.chunky-link-btn:active {
+		transform: translateY(2px) scale(0.98);
+	}
+
 	.header-left {
 		display: flex;
 		align-items: center;
 		gap: 16px;
 		min-width: 0;
-	}
-
-	.back-link {
-		text-decoration: none;
-		flex-shrink: 0;
 	}
 
 	.club-title-group {
@@ -696,10 +724,6 @@ function closeDiscussionsModal() {
 		flex-wrap: wrap;
 	}
 
-	.retailer-link {
-		text-decoration: none;
-	}
-
 	.empty-state-content {
 		display: flex;
 		flex-direction: column;
@@ -970,7 +994,7 @@ function closeDiscussionsModal() {
 		}
 
 		:global(.cycle-actions button),
-		:global(.cycle-actions .retailer-link) {
+		.cycle-actions .chunky-link-btn {
 			width: 100%;
 		}
 

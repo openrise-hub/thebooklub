@@ -20,6 +20,8 @@ import { type AdvancedCriteriaKey, CRITERIA_METADATA } from "$lib/constants/rati
 import { ROUTES } from "$lib/constants/routes";
 import { type MessageKey, t } from "$lib/i18n";
 import type { Review } from "$lib/types/review";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/svelte/tabs";
+import { toast } from "@ui-sdk/svelte/toast";
 import { onDestroy } from "svelte";
 import type { PageData } from "./$types";
 
@@ -112,6 +114,7 @@ function handleReviewSubmitted(newReview: Review) {
 	averageRating = calculateAverageRating(reviewsList);
 	criteriaAverages = calculateCriteriaAverages(reviewsList);
 	totalReviewsCount = reviewsList.length;
+	toast.success("Review published");
 }
 
 const tabKeys: Record<string, MessageKey> = {
@@ -383,30 +386,30 @@ onDestroy(() => {
 			{/if}
 
 			<section class="tabs-section">
-				<div class="tabs-nav" role="tablist">
-					{#each tabIds as tabId}
-						<button
-							type="button"
-							role="tab"
-							id="tab-{tabId}"
-							aria-selected={activeTab === tabId}
-							aria-controls="panel-{tabId}"
-							class="tab-button"
-							class:active={activeTab === tabId}
-							onclick={() => (activeTab = tabId)}
-						>
-							<span class="tab-label">{t(tabKeys[tabId])}</span>
-						</button>
-					{/each}
-				</div>
-
-				<div
-					id="panel-{activeTab}"
-					role="tabpanel"
-					aria-labelledby="tab-{activeTab}"
-					class="tab-content-panel"
+				<Tabs
+					value={activeTab}
+					onValueChange={(next) => {
+						if (
+							next === "discussion" ||
+							next === "reviews" ||
+							next === "selection" ||
+							next === "history" ||
+							next === "settings"
+						) {
+							activeTab = next;
+						}
+					}}
 				>
-					<Card padding="lg">
+					<TabsList aria-label="Club sections" class="booklub-tabs-nav">
+						{#each tabIds as tabId (tabId)}
+							<TabsTab value={tabId} class="booklub-tab-button">
+								<span class="tab-label">{t(tabKeys[tabId])}</span>
+							</TabsTab>
+						{/each}
+					</TabsList>
+
+					<TabsPanel value={activeTab} class="booklub-tab-content-panel">
+						<Card padding="lg">
 						{#if activeTab === "discussion"}
 							{#if data.activeCycle}
 								<DiscussionFeed
@@ -606,7 +609,8 @@ onDestroy(() => {
 							{/await}
 						{/if}
 					</Card>
-				</div>
+					</TabsPanel>
+				</Tabs>
 			</section>
 		</div>
 	</main>
@@ -686,6 +690,8 @@ onDestroy(() => {
 <style>
 	.dashboard-page {
 		min-height: 100vh;
+		width: 100%;
+		max-width: 100%;
 		display: flex;
 		flex-direction: column;
 		background-color: var(--bg-primary);
@@ -695,10 +701,11 @@ onDestroy(() => {
 	.dashboard-header {
 		background-color: var(--bg-surface);
 		border-bottom: var(--border-chunky);
-		padding: 14px 24px;
+		padding: 12px 16px;
 		position: sticky;
 		top: 0;
 		z-index: 50;
+		width: 100%;
 	}
 
 	.header-container {
@@ -779,8 +786,9 @@ onDestroy(() => {
 	.header-right {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		flex-shrink: 0;
+		gap: 8px;
+		min-width: 0;
+		max-width: 100%;
 		flex-wrap: wrap;
 	}
 
@@ -803,11 +811,15 @@ onDestroy(() => {
 
 	.dashboard-main {
 		flex: 1;
-		padding: 32px 20px;
+		width: 100%;
+		min-width: 0;
+		padding: 24px 16px;
 	}
 
 	.dashboard-content {
 		max-width: 1140px;
+		width: 100%;
+		min-width: 0;
 		margin: 0 auto;
 		display: flex;
 		flex-direction: column;
@@ -996,17 +1008,28 @@ onDestroy(() => {
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
+		min-width: 0;
+		width: 100%;
 	}
 
-	.tabs-nav {
+	.tabs-section :global([data-slot="tabs"]) {
+		min-width: 0;
+		width: 100%;
+		max-width: 100%;
+	}
+
+	:global(.booklub-tabs-nav) {
 		display: flex;
 		align-items: center;
 		gap: 8px;
+		max-width: 100%;
 		overflow-x: auto;
-		padding-bottom: 4px;
+		-webkit-overflow-scrolling: touch;
+		padding-bottom: 6px;
+		margin-bottom: 12px;
 	}
 
-	.tab-button {
+	:global(.booklub-tab-button) {
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
@@ -1022,19 +1045,22 @@ onDestroy(() => {
 		color: var(--text-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.02em;
-		transition: transform 0.08s ease, background-color 0.1s ease, color 0.1s ease;
+		transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out),
+			color 140ms var(--ease-out);
 		white-space: nowrap;
 		min-height: 44px;
 	}
 
-	.tab-button:hover {
-		transform: translateY(-2px);
-		color: var(--text-primary);
+	@media (hover: hover) and (pointer: fine) {
+		:global(.booklub-tab-button:hover) {
+			transform: translateY(-2px);
+			color: var(--text-primary);
+		}
 	}
 
-	.tab-button.active {
+	:global(.booklub-tab-button[data-selected]) {
 		background-color: var(--brand-primary);
-		color: #ffffff;
+		color: var(--brand-text);
 		border-color: var(--border-color);
 		box-shadow: 0 4px 0 var(--brand-shadow);
 	}

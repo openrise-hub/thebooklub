@@ -7,6 +7,7 @@ import {
 	formatQrFilename,
 	generateQrPngDataUrl,
 } from "$lib/utils/qrcode";
+import { toast } from "@ui-sdk/svelte/toast";
 import { onDestroy } from "svelte";
 import Button from "./Button.svelte";
 import Modal from "./Modal.svelte";
@@ -66,6 +67,7 @@ async function handleCopy() {
 	const success = await copyToClipboard(inviteUrl);
 	if (success) {
 		copied = true;
+		toast.success("Invite link copied");
 		if (copyTimeoutId) clearTimeout(copyTimeoutId);
 		copyTimeoutId = setTimeout(() => {
 			copied = false;

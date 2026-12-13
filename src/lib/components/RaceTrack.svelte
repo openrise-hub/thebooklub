@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type RaceMember, formatRacerTooltip, groupMembersByPosition } from "$lib/club/progress";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/svelte/tooltip";
 import Avatar from "./Avatar.svelte";
 
 interface Props {
@@ -7,7 +8,7 @@ interface Props {
 	totalPages: number;
 }
 
-let { members = [], totalPages = 1 }: Props = $props();
+const { members = [], totalPages = 1 }: Props = $props();
 
 const checkpoints = [
 	{ label: "Start", percent: 0 },
@@ -17,7 +18,13 @@ const checkpoints = [
 	{ label: "Finish", percent: 100 },
 ];
 
-const racerGroups = $derived(groupMembersByPosition(members, totalPages));
+const safeTotalPages = $derived(Math.max(1, totalPages));
+const racerGroups = $derived(groupMembersByPosition(members, safeTotalPages));
+const leadPage = $derived(
+	members.length > 0
+		? Math.min(safeTotalPages, Math.max(0, ...members.map((m) => m.currentPage)))
+		: 0,
+);
 </script>
 
 <div class="race-track-wrapper" aria-label="Social Reading Race Track">
@@ -40,42 +47,52 @@ const racerGroups = $derived(groupMembersByPosition(members, totalPages));
 			class="track-bar"
 			role="progressbar"
 			aria-valuemin={0}
-			aria-valuemax={Math.max(1, totalPages)}
+			aria-valuemax={safeTotalPages}
+			aria-valuenow={leadPage}
 			aria-label="Reading progress race"
 		>
-			{#each checkpoints as point}
+			{#each checkpoints as point (point.percent)}
 				<div class="checkpoint-line" style="left: {point.percent}%;">
-					<span class="checkpoint-label">{point.label}</span>
+					<span
+						class="checkpoint-label"
+						class:is-start={point.percent === 0}
+						class:is-end={point.percent === 100}
+					>
+						{point.label}
+					</span>
 				</div>
 			{/each}
 
 			<div class="racers-layer" aria-label="Racers on track">
 				{#each racerGroups as group (group.page)}
-					{@const tooltip = formatRacerTooltip(group.members, group.page, totalPages, group.percent)}
-					<button
-						type="button"
-						class="racer-cluster-node"
-						class:is-tie={group.members.length > 1}
-						style="left: calc({group.percent}% - 18px);"
-						aria-label="{tooltip.title}: {tooltip.subtitle}"
+					{@const tooltip = formatRacerTooltip(group.members, group.page, safeTotalPages, group.percent)}
+					<div
+						class="racer-position-anchor"
+						style="left: clamp(22px, {group.percent}%, calc(100% - 22px));"
 					>
-						<div class="avatar-stack">
-							{#each group.members as member, idx (member.id)}
-								<div class="stacked-avatar-wrapper" style="z-index: {idx + 1};">
-									<Avatar
-										src={member.avatarUrl}
-										username={member.username}
-										size="sm"
-									/>
+						<Tooltip delay={150} toggleable>
+							<TooltipTrigger
+								class={`racer-cluster-node ${group.members.length > 1 ? "is-tie" : ""}`.trim()}
+								aria-label={`${tooltip.title}: ${tooltip.subtitle}`}
+							>
+								<div class="avatar-stack">
+									{#each group.members as member, idx (member.id)}
+										<div class="stacked-avatar-wrapper" style="z-index: {idx + 1};">
+											<Avatar
+												src={member.avatarUrl}
+												username={member.username}
+												size="sm"
+											/>
+										</div>
+									{/each}
 								</div>
-							{/each}
-						</div>
-
-						<div class="racer-tooltip" role="tooltip">
-							<span class="tooltip-name">{tooltip.title}</span>
-							<span class="tooltip-page">{tooltip.subtitle}</span>
-						</div>
-					</button>
+							</TooltipTrigger>
+							<TooltipContent side="top" sideOffset={8} collisionPadding={12} class="booklub-racer-tooltip">
+								<span class="tooltip-name">{tooltip.title}</span>
+								<span class="tooltip-page">{tooltip.subtitle}</span>
+							</TooltipContent>
+						</Tooltip>
+					</div>
 				{/each}
 			</div>
 		</div>
@@ -107,7 +124,7 @@ const racerGroups = $derived(groupMembersByPosition(members, totalPages));
 	.race-icon {
 		display: flex;
 		align-items: center;
-		color: var(--color-yellow);
+		color: var(--color-yellow-base);
 	}
 
 	.race-title {
@@ -125,6 +142,7 @@ const racerGroups = $derived(groupMembersByPosition(members, totalPages));
 		font-size: 0.85rem;
 		font-weight: 700;
 		color: var(--text-muted);
+		font-variant-numeric: tabular-nums;
 	}
 
 	.track-card {
@@ -132,13 +150,13 @@ const racerGroups = $derived(groupMembersByPosition(members, totalPages));
 		border: var(--border-chunky);
 		border-radius: var(--radius-lg);
 		box-shadow: 0 4px 0 var(--border-color);
-		padding: 36px 20px 24px 20px;
+		padding: 36px 24px 24px 24px;
 		position: relative;
 	}
 
 	.track-bar {
 		position: relative;
-		height: 40px;
+		height: 44px;
 		background-color: var(--bg-surface-elevated);
 		border: 2.5px solid var(--border-color);
 		border-radius: var(--radius-md);
@@ -168,62 +186,84 @@ const racerGroups = $derived(groupMembersByPosition(members, totalPages));
 		white-space: nowrap;
 	}
 
+	.checkpoint-label.is-start {
+		left: 0;
+		transform: none;
+	}
+
+	.checkpoint-label.is-end {
+		left: auto;
+		right: 0;
+		transform: none;
+	}
+
 	.racers-layer {
 		position: absolute;
-		top: 0;
-		left: 0;
-		right: 0;
-		bottom: 0;
+		inset: 0;
 	}
 
-	.racer-cluster-node {
+	.racer-position-anchor {
 		position: absolute;
-		top: -4px;
+		top: 50%;
+		transform: translate(-50%, -50%);
+		z-index: 5;
+	}
+
+	.racer-position-anchor:hover,
+	.racer-position-anchor:focus-within {
+		z-index: 30;
+	}
+
+	:global(.racer-cluster-node) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 44px;
+		min-height: 44px;
 		background: none;
 		border: none;
-		padding: 0;
+		padding: 4px;
+		border-radius: 999px;
 		cursor: pointer;
-		outline: none;
-		z-index: 5;
-		transition: transform 0.15s ease, z-index 0.1s ease;
+		transition: transform 150ms var(--ease-out);
 	}
 
-	.racer-cluster-node:hover,
-	.racer-cluster-node:focus-visible {
-		transform: scale(1.15) translateY(-6px);
-		z-index: 30;
+	@media (hover: hover) and (pointer: fine) {
+		:global(.racer-cluster-node:hover) {
+			transform: scale(1.12) translateY(-4px);
+		}
+	}
+
+	:global(.racer-cluster-node:focus-visible) {
+		transform: scale(1.12) translateY(-4px);
 	}
 
 	.avatar-stack {
 		display: flex;
 		flex-direction: column-reverse;
 		align-items: center;
-		margin-top: -6px;
 	}
 
 	.stacked-avatar-wrapper {
 		margin-top: -12px;
-		transition: transform 0.1s ease;
+		transition: margin-top 120ms var(--ease-out);
 	}
 
 	.stacked-avatar-wrapper:last-child {
 		margin-top: 0;
 	}
 
-	.racer-cluster-node:hover .stacked-avatar-wrapper,
-	.racer-cluster-node:focus-visible .stacked-avatar-wrapper {
+	:global(.racer-cluster-node:hover) .stacked-avatar-wrapper,
+	:global(.racer-cluster-node:focus-visible) .stacked-avatar-wrapper {
 		margin-top: -4px;
 	}
 
-	.racer-tooltip {
-		position: absolute;
-		bottom: 100%;
-		left: 50%;
-		transform: translateX(-50%) translateY(-6px);
+	:global(.booklub-racer-tooltip) {
 		background-color: var(--text-primary);
 		color: var(--bg-surface);
 		padding: 6px 10px;
 		border-radius: var(--radius-sm);
+		border: 2px solid var(--border-color);
 		font-family: var(--font-sans);
 		font-size: 0.75rem;
 		font-weight: 700;
@@ -231,17 +271,19 @@ const racerGroups = $derived(groupMembersByPosition(members, totalPages));
 		flex-direction: column;
 		align-items: center;
 		white-space: nowrap;
-		pointer-events: none;
-		opacity: 0;
-		transition: opacity 0.15s ease, transform 0.15s ease;
 		box-shadow: 0 4px 0 var(--border-color);
-		z-index: 40;
+		transform-origin: var(--transform-origin);
+		transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out);
 	}
 
-	.racer-cluster-node:hover .racer-tooltip,
-	.racer-cluster-node:focus-visible .racer-tooltip {
-		opacity: 1;
-		transform: translateX(-50%) translateY(-12px);
+	:global(.booklub-racer-tooltip[data-starting-style]),
+	:global(.booklub-racer-tooltip[data-ending-style]) {
+		opacity: 0;
+		transform: scale(0.95);
+	}
+
+	:global(.booklub-racer-tooltip[data-instant]) {
+		transition-duration: 0ms;
 	}
 
 	.tooltip-name {
@@ -249,13 +291,14 @@ const racerGroups = $derived(groupMembersByPosition(members, totalPages));
 	}
 
 	.tooltip-page {
-		opacity: 0.85;
+		opacity: 0.88;
 		font-size: 0.7rem;
+		font-variant-numeric: tabular-nums;
 	}
 
 	@media (max-width: 600px) {
 		.track-card {
-			padding: 30px 12px 20px 12px;
+			padding: 32px 14px 20px 14px;
 		}
 
 		.checkpoint-label {
