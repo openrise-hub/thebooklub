@@ -1,5 +1,6 @@
 <script lang="ts">
 import { COPY_FEEDBACK_DURATION_MS } from "$lib/constants/qr";
+import { useI18n } from "$lib/i18n";
 import {
 	buildClubInviteUrl,
 	copyToClipboard,
@@ -21,6 +22,7 @@ interface Props {
 }
 
 const { isOpen = false, clubName, inviteCode, origin = "", onclose }: Props = $props();
+const { t } = useI18n();
 
 let qrDataUrl = $state("");
 let isGenerating = $state(false);
@@ -67,7 +69,7 @@ async function handleCopy() {
 	const success = await copyToClipboard(inviteUrl);
 	if (success) {
 		copied = true;
-		toast.success("Invite link copied");
+		toast.success(t("qr_link_copied"));
 		if (copyTimeoutId) clearTimeout(copyTimeoutId);
 		copyTimeoutId = setTimeout(() => {
 			copied = false;
@@ -97,7 +99,7 @@ onDestroy(() => {
 });
 </script>
 
-<Modal {isOpen} title="Club Invite QR Code" {onclose}>
+<Modal {isOpen} title={t("qr_modal_title")} {onclose}>
 	<div class="qr-modal-content">
 		<div class="club-info-header">
 			<h3 class="club-name-label">{clubName}</h3>

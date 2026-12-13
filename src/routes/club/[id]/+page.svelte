@@ -18,7 +18,7 @@ import SelectionPoll from "$lib/components/SelectionPoll.svelte";
 import ThemeSwitch from "$lib/components/ThemeSwitch.svelte";
 import { type AdvancedCriteriaKey, CRITERIA_METADATA } from "$lib/constants/ratings";
 import { ROUTES } from "$lib/constants/routes";
-import { type MessageKey, t } from "$lib/i18n";
+import { type MessageKey, useI18n } from "$lib/i18n";
 import type { Review } from "$lib/types/review";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/svelte/tabs";
 import { toast } from "@ui-sdk/svelte/toast";
@@ -26,6 +26,7 @@ import { onDestroy } from "svelte";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
+const { t } = useI18n();
 
 let isPdfReaderOpen = $state(false);
 let isReviewModalOpen = $state(false);
@@ -114,7 +115,7 @@ function handleReviewSubmitted(newReview: Review) {
 	averageRating = calculateAverageRating(reviewsList);
 	criteriaAverages = calculateCriteriaAverages(reviewsList);
 	totalReviewsCount = reviewsList.length;
-	toast.success("Review published");
+	toast.success(t("dashboard_review_published"));
 }
 
 const tabKeys: Record<string, MessageKey> = {
@@ -226,7 +227,7 @@ onDestroy(() => {
 </script>
 
 <svelte:head>
-	<title>{data.club.name} - Dashboard</title>
+	<title>{data.club.name} - {t("nav_dashboard")}</title>
 </svelte:head>
 
 <div class="dashboard-page">
@@ -250,7 +251,11 @@ onDestroy(() => {
 							{data.club.inviteCode}
 						</button>
 						<span class="badge cadence-badge">
-							{data.club.cadence} cadence
+							{data.club.cadence === "weekly"
+								? t("cadence_weekly")
+								: data.club.cadence === "monthly"
+									? t("cadence_monthly")
+									: t("cadence_custom")}
 						</span>
 					</div>
 				</div>
@@ -400,7 +405,7 @@ onDestroy(() => {
 						}
 					}}
 				>
-					<TabsList aria-label="Club sections" class="booklub-tabs-nav">
+					<TabsList aria-label={t("dashboard_sections_aria")} class="booklub-tabs-nav">
 						{#each tabIds as tabId (tabId)}
 							<TabsTab value={tabId} class="booklub-tab-button">
 								<span class="tab-label">{t(tabKeys[tabId])}</span>
@@ -422,14 +427,14 @@ onDestroy(() => {
 								/>
 							{:else}
 								<div class="panel-placeholder">
-									<h3 class="panel-heading">No Active Reading Cycle</h3>
+									<h3 class="panel-heading">{t("dashboard_no_active_cycle")}</h3>
 									<p class="panel-text">
-										Discussions will unlock when a new reading cycle begins.
+										{t("dashboard_discussions_unlock")}
 									</p>
 									{#if data.club.userRole === "admin"}
 										<div class="panel-cta">
 											<a href={ROUTES.CLUB_SELECT(data.club.id)} class="action-link-btn purple">
-												Choose Next Book &rarr;
+												{t("dashboard_choose_next_book")} &rarr;
 											</a>
 										</div>
 									{/if}
@@ -450,8 +455,8 @@ onDestroy(() => {
 												<span class="score-max">/ 5.0</span>
 											</div>
 											<div class="score-meta">
-												<h3 class="reviews-title">Club Book Reviews</h3>
-												<p class="reviews-count">{totalReviewsCount} reviews submitted</p>
+												<h3 class="reviews-title">{t("dashboard_club_reviews_title")}</h3>
+												<p class="reviews-count">{t("dashboard_reviews_submitted", { count: totalReviewsCount })}</p>
 											</div>
 										</div>
 
@@ -460,7 +465,7 @@ onDestroy(() => {
 											size="md"
 											onclick={() => (isReviewModalOpen = true)}
 										>
-											Rate this Book &rarr;
+											{t("dashboard_rate_this_book")} &rarr;
 										</Button>
 									</div>
 
@@ -539,13 +544,13 @@ onDestroy(() => {
 							<div class="selection-tab-panel">
 								<div class="selection-tab-header">
 									<div>
-										<h3 class="panel-heading">Book Selection Polls &amp; Roulette</h3>
+										<h3 class="panel-heading">{t("dashboard_selection_panel_title")}</h3>
 										<p class="panel-text">
-											Pick your club's next book via live roulette spin or secret timed ballot.
+											{t("dashboard_selection_panel_desc")}
 										</p>
 									</div>
 									<a href={ROUTES.CLUB_SELECT(data.club.id)} class="action-link-btn purple">
-										Open Selection Hub &rarr;
+										{t("dashboard_open_selection_hub")} &rarr;
 									</a>
 								</div>
 
@@ -572,23 +577,23 @@ onDestroy(() => {
 								{:else}
 									<div class="panel-placeholder">
 										<p class="panel-text">
-											No active ballot or nominated books yet. Add at least 2 candidates in the Selection Hub to spin the wheel or open a poll.
+											{t("dashboard_no_candidates_yet")}
 										</p>
 									</div>
 								{/if}
 							</div>
 						{:else if activeTab === "history"}
 							<div class="panel-placeholder">
-								<h3 class="panel-heading">Past Cycles Archive</h3>
+								<h3 class="panel-heading">{t("dashboard_history_panel_title")}</h3>
 								<p class="panel-text">
-									Browse past completed books, member reviews, rubrics, and discussion logs in read-only archive mode.
+									{t("dashboard_history_panel_desc")}
 								</p>
 								<div class="panel-cta-row">
 									<a href={ROUTES.CLUB_HISTORY(data.club.id)} class="action-link-btn purple">
-										Open Full History Archive &rarr;
+										{t("dashboard_open_full_history")} &rarr;
 									</a>
 									<Button variant="blue" size="md" onclick={() => (isExportModalOpen = true)}>
-										Export Club Data
+										{t("dashboard_export_club_data")}
 									</Button>
 								</div>
 							</div>
@@ -671,7 +676,7 @@ onDestroy(() => {
 {#if isSocialModalOpen && data.activeCycle}
 	<Modal
 		isOpen={isSocialModalOpen}
-		title="Share Book Card"
+		title={t("dashboard_share_book_card")}
 		onclose={() => (isSocialModalOpen = false)}
 	>
 		{#await import("$lib/components/SocialCard.svelte") then { default: SocialCard }}

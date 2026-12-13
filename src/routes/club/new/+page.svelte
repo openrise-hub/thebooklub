@@ -8,8 +8,9 @@ import ThemeSwitch from "$lib/components/ThemeSwitch.svelte";
 import { CADENCE_TYPES, type CadenceType } from "$lib/constants/cadence";
 import { CLUB_NAME_MAX_LENGTH, CLUB_NAME_MIN_LENGTH } from "$lib/constants/club";
 import { ROUTES } from "$lib/constants/routes";
-import { t } from "$lib/i18n";
+import { useI18n } from "$lib/i18n";
 
+const { t } = useI18n();
 let clubName = $state("");
 let selectedCadence = $state<CadenceType>("weekly");
 let advancedReviews = $state(false);
@@ -171,7 +172,7 @@ async function handleCreateClub(event: SubmitEvent) {
 								</span>
 							</div>
 							<div class="toggle-switch-badge">
-								{advancedReviews ? t("cadence_status_active").toUpperCase() : "STANDARD"}
+								{advancedReviews ? t("cadence_status_active").toUpperCase() : t("common_standard").toUpperCase()}
 							</div>
 						</button>
 					</div>
@@ -183,7 +184,7 @@ async function handleCreateClub(event: SubmitEvent) {
 						</div>
 						<div class="code-info-card">
 							<p class="code-info-text">
-								A unique 8-character invite code and shareable QR code will be generated automatically when you create your club.
+								{t("wizard_invite_code_auto_hint")}
 							</p>
 						</div>
 					</div>

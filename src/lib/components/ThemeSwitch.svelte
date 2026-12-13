@@ -1,9 +1,10 @@
 <script lang="ts">
 import { DEFAULT_THEME, STORAGE_KEYS, THEMES, type Theme } from "$lib/constants/ui";
-import { type MessageKey, t } from "$lib/i18n";
+import { type MessageKey, useI18n } from "$lib/i18n";
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/svelte/segmented-control";
 import { onMount } from "svelte";
 
+const { t } = useI18n();
 let currentTheme = $state<Theme>(DEFAULT_THEME);
 
 onMount(() => {

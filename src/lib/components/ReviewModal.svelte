@@ -7,6 +7,7 @@ import {
 	REVIEW_COMMENT_MAX_LENGTH,
 } from "$lib/constants/ratings";
 import { ROUTES } from "$lib/constants/routes";
+import { useI18n } from "$lib/i18n";
 import type { Review, ReviewCriteriaScores, ReviewPostResponse } from "$lib/types/review";
 import { Radio, RadioGroup } from "@ui-sdk/svelte/radio";
 import Button from "./Button.svelte";
@@ -37,6 +38,7 @@ const {
 	onclose,
 	onsubmit,
 }: Props = $props();
+const { t } = useI18n();
 
 let rating = $state(4.0);
 let comment = $state("");
@@ -123,16 +125,16 @@ async function handleSubmitReview(event: SubmitEvent) {
 }
 </script>
 
-<Modal {isOpen} title="Rate & Review Book" {onclose}>
+<Modal {isOpen} title={t("ratings_modal_title")} {onclose}>
 	{#snippet children()}
 		<form id="review-modal-form" onsubmit={handleSubmitReview} class="review-form">
 			<div class="book-banner">
-				<span class="book-banner-label">Reviewing:</span>
+				<span class="book-banner-label">{t("ratings_reviewing_label")}</span>
 				<span class="book-banner-title">{bookTitle}</span>
 			</div>
 
 			<div class="rating-picker-section">
-				<span class="rating-section-title">Overall Star Rating</span>
+				<span class="rating-section-title">{t("ratings_overall_label")}</span>
 				<RadioGroup
 					value={String(rating)}
 					onValueChange={(next) => {
@@ -166,8 +168,8 @@ async function handleSubmitReview(event: SubmitEvent) {
 			{#if enableAdvancedCriteria}
 				<div class="advanced-rubric-section">
 					<div class="rubric-header">
-						<span class="rating-section-title">Detailed Rubric Ratings</span>
-						<span class="rubric-hint">Score each dimension from 1 to 5</span>
+						<span class="rating-section-title">{t("ratings_rubric_header")}</span>
+						<span class="rubric-hint">{t("ratings_rubric_hint")}</span>
 					</div>
 
 					<div class="criteria-grid">
@@ -211,12 +213,12 @@ async function handleSubmitReview(event: SubmitEvent) {
 
 			<div class="comment-section">
 				<label for="review-comment-input" class="comment-label">
-					Written Review <span class="optional-tag">(Optional)</span>
+					{t("ratings_notes_label")} <span class="optional-tag">{t("common_optional")}</span>
 				</label>
 				<textarea
 					id="review-comment-input"
 					bind:value={comment}
-					placeholder="What did you think of the plot, characters, or reading experience?"
+					placeholder={t("ratings_notes_placeholder")}
 					rows="4"
 					maxlength={REVIEW_COMMENT_MAX_LENGTH + 20}
 					class="comment-textarea"
@@ -245,7 +247,7 @@ async function handleSubmitReview(event: SubmitEvent) {
 
 	{#snippet footer()}
 		<Button variant="neutral" size="md" onclick={onclose} disabled={isSubmitting}>
-			Cancel
+			{t("common_cancel")}
 		</Button>
 		<Button
 			type="submit"
@@ -255,9 +257,9 @@ async function handleSubmitReview(event: SubmitEvent) {
 			disabled={isSubmitting || isOverLimit}
 		>
 			{#if isSubmitting}
-				Saving Review...
+				{t("ratings_submitting")}
 			{:else}
-				Submit Review &rarr;
+				{t("ratings_submit_button")} &rarr;
 			{/if}
 		</Button>
 	{/snippet}

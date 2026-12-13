@@ -1,6 +1,6 @@
 <script lang="ts">
 import { isSpoiler } from "$lib/club/discussion";
-import { t } from "$lib/i18n";
+import { useI18n } from "$lib/i18n";
 
 interface Props {
 	content: string;
@@ -10,6 +10,7 @@ interface Props {
 }
 
 const { content, pageReference, currentUserPage = 0, initialRevealed = false }: Props = $props();
+const { t } = useI18n();
 
 let isManuallyRevealed = $state(false);
 

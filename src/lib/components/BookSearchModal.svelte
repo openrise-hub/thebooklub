@@ -1,7 +1,7 @@
 <script lang="ts">
 import { SEARCH_DEBOUNCE_MS } from "$lib/constants/cadence";
 import { ROUTES } from "$lib/constants/routes";
-import { t } from "$lib/i18n";
+import { useI18n } from "$lib/i18n";
 import type { BookSearchResponse, NormalizedBook } from "$lib/types/book";
 import { sanitizeHttpUrl } from "$lib/utils/url";
 import { onDestroy } from "svelte";
@@ -16,6 +16,7 @@ interface Props {
 }
 
 let { isOpen = false, onclose, onselect }: Props = $props();
+const { t } = useI18n();
 
 let searchQuery = $state("");
 let isSearching = $state(false);

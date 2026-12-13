@@ -19,6 +19,7 @@ import {
 	POLL_DURATION_PRESETS_HOURS,
 	type SelectionMode,
 } from "$lib/constants/selection";
+import { useI18n } from "$lib/i18n";
 import type { NormalizedBook } from "$lib/types/book";
 import { Radio, RadioGroup } from "@ui-sdk/svelte/radio";
 import { toast } from "@ui-sdk/svelte/toast";
@@ -30,6 +31,7 @@ interface Props {
 }
 
 const { data }: Props = $props();
+const { t } = useI18n();
 
 let selectedMode = $state<SelectionMode>(
 	untrack(() => (data.activePoll ? "poll" : DEFAULT_SELECTION_MODE)),
@@ -182,7 +184,7 @@ async function handleActivateWinner(winner: CandidateBook | PollCandidate) {
 			launchError = result.error || "Failed to activate reading cycle";
 			return;
 		}
-		toast.success("Reading cycle activated", { description: winner.title });
+		toast.success(t("selection_cycle_activated"), { description: winner.title });
 		await goto(ROUTES.CLUB_DASHBOARD(data.clubId));
 	} catch (err) {
 		launchError = err instanceof Error ? err.message : "Network error activating cycle";
@@ -206,20 +208,20 @@ function handleTiebreaker(tied: PollCandidate[]) {
 </script>
 
 <svelte:head>
-	<title>Book Selection Hub - {data.club.name}</title>
+	<title>{t("selection_hub_title")} - {data.club.name}</title>
 </svelte:head>
 
 <div class="selection-page-wrapper">
 	<header class="selection-hub-header">
 		<div class="header-breadcrumbs">
 			<a href={ROUTES.CLUB_DASHBOARD(data.clubId)} class="back-link">
-				&larr; Return to Dashboard
+				&larr; {t("selection_return_dashboard")}
 			</a>
 		</div>
 
-		<h1 class="hub-title">Book Selection Hub</h1>
+		<h1 class="hub-title">{t("selection_hub_title")}</h1>
 		<p class="hub-sub">
-			Nominate titles and choose how your club will pick the next read: synchronous arcade roulette or a timed ballot poll.
+			{t("selection_hub_subtitle")}
 		</p>
 	</header>
 
@@ -228,10 +230,10 @@ function handleTiebreaker(tied: PollCandidate[]) {
 			<section class="live-stage-card">
 				<div class="stage-top-bar">
 					<h2 class="section-heading">
-						{tiebreakerCandidates ? "Tie-Breaker Roulette" : "Live Roulette Spin"}
+						{tiebreakerCandidates ? t("selection_tiebreaker_roulette") : t("selection_live_roulette")}
 					</h2>
 					<Button variant="neutral" size="sm" onclick={() => (activeStage = "setup")}>
-						Edit Nominations
+						{t("selection_edit_nominations")}
 					</Button>
 				</div>
 				{#if launchError}
@@ -247,10 +249,10 @@ function handleTiebreaker(tied: PollCandidate[]) {
 		{:else if activeStage === "poll" && livePoll}
 			<section class="live-stage-card">
 				<div class="stage-top-bar">
-					<h2 class="section-heading">Active Club Ballot</h2>
+					<h2 class="section-heading">{t("selection_active_ballot")}</h2>
 					{#if data.club.isAdmin}
 						<Button variant="neutral" size="sm" onclick={() => (activeStage = "setup")}>
-							Configure New Session
+							{t("selection_configure_new")}
 						</Button>
 					{/if}
 				</div>
@@ -271,7 +273,7 @@ function handleTiebreaker(tied: PollCandidate[]) {
 
 		<div class="selection-main-grid">
 			<section class="selection-config-card">
-				<h2 class="section-heading">1. Choose Selection Mode</h2>
+				<h2 class="section-heading">{t("selection_choose_mode")}</h2>
 
 				<RadioGroup
 					value={selectedMode}
@@ -280,7 +282,7 @@ function handleTiebreaker(tied: PollCandidate[]) {
 							selectedMode = next;
 						}
 					}}
-					aria-label="Selection Mode"
+					aria-label={t("selection_choose_mode")}
 					class="booklub-mode-selector-grid"
 				>
 					<Radio value="roulette" class="booklub-mode-card">
@@ -290,8 +292,8 @@ function handleTiebreaker(tied: PollCandidate[]) {
 							</svg>
 						</div>
 						<div class="mode-text">
-							<h3 class="mode-title">Mode A: Roulette Wheel</h3>
-							<p class="mode-desc">Live synchronized spinning wheel with instant arcade winner reveal.</p>
+							<h3 class="mode-title">{t("selection_roulette_mode")}</h3>
+							<p class="mode-desc">{t("selection_roulette_desc")}</p>
 						</div>
 					</Radio>
 
@@ -302,15 +304,15 @@ function handleTiebreaker(tied: PollCandidate[]) {
 							</svg>
 						</div>
 						<div class="mode-text">
-							<h3 class="mode-title">Mode B: Timed Ballot Poll</h3>
-							<p class="mode-desc">Secret ballot voting with live countdown timer and masked vote tallies.</p>
+							<h3 class="mode-title">{t("selection_poll_mode")}</h3>
+							<p class="mode-desc">{t("selection_poll_desc")}</p>
 						</div>
 					</Radio>
 				</RadioGroup>
 
 				{#if selectedMode === "poll"}
 					<div class="poll-settings-box">
-						<h3 class="subsection-heading">Voting Duration</h3>
+						<h3 class="subsection-heading">{t("selection_voting_duration")}</h3>
 						<div class="duration-presets-row">
 							{#each POLL_DURATION_PRESETS_HOURS as hours}
 								<button
@@ -353,7 +355,9 @@ function handleTiebreaker(tied: PollCandidate[]) {
 							<span>Only Club Admins Can Launch Selection</span>
 						{:else}
 							<span>
-								Launch {selectedMode === "roulette" ? "Roulette Wheel" : "Timed Ballot"} ({candidates.length} Books)
+								{selectedMode === "roulette"
+									? t("selection_launch_roulette", { count: candidates.length })
+									: t("selection_launch_poll", { count: candidates.length })}
 							</span>
 						{/if}
 					</Button>
@@ -361,7 +365,7 @@ function handleTiebreaker(tied: PollCandidate[]) {
 			</section>
 
 			<section class="nomination-tray-section">
-				<h2 class="section-heading">2. Nominate Candidate Books</h2>
+				<h2 class="section-heading">{t("selection_nominate_step")}</h2>
 
 				<NominationTray
 					bind:candidates

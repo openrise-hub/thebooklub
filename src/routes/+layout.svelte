@@ -3,10 +3,10 @@ import "@fontsource-variable/nunito";
 import "@fontsource/poppins/700.css";
 import "@fontsource/poppins/800.css";
 import "../app.css";
-import { t } from "$lib/i18n";
-import { localeState } from "$lib/i18n/state.svelte";
+import { DEFAULT_LOCALE } from "$lib/constants/i18n";
+import { createLocaleContext, translate } from "$lib/i18n";
 import { Toast, ToastClose, ToastDescription, ToastRegion, ToastTitle } from "@ui-sdk/svelte/toast";
-import type { Snippet } from "svelte";
+import { type Snippet, untrack } from "svelte";
 import { ClerkProvider } from "svelte-clerk";
 import type { LayoutData } from "./$types";
 
@@ -17,14 +17,18 @@ interface Props {
 
 const { data, children }: Props = $props();
 
+const localeStore = createLocaleContext(untrack(() => data?.locale ?? DEFAULT_LOCALE));
+
 $effect(() => {
-	if (data?.locale) {
-		localeState.init(data.locale);
+	if (data?.locale && typeof document === "undefined") {
+		localeStore.current = data.locale;
 	}
 });
 </script>
 
-<a href="#main-content" class="skip-link">{t("nav_skip_to_content")}</a>
+<a href="#main-content" class="skip-link">
+	{translate("nav_skip_to_content", undefined, localeStore.current)}
+</a>
 
 {#if data?.authProvider === "clerk" && data?.clerkPublishableKey}
 	<ClerkProvider publishableKey={data.clerkPublishableKey}>
@@ -42,13 +46,17 @@ $effect(() => {
 	</div>
 {/if}
 
-<ToastRegion side="bottom" align="end" aria-label="Notifications">
+<ToastRegion
+	side="bottom"
+	align="end"
+	aria-label={translate("common_notifications", undefined, localeStore.current)}
+>
 	<Toast>
 		<div class="toast-copy">
 			<ToastTitle />
 			<ToastDescription />
 		</div>
-		<ToastClose aria-label="Dismiss notification">✕</ToastClose>
+		<ToastClose aria-label={translate("common_close", undefined, localeStore.current)}>✕</ToastClose>
 	</Toast>
 </ToastRegion>
 
