@@ -294,6 +294,20 @@ onDestroy(() => {
 				</section>
 			{/if}
 
+			{#await import("$lib/components/ReadingSprintBar.svelte") then { default: ReadingSprintBar }}
+				<ReadingSprintBar
+					clubId={data.club.id}
+					currentUserId={signedInUser?.id ?? null}
+					currentPage={userProgress?.page ?? 0}
+					totalPages={data.activeCycle?.book.pageCount || 1}
+					userRole={data.club.userRole}
+					initialSprint={data.initialSprint ?? null}
+					onprogresschange={(nextPage) => {
+						currentMemberPage = nextPage;
+					}}
+				/>
+			{/await}
+
 			<section class="tabs-section">
 				<Tabs
 					value={activeTab}

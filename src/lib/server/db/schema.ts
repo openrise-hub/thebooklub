@@ -292,6 +292,109 @@ export const readingHighlights = sqliteTable(
 	],
 );
 
+export const readingSprints = sqliteTable(
+	"reading_sprints",
+	{
+		id: text("id").primaryKey(),
+		clubId: text("club_id")
+			.notNull()
+			.references(() => clubs.id, { onDelete: "cascade" }),
+		cycleId: text("cycle_id").references(() => readingCycles.id, { onDelete: "set null" }),
+		hostUserId: text("host_user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		hostUsername: text("host_username").notNull(),
+		durationMinutes: integer("duration_minutes").notNull(),
+		startedAt: integer("started_at").notNull(),
+		endsAt: integer("ends_at").notNull(),
+		status: text("status").notNull().default("active"),
+	},
+	(table) => [index("reading_sprints_club_status_idx").on(table.clubId, table.status)],
+);
+
+export const sprintParticipants = sqliteTable(
+	"sprint_participants",
+	{
+		id: text("id").primaryKey(),
+		sprintId: text("sprint_id")
+			.notNull()
+			.references(() => readingSprints.id, { onDelete: "cascade" }),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		username: text("username").notNull(),
+		avatarUrl: text("avatar_url").notNull(),
+		startPage: integer("start_page").notNull().default(0),
+		currentPage: integer("current_page").notNull().default(0),
+		joinedAt: integer("joined_at").notNull(),
+		updatedAt: integer("updated_at").notNull(),
+	},
+	(table) => [
+		uniqueIndex("sprint_participants_sprint_user_unique").on(table.sprintId, table.userId),
+	],
+);
+
+export const clubNightSessions = sqliteTable(
+	"club_night_sessions",
+	{
+		id: text("id").primaryKey(),
+		clubId: text("club_id")
+			.notNull()
+			.references(() => clubs.id, { onDelete: "cascade" }),
+		cycleId: text("cycle_id").references(() => readingCycles.id, { onDelete: "set null" }),
+		hostUserId: text("host_user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		status: text("status").notNull().default("collecting"),
+		revealAt: integer("reveal_at"),
+		reactionsJson: text("reactions_json").notNull().default("{}"),
+		createdAt: integer("created_at").notNull(),
+		updatedAt: integer("updated_at").notNull(),
+	},
+	(table) => [index("club_night_sessions_club_idx").on(table.clubId)],
+);
+
+export const clubNightBallots = sqliteTable(
+	"club_night_ballots",
+	{
+		id: text("id").primaryKey(),
+		sessionId: text("session_id")
+			.notNull()
+			.references(() => clubNightSessions.id, { onDelete: "cascade" }),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		username: text("username").notNull(),
+		avatarUrl: text("avatar_url").notNull(),
+		rating: integer("rating").notNull(),
+		criteriaJson: text("criteria_json").notNull().default("{}"),
+		hotTake: text("hot_take"),
+		lockedAt: integer("locked_at").notNull(),
+	},
+	(table) => [
+		uniqueIndex("club_night_ballots_session_user_unique").on(table.sessionId, table.userId),
+	],
+);
+
+export const clubNightQueue = sqliteTable(
+	"club_night_queue",
+	{
+		id: text("id").primaryKey(),
+		sessionId: text("session_id")
+			.notNull()
+			.references(() => clubNightSessions.id, { onDelete: "cascade" }),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		username: text("username").notNull(),
+		avatarUrl: text("avatar_url").notNull(),
+		topic: text("topic"),
+		status: text("status").notNull().default("waiting"),
+		createdAt: integer("created_at").notNull(),
+	},
+	(table) => [index("club_night_queue_session_idx").on(table.sessionId)],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Club = typeof clubs.$inferSelect;

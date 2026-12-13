@@ -13,6 +13,7 @@ import {
 	users,
 } from "$lib/server/db/schema";
 import { safeJsonParse, safeParseStringArray } from "$lib/server/json";
+import { loadClubSprintState } from "$lib/server/live-state";
 import { loadClubSelectionState } from "$lib/server/selection-loader";
 import type { ReadingCycle } from "$lib/types/cycle";
 import type { DiscussionMessage } from "$lib/types/discussion";
@@ -156,7 +157,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		throw error(access.status, access.error);
 	}
 
-	const [members, allCycles, allReviews, selectionState] = await Promise.all([
+	const [members, allCycles, allReviews, selectionState, initialSprint] = await Promise.all([
 		fetchClubMembers(db, access.club.id, access.role, user),
 		db
 			.select()
@@ -169,6 +170,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			.where(eq(reviews.clubId, access.club.id))
 			.orderBy(desc(reviews.createdAt)),
 		loadClubSelectionState(db, access.club.id, user.id),
+		loadClubSprintState(db, access.club.id),
 	]);
 
 	const activeRow = allCycles.find((c) => c.status === "active");
@@ -257,6 +259,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		},
 		activeCycle,
 		checkpoints,
+		initialSprint,
 		members,
 		initialDiscussions,
 		selectionCandidates: selectionState.candidates,
