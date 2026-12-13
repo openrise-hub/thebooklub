@@ -1,5 +1,5 @@
 {
-	"app_name": "TheBookLub",
+	"app_name": "The Booklub",
 	"app_tagline": "Lean juntos, voten el próximo libro y comenten sin spoilers.",
 	"common_join": "Unirse",
 	"common_create": "Crear",
@@ -535,7 +535,7 @@
 	"social_download_aria": "Descargar tarjeta PNG compartible",
 	"social_join_discussion": "Únete a la lectura en",
 	"social_rating_aria": "Calificación: {rating} de 5 estrellas",
-	"social_brand_tag": "TheBookLub",
+	"social_brand_tag": "The Booklub",
 	"bookshelf_pages_count": "{count} páginas",
 	"bookshelf_reviews_count": "{count} reseñas",
 	"history_cycle_label": "ciclo {cadence}",

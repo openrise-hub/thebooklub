@@ -1,6 +1,6 @@
 {
-	"name": "TheBookLub",
-	"short_name": "TheBookLub",
+	"name": "The Booklub",
+	"short_name": "The Booklub",
 	"description": "Pick books, track pages, and talk chapters without spoilers.",
 	"start_url": "/",
 	"display": "standalone",

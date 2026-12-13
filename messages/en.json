@@ -1,5 +1,5 @@
 {
-	"app_name": "TheBookLub",
+	"app_name": "The Booklub",
 	"app_tagline": "Read together, vote on what's next, and talk without spoilers.",
 	"common_join": "Join",
 	"common_create": "Create",
@@ -535,7 +535,7 @@
 	"social_download_aria": "Download shareable PNG card",
 	"social_join_discussion": "Join the discussion at",
 	"social_rating_aria": "Rating: {rating} out of 5 stars",
-	"social_brand_tag": "TheBookLub",
+	"social_brand_tag": "The Booklub",
 	"bookshelf_pages_count": "{count} pages",
 	"bookshelf_reviews_count": "{count} reviews",
 	"history_cycle_label": "{cadence} cycle",
