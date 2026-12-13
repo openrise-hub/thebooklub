@@ -1,0 +1,393 @@
+<script lang="ts">
+import { invalidateAll } from "$app/navigation";
+import { USER_TYPE_PDF_UPLOADER } from "$lib/constants/auth";
+import { CADENCE_TYPES, type CadenceType } from "$lib/constants/cadence";
+import { ROUTES } from "$lib/constants/routes";
+import type { ClubMemberRole, UserSession } from "$lib/server/auth";
+import type { ReadingCycle } from "$lib/types/cycle";
+import Button from "./Button.svelte";
+
+interface Props {
+	clubId: string;
+	clubName: string;
+	inviteCode: string;
+	cadence: CadenceType;
+	userRole: ClubMemberRole;
+	currentUser: UserSession | null;
+	activeCycle: ReadingCycle | null;
+	onopenqr: () => void;
+	onopenexport: () => void;
+	onopensocial?: () => void;
+}
+
+const {
+	clubId,
+	clubName,
+	inviteCode,
+	cadence,
+	userRole,
+	currentUser,
+	activeCycle,
+	onopenqr,
+	onopenexport,
+	onopensocial,
+}: Props = $props();
+
+let selectedCadence = $state<CadenceType>("weekly");
+let extendDays = $state(7);
+let isSavingCadence = $state(false);
+let cadenceFeedback = $state<string | null>(null);
+let cadenceError = $state<string | null>(null);
+
+let isUploadingPdf = $state(false);
+let isDeletingPdf = $state(false);
+let pdfFeedback = $state<string | null>(null);
+let pdfError = $state<string | null>(null);
+
+$effect(() => {
+	selectedCadence = cadence;
+});
+
+const isAdmin = $derived(userRole === "admin");
+const canUploadPdf = $derived(currentUser?.userType === USER_TYPE_PDF_UPLOADER);
+const canDeletePdf = $derived(isAdmin || canUploadPdf);
+
+async function handleSaveCadence(event: SubmitEvent) {
+	event.preventDefault();
+	if (!isAdmin || isSavingCadence) return;
+
+	isSavingCadence = true;
+	cadenceFeedback = null;
+	cadenceError = null;
+
+	try {
+		const baseEnd = Math.max(Date.now(), activeCycle?.endDate ?? Date.now());
+		const newEndDate = baseEnd + Math.max(1, extendDays) * 24 * 60 * 60 * 1000;
+		const res = await fetch(ROUTES.API_CLUB_CADENCE(clubId), {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				endDate: newEndDate,
+				cadence: selectedCadence,
+			}),
+		});
+		const data = await res.json();
+		if (!res.ok || !data.success) {
+			cadenceError = data.error || "Failed to update reading cadence";
+			return;
+		}
+		cadenceFeedback = "Reading deadline extended and cadence updated.";
+		await invalidateAll();
+	} catch {
+		cadenceError = "Network error updating cadence.";
+	} finally {
+		isSavingCadence = false;
+	}
+}
+
+async function uploadFileToPresignedUrl(uploadUrl: string, file: File): Promise<string | null> {
+	if (uploadUrl.startsWith("https://mock-r2.local/")) {
+		return null;
+	}
+	const putRes = await fetch(uploadUrl, {
+		method: "PUT",
+		headers: { "Content-Type": file.type || "application/pdf" },
+		body: file,
+	});
+	return putRes.ok ? null : "Upload to object storage failed.";
+}
+
+async function confirmPdfAttachment(cycleId: string, fileKey: string): Promise<string | null> {
+	const confirmRes = await fetch(ROUTES.API_CLUB_PDF(clubId), {
+		method: "PATCH",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ cycleId, fileKey }),
+	});
+	const confirmData = await confirmRes.json();
+	if (!confirmRes.ok || !confirmData.success) {
+		return confirmData.error || "Failed to attach uploaded PDF";
+	}
+	return null;
+}
+
+async function handlePdfFileSelect(event: Event) {
+	const input = event.currentTarget as HTMLInputElement;
+	const file = input.files?.[0];
+	if (!file || !activeCycle) return;
+
+	isUploadingPdf = true;
+	pdfFeedback = null;
+	pdfError = null;
+
+	try {
+		const presignRes = await fetch(ROUTES.API_CLUB_PDF(clubId), {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				cycleId: activeCycle.id,
+				contentType: file.type || "application/pdf",
+				fileSize: file.size,
+				fileName: file.name,
+			}),
+		});
+		const presignData = await presignRes.json();
+		if (!presignRes.ok || !presignData.success) {
+			pdfError = presignData.error || "Unable to prepare PDF upload";
+			return;
+		}
+
+		const uploadErr = await uploadFileToPresignedUrl(String(presignData.uploadUrl), file);
+		if (uploadErr) {
+			pdfError = uploadErr;
+			return;
+		}
+
+		const confirmErr = await confirmPdfAttachment(activeCycle.id, presignData.fileKey);
+		if (confirmErr) {
+			pdfError = confirmErr;
+			return;
+		}
+
+		pdfFeedback = "PDF attached to the active reading cycle.";
+		input.value = "";
+		await invalidateAll();
+	} catch {
+		pdfError = "Network error uploading PDF.";
+	} finally {
+		isUploadingPdf = false;
+	}
+}
+
+async function handleDeletePdf() {
+	if (!activeCycle?.pdfKey || isDeletingPdf) return;
+	isDeletingPdf = true;
+	pdfFeedback = null;
+	pdfError = null;
+
+	try {
+		const res = await fetch(ROUTES.API_CLUB_PDF(clubId), {
+			method: "DELETE",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ fileKey: activeCycle.pdfKey }),
+		});
+		const data = await res.json();
+		if (!res.ok || !data.success) {
+			pdfError = data.error || "Failed to remove PDF";
+			return;
+		}
+		pdfFeedback = "PDF removed from reading cycle.";
+		await invalidateAll();
+	} catch {
+		pdfError = "Network error removing PDF.";
+	} finally {
+		isDeletingPdf = false;
+	}
+}
+</script>
+
+<div class="settings-panel">
+	<section class="settings-card">
+		<h3 class="settings-heading">Share &amp; Export ({clubName})</h3>
+		<p class="settings-desc">
+			Invite readers with code <strong>{inviteCode}</strong>, download a full JSON/CSV archive, or generate a shareable book card.
+		</p>
+		<div class="settings-actions-row">
+			<Button variant="blue" size="md" onclick={onopenqr}>
+				Invite QR Code
+			</Button>
+			<Button variant="purple" size="md" onclick={onopenexport}>
+				Export Club Data
+			</Button>
+			{#if activeCycle && onopensocial}
+				<Button variant="yellow" size="md" onclick={onopensocial}>
+					Share Social Card
+				</Button>
+			{/if}
+		</div>
+	</section>
+
+	{#if isAdmin}
+		<section class="settings-card">
+			<h3 class="settings-heading">Reading Cadence &amp; Deadline</h3>
+			<p class="settings-desc">
+				Extend the active cycle deadline or switch the default reading cadence.
+			</p>
+			<form onsubmit={handleSaveCadence} class="cadence-form">
+				<div class="cadence-row">
+					<label class="field-group">
+						<span class="field-label">Cadence</span>
+						<select bind:value={selectedCadence} class="field-input">
+							{#each CADENCE_TYPES as type}
+								<option value={type}>{type}</option>
+							{/each}
+						</select>
+					</label>
+					<label class="field-group">
+						<span class="field-label">Extend Deadline (Days)</span>
+						<input
+							type="number"
+							min="1"
+							max="90"
+							bind:value={extendDays}
+							class="field-input"
+						/>
+					</label>
+				</div>
+				{#if cadenceError}
+					<div class="status-error" role="alert">{cadenceError}</div>
+				{/if}
+				{#if cadenceFeedback}
+					<div class="status-success" role="status">{cadenceFeedback}</div>
+				{/if}
+				<div>
+					<Button type="submit" variant="green" size="md" disabled={isSavingCadence}>
+						{isSavingCadence ? "Saving..." : "Update Cadence & Extend Deadline"}
+					</Button>
+				</div>
+			</form>
+		</section>
+	{/if}
+
+	<section class="settings-card">
+		<h3 class="settings-heading">Club PDF Document</h3>
+		{#if !activeCycle}
+			<p class="settings-desc">
+				Start an active reading cycle from the Selection Hub before attaching a club PDF.
+			</p>
+		{:else if activeCycle.pdfKey}
+			<p class="settings-desc">
+				A PDF document is currently attached to <strong>{activeCycle.book.title}</strong>.
+			</p>
+			{#if canDeletePdf}
+				<div class="settings-actions-row">
+					<Button variant="red" size="md" disabled={isDeletingPdf} onclick={handleDeletePdf}>
+						{isDeletingPdf ? "Removing..." : "Remove PDF"}
+					</Button>
+				</div>
+			{/if}
+		{:else if canUploadPdf}
+			<p class="settings-desc">
+				Upload a PDF copy (up to 25 MB) for <strong>{activeCycle.book.title}</strong>.
+			</p>
+			<label class="upload-label">
+				<input
+					type="file"
+					accept="application/pdf"
+					onchange={handlePdfFileSelect}
+					disabled={isUploadingPdf}
+					class="file-input"
+				/>
+			</label>
+		{:else}
+			<p class="settings-desc">
+				Only authorized club uploaders can attach PDFs to reading cycles.
+			</p>
+		{/if}
+		{#if pdfError}
+			<div class="status-error" role="alert">{pdfError}</div>
+		{/if}
+		{#if pdfFeedback}
+			<div class="status-success" role="status">{pdfFeedback}</div>
+		{/if}
+	</section>
+</div>
+
+<style>
+	.settings-panel {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+	}
+
+	.settings-card {
+		background-color: var(--bg-surface-elevated);
+		border: 2px solid var(--border-color);
+		border-radius: var(--radius-md);
+		padding: 18px;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.settings-heading {
+		margin: 0;
+		font-size: 1.05rem;
+		font-weight: 900;
+		text-transform: uppercase;
+		color: var(--text-primary);
+	}
+
+	.settings-desc {
+		margin: 0;
+		font-size: 0.9rem;
+		color: var(--text-muted);
+		line-height: 1.45;
+	}
+
+	.settings-actions-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+
+	.cadence-form {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.cadence-row {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+		gap: 12px;
+	}
+
+	.field-group {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.field-label {
+		font-size: 0.8rem;
+		font-weight: 800;
+		text-transform: uppercase;
+		color: var(--text-muted);
+	}
+
+	.field-input {
+		padding: 10px 12px;
+		border: 2px solid var(--border-color);
+		border-radius: var(--radius-sm);
+		background-color: var(--bg-surface);
+		color: var(--text-primary);
+		font-family: var(--font-sans);
+		font-weight: 700;
+	}
+
+	.file-input {
+		font-family: var(--font-sans);
+		font-size: 0.9rem;
+		color: var(--text-primary);
+	}
+
+	.status-error {
+		padding: 8px 12px;
+		background-color: var(--color-red-base);
+		color: var(--color-red-text);
+		border: 2px solid var(--border-color);
+		border-radius: var(--radius-sm);
+		font-weight: 700;
+		font-size: 0.85rem;
+	}
+
+	.status-success {
+		padding: 8px 12px;
+		background-color: var(--color-green-base);
+		color: var(--color-green-text);
+		border: 2px solid var(--border-color);
+		border-radius: var(--radius-sm);
+		font-weight: 700;
+		font-size: 0.85rem;
+	}
+</style>

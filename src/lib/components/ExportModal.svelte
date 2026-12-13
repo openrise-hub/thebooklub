@@ -9,6 +9,7 @@ import {
 	exportReviewsToCsv,
 	formatExportFilename,
 } from "$lib/utils/export";
+import { onDestroy } from "svelte";
 import Button from "./Button.svelte";
 import Modal from "./Modal.svelte";
 
@@ -59,6 +60,13 @@ function handleDownloadProgressCsv() {
 	downloadTextBlob(csvStr, filename, EXPORT_MIME_TYPES.csv);
 	flashFeedback("progress");
 }
+
+onDestroy(() => {
+	if (feedbackTimeoutId) {
+		clearTimeout(feedbackTimeoutId);
+		feedbackTimeoutId = null;
+	}
+});
 </script>
 
 <Modal {isOpen} title="Export Club Data" {onclose}>
@@ -85,7 +93,6 @@ function handleDownloadProgressCsv() {
 			</div>
 		</div>
 
-		<!-- JSON Section -->
 		<div class="export-card primary-export">
 			<div class="card-info">
 				<div class="card-icon" aria-hidden="true">
@@ -117,7 +124,6 @@ function handleDownloadProgressCsv() {
 			</Button>
 		</div>
 
-		<!-- CSV Section -->
 		<div class="csv-section">
 			<h4 class="section-title">Spreadsheet Exports (CSV)</h4>
 			<div class="csv-buttons-grid">

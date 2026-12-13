@@ -1,16 +1,20 @@
 <script lang="ts">
+import { goto, invalidateAll } from "$app/navigation";
 import { evaluateCycleState, formatCountdown } from "$lib/cadence/engine";
+import type { PollCandidate } from "$lib/club/poll";
 import { calculateProgressPercent, createProgressSynchronizer } from "$lib/club/progress";
 import { calculateAverageRating, calculateCriteriaAverages, formatRating } from "$lib/club/review";
+import type { CandidateBook } from "$lib/club/selection";
 import Avatar from "$lib/components/Avatar.svelte";
 import Button from "$lib/components/Button.svelte";
 import Card from "$lib/components/Card.svelte";
 import DiscussionFeed from "$lib/components/DiscussionFeed.svelte";
 import LanguageSwitch from "$lib/components/LanguageSwitch.svelte";
-import PDFViewer from "$lib/components/PDFViewer.svelte";
+import Modal from "$lib/components/Modal.svelte";
 import RaceTrack from "$lib/components/RaceTrack.svelte";
 import ReviewBreakdown from "$lib/components/ReviewBreakdown.svelte";
-import ReviewModal from "$lib/components/ReviewModal.svelte";
+import Roulette from "$lib/components/Roulette.svelte";
+import SelectionPoll from "$lib/components/SelectionPoll.svelte";
 import ThemeSwitch from "$lib/components/ThemeSwitch.svelte";
 import { type AdvancedCriteriaKey, CRITERIA_METADATA } from "$lib/constants/ratings";
 import { ROUTES } from "$lib/constants/routes";
@@ -23,13 +27,26 @@ let { data }: { data: PageData } = $props();
 
 let isPdfReaderOpen = $state(false);
 let isReviewModalOpen = $state(false);
+let isQrModalOpen = $state(false);
+let isExportModalOpen = $state(false);
+let isSocialModalOpen = $state(false);
 
 let currentMemberPage = $state<number | null>(null);
+let selectionError = $state<string | null>(null);
+let isActivatingCycle = $state(false);
+
+const signedInUser = $derived(data.user ?? null);
 
 let members = $derived(
-	data.members.map((m, idx) =>
-		idx === 0 && currentMemberPage !== null ? { ...m, currentPage: currentMemberPage } : m,
+	data.members.map((m) =>
+		signedInUser && m.id === signedInUser.id && currentMemberPage !== null
+			? { ...m, currentPage: currentMemberPage }
+			: m,
 	),
+);
+
+const currentMember = $derived(
+	signedInUser ? (members.find((m) => m.id === signedInUser.id) ?? null) : null,
 );
 
 let activeTab = $state<"discussion" | "reviews" | "selection" | "history" | "settings">(
@@ -54,9 +71,10 @@ $effect(() => {
 	}
 });
 
-async function loadClubReviews(clubId: string) {
+async function loadClubReviews(clubId: string, cycleId?: string) {
 	try {
-		const response = await fetch(ROUTES.API_CLUB_REVIEWS(clubId));
+		const query = cycleId ? `?cycleId=${encodeURIComponent(cycleId)}` : "";
+		const response = await fetch(`${ROUTES.API_CLUB_REVIEWS(clubId)}${query}`);
 		const res = await response.json();
 		if (!res.success) return;
 
@@ -71,13 +89,13 @@ async function loadClubReviews(clubId: string) {
 			totalReviewsCount = res.totalReviews;
 		}
 	} catch {
-		// Silent error handling for network resilience
+		return;
 	}
 }
 
 $effect(() => {
 	if (activeTab === "reviews" && data.club.id) {
-		loadClubReviews(data.club.id);
+		loadClubReviews(data.club.id, data.activeCycle?.id);
 	}
 });
 
@@ -113,9 +131,7 @@ let countdownString = $derived(
 );
 
 let userProgress = $derived.by(() => {
-	if (!data.activeCycle || members.length === 0) return null;
-	const currentMember = members[0];
-	if (!currentMember) return null;
+	if (!data.activeCycle || !currentMember) return null;
 	const total = data.activeCycle.book.pageCount || 1;
 	const percent = calculateProgressPercent(currentMember.currentPage, total);
 	return {
@@ -134,6 +150,71 @@ const progressSynchronizer = createProgressSynchronizer(() => data.club.id, {
 function handleReaderPageChange(page: number, totalPages: number) {
 	currentMemberPage = page;
 	progressSynchronizer.syncPage(page, totalPages);
+}
+
+async function handleSignOut() {
+	await fetch(ROUTES.API_AUTH, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ action: "logout" }),
+	});
+	await goto(ROUTES.HOME);
+}
+
+async function handleDashboardRouletteSpin(): Promise<{ winnerIndex: number }> {
+	const res = await fetch(`/api/club/${data.club.id}/selection/spin`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ candidates: data.selectionCandidates }),
+	});
+	const result = await res.json();
+	if (!res.ok || !result.success) {
+		throw new Error(result.error || "Failed to spin roulette");
+	}
+	return { winnerIndex: result.winnerIndex };
+}
+
+async function handleDashboardPollVote(candidateId: string): Promise<void> {
+	const res = await fetch(`/api/club/${data.club.id}/selection/poll/vote`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ candidateId }),
+	});
+	const result = await res.json();
+	if (!res.ok || !result.success) {
+		throw new Error(result.error || "Failed to record vote");
+	}
+	await invalidateAll();
+}
+
+async function handleActivateWinner(winner: CandidateBook | PollCandidate) {
+	if (isActivatingCycle) return;
+	isActivatingCycle = true;
+	selectionError = null;
+	try {
+		const res = await fetch(`/api/club/${data.club.id}/cycle`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				id: winner.id,
+				title: winner.title,
+				author: winner.author,
+				coverUrl: winner.coverUrl || undefined,
+				totalPages: winner.totalPages,
+			}),
+		});
+		const result = await res.json();
+		if (!res.ok || !result.success) {
+			selectionError = result.error || "Failed to start new reading cycle";
+			return;
+		}
+		activeTab = "discussion";
+		await invalidateAll();
+	} catch {
+		selectionError = "Network error activating cycle.";
+	} finally {
+		isActivatingCycle = false;
+	}
 }
 
 onDestroy(() => {
@@ -157,9 +238,14 @@ onDestroy(() => {
 				<div class="club-title-group">
 					<h1 class="club-name">{data.club.name}</h1>
 					<div class="club-badges">
-						<span class="badge code-badge" aria-label="Invite code: {data.club.inviteCode}">
+						<button
+							type="button"
+							class="badge code-badge"
+							aria-label="Open invite QR code for {data.club.inviteCode}"
+							onclick={() => (isQrModalOpen = true)}
+						>
 							{data.club.inviteCode}
-						</span>
+						</button>
 						<span class="badge cadence-badge">
 							{data.club.cadence} cadence
 						</span>
@@ -168,15 +254,18 @@ onDestroy(() => {
 			</div>
 
 			<div class="header-right">
-				{#if data.members.length > 0}
+				{#if signedInUser}
 					<div class="user-pill">
 						<Avatar
-							src={data.members[0].avatarUrl}
-							username={data.members[0].username}
+							src={signedInUser.avatarUrl}
+							username={signedInUser.username}
 							size="sm"
 						/>
-						<span class="user-name">{data.members[0].username}</span>
+						<span class="user-name">{signedInUser.username}</span>
 					</div>
+					<Button variant="neutral" size="sm" onclick={handleSignOut}>
+						{t("common_sign_out")}
+					</Button>
 				{/if}
 				<LanguageSwitch />
 				<ThemeSwitch />
@@ -258,7 +347,15 @@ onDestroy(() => {
 										size="md"
 										onclick={() => (isReviewModalOpen = true)}
 									>
-										Rate & Review
+										Rate &amp; Review
+									</Button>
+
+									<Button
+										variant="blue"
+										size="md"
+										onclick={() => (isSocialModalOpen = true)}
+									>
+										Share Card
 									</Button>
 
 									{#if data.activeCycle.book.buyUrl}
@@ -266,11 +363,9 @@ onDestroy(() => {
 											href={data.activeCycle.book.buyUrl}
 											target="_blank"
 											rel="noopener noreferrer"
-											class="buy-link-btn"
+											class="action-link-btn"
 										>
-											<Button variant="neutral" size="md">
-												Explore / Buy &rarr;
-											</Button>
+											Explore / Buy &rarr;
 										</a>
 									{/if}
 								</div>
@@ -317,9 +412,10 @@ onDestroy(() => {
 								<DiscussionFeed
 									clubId={data.club.id}
 									cycleId={data.activeCycle.id}
-									currentUser={data.members.length > 0 ? { id: data.members[0].id, email: "user@example.com", username: data.members[0].username, userType: 2, isEmailVerified: true, avatarUrl: data.members[0].avatarUrl, createdAt: 1000 } : null}
+									currentUser={signedInUser}
 									currentReadingPage={userProgress?.page || 0}
 									totalPages={data.activeCycle.book.pageCount || 1}
+									initialMessages={data.initialDiscussions}
 								/>
 							{:else}
 								<div class="panel-placeholder">
@@ -327,6 +423,13 @@ onDestroy(() => {
 									<p class="panel-text">
 										Discussions will unlock when a new reading cycle begins.
 									</p>
+									{#if data.club.userRole === "admin"}
+										<div class="panel-cta">
+											<a href={ROUTES.CLUB_SELECT(data.club.id)} class="action-link-btn purple">
+												Choose Next Book &rarr;
+											</a>
+										</div>
+									{/if}
 								</div>
 							{/if}
 						{:else if activeTab === "reviews"}
@@ -368,7 +471,7 @@ onDestroy(() => {
 									{/if}
 
 									<div class="reviews-list-section">
-										<h4 class="member-reviews-heading">Member Reviews & Ratings</h4>
+										<h4 class="member-reviews-heading">Member Reviews &amp; Ratings</h4>
 										{#if reviewsList.length === 0}
 											<div class="no-reviews-box">
 												<p>No reviews submitted yet for this cycle. Be the first to review!</p>
@@ -430,11 +533,46 @@ onDestroy(() => {
 								</div>
 							{/if}
 						{:else if activeTab === "selection"}
-							<div class="panel-placeholder">
-								<h3 class="panel-heading">Book Selection Polls & Roulette</h3>
-								<p class="panel-text">
-									Synchronized wheel of choice and timed voting will appear here in Phase 7.
-								</p>
+							<div class="selection-tab-panel">
+								<div class="selection-tab-header">
+									<div>
+										<h3 class="panel-heading">Book Selection Polls &amp; Roulette</h3>
+										<p class="panel-text">
+											Pick your club's next book via live roulette spin or secret timed ballot.
+										</p>
+									</div>
+									<a href={ROUTES.CLUB_SELECT(data.club.id)} class="action-link-btn purple">
+										Open Selection Hub &rarr;
+									</a>
+								</div>
+
+								{#if selectionError}
+									<div class="selection-error" role="alert">{selectionError}</div>
+								{/if}
+
+								{#if data.activePoll}
+									<SelectionPoll
+										candidates={data.activePoll.candidates}
+										endsAt={data.activePoll.endsAt}
+										userVotedId={data.activePoll.userVotedId}
+										onvote={handleDashboardPollVote}
+										onsetactive={data.club.userRole === "admin" ? handleActivateWinner : undefined}
+										disabled={isActivatingCycle}
+									/>
+								{:else if data.selectionCandidates.length >= 2}
+									<Roulette
+										candidates={data.selectionCandidates}
+										onspin={handleDashboardRouletteSpin}
+										onsetactive={data.club.userRole === "admin" ? handleActivateWinner : undefined}
+										disabled={data.club.userRole !== "admin" || isActivatingCycle}
+									/>
+								{:else}
+									<div class="panel-placeholder">
+										<p class="panel-text">
+											No active ballot or nominated books yet. Add at least 2 candidates in the Selection Hub to spin the wheel or open a poll.
+										</p>
+									</div>
+								{/if}
 							</div>
 						{:else if activeTab === "history"}
 							<div class="panel-placeholder">
@@ -442,21 +580,30 @@ onDestroy(() => {
 								<p class="panel-text">
 									Browse past completed books, member reviews, rubrics, and discussion logs in read-only archive mode.
 								</p>
-								<div style="margin-top: 12px;">
-									<a href={ROUTES.CLUB_HISTORY(data.club.id)} style="text-decoration: none;">
-										<Button variant="purple" size="md">
-											Open Full History Archive &rarr;
-										</Button>
+								<div class="panel-cta-row">
+									<a href={ROUTES.CLUB_HISTORY(data.club.id)} class="action-link-btn purple">
+										Open Full History Archive &rarr;
 									</a>
+									<Button variant="blue" size="md" onclick={() => (isExportModalOpen = true)}>
+										Export Club Data
+									</Button>
 								</div>
 							</div>
 						{:else if activeTab === "settings"}
-							<div class="panel-placeholder">
-								<h3 class="panel-heading">Club Settings & PDF Upload</h3>
-								<p class="panel-text">
-									Admin cadence controls and Cloudflare R2 PDF management will appear here in Phase 4.
-								</p>
-							</div>
+							{#await import("$lib/components/ClubSettingsPanel.svelte") then { default: ClubSettingsPanel }}
+								<ClubSettingsPanel
+									clubId={data.club.id}
+									clubName={data.club.name}
+									inviteCode={data.club.inviteCode}
+									cadence={data.club.cadence}
+									userRole={data.club.userRole}
+									currentUser={signedInUser}
+									activeCycle={data.activeCycle}
+									onopenqr={() => (isQrModalOpen = true)}
+									onopenexport={() => (isExportModalOpen = true)}
+									onopensocial={data.activeCycle ? () => (isSocialModalOpen = true) : undefined}
+								/>
+							{/await}
 						{/if}
 					</Card>
 				</div>
@@ -466,29 +613,74 @@ onDestroy(() => {
 </div>
 
 {#if isPdfReaderOpen && data.activeCycle}
-	<PDFViewer
-		isOpen={isPdfReaderOpen}
-		clubId={data.club.id}
-		bookTitle={data.activeCycle.book.title}
-		bookAuthor={data.activeCycle.book.authors.join(", ")}
-		pdfUrl={`/api/club/${data.club.id}/pdf?fileKey=${encodeURIComponent(data.activeCycle.pdfKey || "")}`}
-		initialPage={userProgress?.page || 1}
-		totalPages={data.activeCycle.book.pageCount || 1}
-		onclose={() => (isPdfReaderOpen = false)}
-		onpagechange={handleReaderPageChange}
-	/>
+	{#await import("$lib/components/PDFViewer.svelte") then { default: PDFViewer }}
+		<PDFViewer
+			isOpen={isPdfReaderOpen}
+			clubId={data.club.id}
+			bookTitle={data.activeCycle.book.title}
+			bookAuthor={data.activeCycle.book.authors.join(", ")}
+			pdfUrl={`/api/club/${data.club.id}/pdf?fileKey=${encodeURIComponent(data.activeCycle.pdfKey || "")}`}
+			initialPage={userProgress?.page || 1}
+			totalPages={data.activeCycle.book.pageCount || 1}
+			onclose={() => (isPdfReaderOpen = false)}
+			onpagechange={handleReaderPageChange}
+		/>
+	{/await}
 {/if}
 
 {#if isReviewModalOpen && data.activeCycle}
-	<ReviewModal
-		isOpen={isReviewModalOpen}
-		clubId={data.club.id}
-		cycleId={data.activeCycle.id}
-		bookTitle={data.activeCycle.book.title}
-		enableAdvancedCriteria={data.club.advancedReviews}
-		onclose={() => (isReviewModalOpen = false)}
-		onsubmit={handleReviewSubmitted}
-	/>
+	{#await import("$lib/components/ReviewModal.svelte") then { default: ReviewModal }}
+		<ReviewModal
+			isOpen={isReviewModalOpen}
+			clubId={data.club.id}
+			cycleId={data.activeCycle.id}
+			bookTitle={data.activeCycle.book.title}
+			enableAdvancedCriteria={data.club.advancedReviews}
+			onclose={() => (isReviewModalOpen = false)}
+			onsubmit={handleReviewSubmitted}
+		/>
+	{/await}
+{/if}
+
+{#if isQrModalOpen}
+	{#await import("$lib/components/QRCodeModal.svelte") then { default: QRCodeModal }}
+		<QRCodeModal
+			isOpen={isQrModalOpen}
+			clubName={data.club.name}
+			inviteCode={data.club.inviteCode}
+			onclose={() => (isQrModalOpen = false)}
+		/>
+	{/await}
+{/if}
+
+{#if isExportModalOpen}
+	{#await import("$lib/components/ExportModal.svelte") then { default: ExportModal }}
+		<ExportModal
+			isOpen={isExportModalOpen}
+			clubName={data.club.name}
+			payload={data.exportPayload}
+			onclose={() => (isExportModalOpen = false)}
+		/>
+	{/await}
+{/if}
+
+{#if isSocialModalOpen && data.activeCycle}
+	<Modal
+		isOpen={isSocialModalOpen}
+		title="Share Book Card"
+		onclose={() => (isSocialModalOpen = false)}
+	>
+		{#await import("$lib/components/SocialCard.svelte") then { default: SocialCard }}
+			<SocialCard
+				clubName={data.club.name}
+				bookTitle={data.activeCycle.book.title}
+				bookAuthor={data.activeCycle.book.authors.join(", ")}
+				coverUrl={data.activeCycle.book.coverUrl ?? ""}
+				rating={averageRating || 5}
+				quote={reviewsList[0]?.comment ?? data.activeCycle.book.description ?? ""}
+			/>
+		{/await}
+	</Modal>
 {/if}
 
 <style>
@@ -516,6 +708,7 @@ onDestroy(() => {
 		align-items: center;
 		justify-content: space-between;
 		gap: 16px;
+		flex-wrap: wrap;
 	}
 
 	.header-left {
@@ -530,6 +723,7 @@ onDestroy(() => {
 		line-height: 1;
 		text-decoration: none;
 		flex-shrink: 0;
+		color: var(--text-primary);
 	}
 
 	.club-title-group {
@@ -565,7 +759,7 @@ onDestroy(() => {
 		font-weight: 800;
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
-		padding: 2px 8px;
+		padding: 4px 10px;
 		border-radius: var(--radius-sm);
 		border: 1.5px solid var(--border-color);
 	}
@@ -574,6 +768,7 @@ onDestroy(() => {
 		background-color: var(--color-yellow-base);
 		color: var(--color-yellow-text);
 		border-color: var(--color-yellow-shadow);
+		cursor: pointer;
 	}
 
 	.cadence-badge {
@@ -584,8 +779,9 @@ onDestroy(() => {
 	.header-right {
 		display: flex;
 		align-items: center;
-		gap: 14px;
+		gap: 12px;
 		flex-shrink: 0;
+		flex-wrap: wrap;
 	}
 
 	.user-pill {
@@ -768,8 +964,32 @@ onDestroy(() => {
 		flex-wrap: wrap;
 	}
 
-	.buy-link-btn {
+	.action-link-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		padding: 10px 18px;
+		border: var(--border-chunky);
+		border-radius: var(--radius-md);
+		box-shadow: 0 4px 0 var(--border-color);
+		background-color: var(--bg-surface-elevated);
+		color: var(--text-primary);
+		font-family: var(--font-sans);
+		font-weight: 800;
+		font-size: 0.9rem;
 		text-decoration: none;
+		transition: transform 0.08s ease;
+	}
+
+	.action-link-btn.purple {
+		background-color: var(--brand-primary);
+		color: #ffffff;
+		box-shadow: 0 4px 0 var(--brand-shadow);
+	}
+
+	.action-link-btn:hover {
+		transform: translateY(-2px);
 	}
 
 	.tabs-section {
@@ -819,6 +1039,30 @@ onDestroy(() => {
 		box-shadow: 0 4px 0 var(--brand-shadow);
 	}
 
+	.selection-tab-panel {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+	}
+
+	.selection-tab-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		flex-wrap: wrap;
+	}
+
+	.selection-error {
+		padding: 10px 14px;
+		background-color: var(--color-red-base);
+		color: var(--color-red-text);
+		border: 2px solid var(--border-color);
+		border-radius: var(--radius-sm);
+		font-weight: 700;
+		font-size: 0.9rem;
+	}
+
 	.reviews-panel {
 		display: flex;
 		flex-direction: column;
@@ -854,7 +1098,7 @@ onDestroy(() => {
 	}
 
 	.score-icon {
-		color: var(--color-yellow);
+		color: var(--color-yellow-base);
 		display: flex;
 		align-items: center;
 	}
@@ -890,7 +1134,6 @@ onDestroy(() => {
 		color: var(--text-muted);
 		margin: 0;
 	}
-
 
 	.rubric-breakdown-wrapper {
 		margin-top: 4px;
@@ -980,7 +1223,7 @@ onDestroy(() => {
 	}
 
 	.star-mini-icon {
-		color: var(--color-yellow);
+		color: var(--color-yellow-base);
 		display: flex;
 		align-items: center;
 	}
@@ -1016,7 +1259,7 @@ onDestroy(() => {
 
 	.crit-name {
 		font-weight: 700;
-		color: var(--text-secondary);
+		color: var(--text-muted);
 	}
 
 	.crit-val {
@@ -1037,6 +1280,17 @@ onDestroy(() => {
 		gap: 8px;
 		text-align: center;
 		padding: 32px 16px;
+		align-items: center;
+	}
+
+	.panel-cta,
+	.panel-cta-row {
+		margin-top: 12px;
+		display: flex;
+		gap: 12px;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
 	}
 
 	.panel-heading {

@@ -6,8 +6,8 @@ import {
 	downloadQrDataUrl,
 	formatQrFilename,
 	generateQrPngDataUrl,
-	generateQrSvg,
 } from "$lib/utils/qrcode";
+import { onDestroy } from "svelte";
 import Button from "./Button.svelte";
 import Modal from "./Modal.svelte";
 
@@ -21,7 +21,7 @@ interface Props {
 
 const { isOpen = false, clubName, inviteCode, origin = "", onclose }: Props = $props();
 
-let qrSvg = $state("");
+let qrDataUrl = $state("");
 let isGenerating = $state(false);
 let isDownloading = $state(false);
 let copied = $state(false);
@@ -34,19 +34,31 @@ const resolvedOrigin = $derived(
 const inviteUrl = $derived(buildClubInviteUrl(resolvedOrigin, inviteCode));
 
 $effect(() => {
-	if (isOpen && inviteUrl) {
-		isGenerating = true;
-		generateQrSvg(inviteUrl)
-			.then((svg) => {
-				qrSvg = svg;
-			})
-			.catch(() => {
-				qrSvg = "";
-			})
-			.finally(() => {
-				isGenerating = false;
-			});
+	if (!isOpen || !inviteUrl) {
+		return;
 	}
+	let cancelled = false;
+	isGenerating = true;
+	generateQrPngDataUrl(inviteUrl)
+		.then((dataUrl) => {
+			if (!cancelled) {
+				qrDataUrl = dataUrl;
+			}
+		})
+		.catch(() => {
+			if (!cancelled) {
+				qrDataUrl = "";
+			}
+		})
+		.finally(() => {
+			if (!cancelled) {
+				isGenerating = false;
+			}
+		});
+
+	return () => {
+		cancelled = true;
+	};
 });
 
 async function handleCopy() {
@@ -57,6 +69,7 @@ async function handleCopy() {
 		if (copyTimeoutId) clearTimeout(copyTimeoutId);
 		copyTimeoutId = setTimeout(() => {
 			copied = false;
+			copyTimeoutId = null;
 		}, COPY_FEEDBACK_DURATION_MS);
 	}
 }
@@ -66,13 +79,20 @@ async function handleDownload() {
 	isDownloading = true;
 
 	try {
-		const dataUrl = await generateQrPngDataUrl(inviteUrl);
+		const dataUrl = qrDataUrl || (await generateQrPngDataUrl(inviteUrl));
 		const filename = formatQrFilename(clubName);
 		downloadQrDataUrl(dataUrl, filename);
 	} finally {
 		isDownloading = false;
 	}
 }
+
+onDestroy(() => {
+	if (copyTimeoutId) {
+		clearTimeout(copyTimeoutId);
+		copyTimeoutId = null;
+	}
+});
 </script>
 
 <Modal {isOpen} title="Club Invite QR Code" {onclose}>
@@ -85,7 +105,6 @@ async function handleDownload() {
 			</div>
 		</div>
 
-		<!-- QR Display Card -->
 		<div class="qr-display-box" aria-label="QR Code to join club">
 			{#if isGenerating}
 				<div class="qr-loading-placeholder">
@@ -94,11 +113,14 @@ async function handleDownload() {
 					</svg>
 					<span>Generating QR Code...</span>
 				</div>
-			{:else if qrSvg}
-				<div class="qr-svg-wrapper">
-					<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-					{@html qrSvg}
-				</div>
+			{:else if qrDataUrl}
+				<img
+					src={qrDataUrl}
+					alt="QR code to join {clubName}"
+					class="qr-png-image"
+					width="232"
+					height="232"
+				/>
 			{:else}
 				<div class="qr-error-placeholder">
 					<span>Unable to generate QR code</span>
@@ -106,7 +128,6 @@ async function handleDownload() {
 			{/if}
 		</div>
 
-		<!-- Target URL Box -->
 		<div class="invite-url-box">
 			<span class="url-label">Direct Invite Link</span>
 			<input
@@ -119,7 +140,6 @@ async function handleDownload() {
 			/>
 		</div>
 
-		<!-- Action Buttons -->
 		<div class="actions-row">
 			<Button
 				variant={copied ? "green" : "blue"}
@@ -236,17 +256,10 @@ async function handleDownload() {
 		box-sizing: border-box;
 	}
 
-	.qr-svg-wrapper {
+	.qr-png-image {
 		width: 100%;
 		height: 100%;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-
-	.qr-svg-wrapper :global(svg) {
-		width: 100%;
-		height: 100%;
+		object-fit: contain;
 		display: block;
 	}
 
@@ -301,13 +314,13 @@ async function handleDownload() {
 		font-size: 0.85rem;
 		font-weight: 700;
 		color: var(--text-primary);
-		outline: none;
 		box-shadow: 0 3px 0 var(--border-color);
 		cursor: pointer;
 	}
 
-	.url-input:focus {
-		border-color: var(--brand-primary);
+	.url-input:focus-visible {
+		outline: 3px solid var(--brand-primary);
+		outline-offset: 2px;
 	}
 
 	.actions-row {

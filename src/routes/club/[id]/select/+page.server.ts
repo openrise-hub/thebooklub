@@ -1,10 +1,7 @@
-import type { CandidateBook } from "$lib/club/selection";
 import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
-import { selectionNominations } from "$lib/server/db/schema";
-import { safeJsonParse } from "$lib/server/json";
+import { loadClubSelectionState } from "$lib/server/selection-loader";
 import { error, redirect } from "@sveltejs/kit";
-import { eq } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ params, locals }) => {
@@ -26,15 +23,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	const actualClubId = access.club.id;
 	const isAdmin = access.role === "admin";
-
-	const nominations = await db
-		.select()
-		.from(selectionNominations)
-		.where(eq(selectionNominations.clubId, actualClubId));
-
-	const candidates = nominations
-		.map((n) => safeJsonParse<CandidateBook | null>(n.bookData, null))
-		.filter((c): c is CandidateBook => c !== null);
+	const selectionState = await loadClubSelectionState(db, actualClubId, user.id);
 
 	return {
 		clubId: actualClubId,
@@ -44,6 +33,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			inviteCode: access.club.inviteCode,
 			isAdmin,
 		},
-		candidates,
+		candidates: selectionState.candidates,
+		activePoll: selectionState.activePoll,
 	};
 };

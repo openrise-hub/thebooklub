@@ -152,11 +152,15 @@ describe("createProgressSynchronizer", () => {
 		await vi.runAllTimersAsync();
 
 		expect(mockFetch).toHaveBeenCalledTimes(1);
-		expect(mockFetch).toHaveBeenCalledWith("/api/club/club-test-123/progress", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ currentPage: 25, totalPages: 100 }),
-		});
+		expect(mockFetch).toHaveBeenCalledWith(
+			"/api/club/club-test-123/progress",
+			expect.objectContaining({
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ currentPage: 25, totalPages: 100 }),
+				signal: expect.any(AbortSignal),
+			}),
+		);
 		expect(onSync).toHaveBeenCalledWith(
 			expect.objectContaining({
 				success: true,
@@ -187,11 +191,15 @@ describe("createProgressSynchronizer", () => {
 		vi.advanceTimersByTime(PROGRESS_DEBOUNCE_MS);
 		await vi.runAllTimersAsync();
 
-		expect(mockFetch).toHaveBeenCalledWith("/api/club/club-test-123/progress", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ currentPage: 100, totalPages: 100 }),
-		});
+		expect(mockFetch).toHaveBeenCalledWith(
+			"/api/club/club-test-123/progress",
+			expect.objectContaining({
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ currentPage: 100, totalPages: 100 }),
+				signal: expect.any(AbortSignal),
+			}),
+		);
 	});
 
 	it("handles API errors by calling onError callback", async () => {
