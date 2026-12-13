@@ -5,12 +5,35 @@ import {
 } from "$lib/club/review";
 import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
-import { reviews } from "$lib/server/db/schema";
-import type { Review, ReviewPostRequest } from "$lib/types/review";
+import { readingCycles, reviews } from "$lib/server/db/schema";
+import { safeJsonParse } from "$lib/server/json";
+import {
+	isPlainObject,
+	parseJsonObjectBody,
+	readFiniteNumber,
+	readString,
+} from "$lib/server/validation";
+import type { Review, ReviewCriteriaScores } from "$lib/types/review";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, desc, eq } from "drizzle-orm";
 
-export const GET: RequestHandler = async ({ params, locals }) => {
+async function resolveTargetCycleId(
+	db: Awaited<ReturnType<typeof getDb>>,
+	clubId: string,
+	requestedCycleId?: string,
+): Promise<string | null> {
+	if (requestedCycleId) {
+		return requestedCycleId;
+	}
+	const activeCycle = await db
+		.select({ id: readingCycles.id })
+		.from(readingCycles)
+		.where(and(eq(readingCycles.clubId, clubId), eq(readingCycles.status, "active")))
+		.limit(1);
+	return activeCycle.length > 0 ? activeCycle[0].id : null;
+}
+
+export const GET: RequestHandler = async ({ params, url, locals }) => {
 	const user = locals.user;
 	const clubId = params.id;
 
@@ -31,10 +54,17 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 		return json({ success: false, error: access.error }, { status: access.status });
 	}
 
+	const requestedCycleId = url.searchParams.get("cycleId")?.trim() || undefined;
+	const targetCycleId = await resolveTargetCycleId(db, clubId, requestedCycleId);
+
+	const whereClause = targetCycleId
+		? and(eq(reviews.clubId, clubId), eq(reviews.cycleId, targetCycleId))
+		: eq(reviews.clubId, clubId);
+
 	const records = await db
 		.select()
 		.from(reviews)
-		.where(eq(reviews.clubId, clubId))
+		.where(whereClause)
 		.orderBy(desc(reviews.createdAt));
 
 	const formattedReviews: Review[] = records.map((r) => ({
@@ -46,7 +76,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 		avatarUrl: r.avatarUrl,
 		rating: r.rating,
 		comment: r.comment ?? undefined,
-		criteria: r.criteria ? JSON.parse(r.criteria) : undefined,
+		criteria: safeJsonParse<ReviewCriteriaScores | undefined>(r.criteria, undefined),
 		createdAt: r.createdAt,
 		updatedAt: r.createdAt,
 	}));
@@ -57,84 +87,13 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 	return json({
 		success: true,
 		clubId,
-		cycleId: "cycle-active",
+		cycleId: targetCycleId,
 		averageRating,
 		criteriaAverages,
 		totalReviews: formattedReviews.length,
 		reviews: formattedReviews,
 	});
 };
-
-async function upsertReview(
-	db: Awaited<ReturnType<typeof getDb>>,
-	clubId: string,
-	cycleId: string,
-	user: NonNullable<Parameters<RequestHandler>[0]["locals"]["user"]>,
-	body: ReviewPostRequest,
-	now: number,
-): Promise<Review> {
-	const existing = await db
-		.select()
-		.from(reviews)
-		.where(
-			and(eq(reviews.clubId, clubId), eq(reviews.userId, user.id), eq(reviews.cycleId, cycleId)),
-		)
-		.limit(1);
-
-	if (existing.length > 0) {
-		const rec = existing[0];
-		await db
-			.update(reviews)
-			.set({
-				rating: body.rating,
-				comment: body.comment?.trim() || null,
-				criteria: body.criteria ? JSON.stringify(body.criteria) : null,
-			})
-			.where(eq(reviews.id, rec.id));
-
-		return {
-			id: rec.id,
-			clubId,
-			cycleId,
-			userId: user.id,
-			username: user.username,
-			avatarUrl: user.avatarUrl,
-			rating: body.rating,
-			comment: body.comment?.trim() || undefined,
-			criteria: body.criteria,
-			createdAt: rec.createdAt,
-			updatedAt: now,
-		};
-	}
-
-	const revId = `rev-${crypto.randomUUID().slice(0, 8)}`;
-	await db.insert(reviews).values({
-		id: revId,
-		clubId,
-		cycleId,
-		userId: user.id,
-		username: user.username,
-		avatarUrl: user.avatarUrl,
-		rating: body.rating,
-		comment: body.comment?.trim() || null,
-		criteria: body.criteria ? JSON.stringify(body.criteria) : null,
-		createdAt: now,
-	});
-
-	return {
-		id: revId,
-		clubId,
-		cycleId,
-		userId: user.id,
-		username: user.username,
-		avatarUrl: user.avatarUrl,
-		rating: body.rating,
-		comment: body.comment?.trim() || undefined,
-		criteria: body.criteria,
-		createdAt: now,
-		updatedAt: now,
-	};
-}
 
 export const POST: RequestHandler = async ({ params, request, locals }) => {
 	const user = locals.user;
@@ -151,11 +110,9 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		);
 	}
 
-	let body: ReviewPostRequest;
-	try {
-		body = await request.json();
-	} catch {
-		return json({ success: false, error: "Invalid JSON request body" }, { status: 400 });
+	const parsed = await parseJsonObjectBody(request);
+	if (!parsed.ok) {
+		return json({ success: false, error: parsed.error }, { status: 400 });
 	}
 
 	const db = await getDb();
@@ -164,15 +121,73 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		return json({ success: false, error: access.error }, { status: access.status });
 	}
 
-	const validation = validateReview(body.rating, body.comment, body.criteria);
+	const rating = readFiniteNumber(parsed.data.rating);
+	const comment = readString(parsed.data.comment);
+	const criteria = isPlainObject(parsed.data.criteria)
+		? (parsed.data.criteria as unknown as ReviewCriteriaScores)
+		: undefined;
+
+	if (rating === undefined) {
+		return json({ success: false, error: "Rating must be a valid number" }, { status: 400 });
+	}
+
+	const validation = validateReview(rating, comment, criteria);
 	if (!validation.valid) {
 		return json({ success: false, error: validation.error }, { status: 400 });
 	}
 
-	const cycleId = body.cycleId || "cycle-active";
+	const requestedCycleId = readString(parsed.data.cycleId)?.trim();
+	const cycleId = (await resolveTargetCycleId(db, clubId, requestedCycleId)) ?? "cycle-active";
 	const now = Date.now();
+	const trimmedComment = comment?.trim() || null;
+	const serializedCriteria = criteria ? JSON.stringify(criteria) : null;
+	const revId = `rev-${crypto.randomUUID()}`;
 
-	const savedReview = await upsertReview(db, clubId, cycleId, user, body, now);
+	await db
+		.insert(reviews)
+		.values({
+			id: revId,
+			clubId,
+			cycleId,
+			userId: user.id,
+			username: user.username,
+			avatarUrl: user.avatarUrl,
+			rating,
+			comment: trimmedComment,
+			criteria: serializedCriteria,
+			createdAt: now,
+		})
+		.onConflictDoUpdate({
+			target: [reviews.clubId, reviews.cycleId, reviews.userId],
+			set: {
+				rating,
+				comment: trimmedComment,
+				criteria: serializedCriteria,
+			},
+		});
+
+	const saved = await db
+		.select()
+		.from(reviews)
+		.where(
+			and(eq(reviews.clubId, clubId), eq(reviews.cycleId, cycleId), eq(reviews.userId, user.id)),
+		)
+		.limit(1);
+
+	const rec = saved[0];
+	const savedReview: Review = {
+		id: rec.id,
+		clubId: rec.clubId,
+		cycleId: rec.cycleId,
+		userId: rec.userId,
+		username: rec.username,
+		avatarUrl: rec.avatarUrl,
+		rating: rec.rating,
+		comment: rec.comment ?? undefined,
+		criteria: safeJsonParse<ReviewCriteriaScores | undefined>(rec.criteria, undefined),
+		createdAt: rec.createdAt,
+		updatedAt: now,
+	};
 
 	return json({
 		success: true,

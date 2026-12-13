@@ -1,6 +1,7 @@
 import type { UserSession } from "$lib/server/auth";
+import { seedTestUser } from "$lib/server/test-fixtures";
 import type { RequestEvent } from "@sveltejs/kit";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { POST } from "./+server";
 
 function createMockEvent(user: UserSession | null, body: Record<string, unknown>): RequestEvent {
@@ -32,6 +33,10 @@ describe("POST /api/club/create", () => {
 		...verifiedAdmin,
 		isEmailVerified: false,
 	};
+
+	beforeAll(async () => {
+		await seedTestUser(verifiedAdmin);
+	});
 
 	it("returns 401 Unauthorized if no active user session exists", async () => {
 		const event = createMockEvent(null, {

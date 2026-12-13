@@ -2,9 +2,11 @@ import { calculateAverageRating } from "$lib/club/review";
 import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
 import { discussions, readingCycles, reviews } from "$lib/server/db/schema";
+import { safeJsonParse, safeParseStringArray } from "$lib/server/json";
 import type { ArchivedReadingCycle } from "$lib/types/cycle";
+import type { ReviewCriteriaScores } from "$lib/types/review";
 import { error, redirect } from "@sveltejs/kit";
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";
 
 export interface ClubHistoryData {
@@ -42,20 +44,46 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		.where(and(eq(readingCycles.clubId, actualClubId), ne(readingCycles.status, "active")))
 		.orderBy(desc(readingCycles.endDate));
 
-	const pastCycles: ArchivedReadingCycle[] = [];
+	if (cycleRecords.length === 0) {
+		return {
+			club: {
+				id: actualClubId,
+				name: access.club.name,
+				inviteCode: access.club.inviteCode,
+			},
+			pastCycles: [],
+		};
+	}
 
-	for (const c of cycleRecords) {
-		const cycleReviews = await db
+	const cycleIds = cycleRecords.map((c) => c.id);
+
+	const [allReviews, allDiscussions] = await Promise.all([
+		db
 			.select()
 			.from(reviews)
-			.where(and(eq(reviews.clubId, actualClubId), eq(reviews.cycleId, c.id)));
-
-		const cycleDiscussions = await db
+			.where(and(eq(reviews.clubId, actualClubId), inArray(reviews.cycleId, cycleIds))),
+		db
 			.select()
 			.from(discussions)
-			.where(and(eq(discussions.clubId, actualClubId), eq(discussions.cycleId, c.id)));
+			.where(and(eq(discussions.clubId, actualClubId), inArray(discussions.cycleId, cycleIds))),
+	]);
 
-		const formattedReviews = cycleReviews.map((r) => ({
+	const reviewsByCycle = new Map<string, typeof allReviews>();
+	for (const r of allReviews) {
+		const bucket = reviewsByCycle.get(r.cycleId) ?? [];
+		bucket.push(r);
+		reviewsByCycle.set(r.cycleId, bucket);
+	}
+
+	const discussionsByCycle = new Map<string, typeof allDiscussions>();
+	for (const d of allDiscussions) {
+		const bucket = discussionsByCycle.get(d.cycleId) ?? [];
+		bucket.push(d);
+		discussionsByCycle.set(d.cycleId, bucket);
+	}
+
+	const pastCycles: ArchivedReadingCycle[] = cycleRecords.map((c) => {
+		const formattedReviews = (reviewsByCycle.get(c.id) ?? []).map((r) => ({
 			id: r.id,
 			userId: r.userId,
 			username: r.username,
@@ -63,10 +91,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			rating: r.rating,
 			createdAt: r.createdAt,
 			comment: r.comment ?? undefined,
-			criteria: r.criteria ? JSON.parse(r.criteria) : undefined,
+			criteria: safeJsonParse<ReviewCriteriaScores | undefined>(r.criteria, undefined),
 		}));
 
-		const formattedDiscussions = cycleDiscussions.map((d) => ({
+		const formattedDiscussions = (discussionsByCycle.get(c.id) ?? []).map((d) => ({
 			id: d.id,
 			userId: d.userId,
 			username: d.username,
@@ -76,15 +104,13 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			createdAt: d.createdAt,
 		}));
 
-		const avgRating = calculateAverageRating(formattedReviews);
-
-		pastCycles.push({
+		return {
 			id: c.id,
 			clubId: actualClubId,
 			book: {
 				id: c.bookId,
 				title: c.bookTitle,
-				authors: JSON.parse(c.bookAuthors),
+				authors: safeParseStringArray(c.bookAuthors),
 				description: c.bookDescription ?? undefined,
 				pageCount: c.bookPageCount,
 				requiresManualPages: false,
@@ -99,11 +125,11 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			status: c.status as "completed" | "purged",
 			pdfKey: c.pdfKey,
 			totalReviews: formattedReviews.length,
-			averageRating: avgRating,
+			averageRating: calculateAverageRating(formattedReviews),
 			reviews: formattedReviews,
 			discussions: formattedDiscussions,
-		});
-	}
+		};
+	});
 
 	return {
 		club: {

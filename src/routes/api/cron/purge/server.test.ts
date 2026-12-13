@@ -1,5 +1,5 @@
 import type { ServerEnv } from "$lib/server/env";
-import { seedTestClub, seedTestCycle } from "$lib/server/test-fixtures";
+import { seedTestClub, seedTestCycle, seedTestUser } from "$lib/server/test-fixtures";
 import type { RequestEvent } from "@sveltejs/kit";
 import { describe, expect, it } from "vitest";
 import { GET, POST } from "./+server";
@@ -81,6 +81,15 @@ describe("Cron Purge Endpoint (/api/cron/purge)", () => {
 
 	it("evaluates persisted expired cycles from DB and executes purge reporting", async () => {
 		const now = Date.now();
+		await seedTestUser({
+			id: "cron-owner",
+			email: "cron-owner@example.com",
+			username: "CronOwner",
+			userType: 2,
+			isEmailVerified: true,
+			avatarUrl: "https://gravatar.com/avatar/cron",
+			createdAt: Math.floor(now / 1000),
+		});
 		await seedTestClub({
 			clubId: "club-cron-99",
 			inviteCode: "CRON-0099",
