@@ -82,6 +82,7 @@ describe("evaluateCycleState & formatCountdown", () => {
 		expect(evalState.formattedRemaining.days).toBe(3);
 		expect(evalState.formattedRemaining.hours).toBe(12);
 		expect(formatCountdown(evalState)).toBe("3d 12h remaining");
+		expect(formatCountdown(evalState, "es")).toBe("3d 12h restantes");
 	});
 
 	it("evaluates cycle past deadline as completed", () => {
@@ -92,6 +93,7 @@ describe("evaluateCycleState & formatCountdown", () => {
 		expect(evalState.isExpired).toBe(true);
 		expect(evalState.timeRemainingMs).toBe(0);
 		expect(formatCountdown(evalState)).toBe("Cycle Completed");
+		expect(formatCountdown(evalState, "es")).toBe("Ciclo Completado");
 	});
 
 	it("preserves purged status when cycle was purged", () => {

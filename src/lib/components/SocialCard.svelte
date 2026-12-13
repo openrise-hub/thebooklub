@@ -4,6 +4,7 @@ import {
 	SOCIAL_CARD_MAX_QUOTE_LENGTH,
 	type SocialCardFormat,
 } from "$lib/constants/social";
+import { useI18n } from "$lib/i18n";
 import { exportSocialCard } from "$lib/utils/social";
 import Button from "./Button.svelte";
 import SocialCardArtboard from "./SocialCardArtboard.svelte";
@@ -33,6 +34,7 @@ let {
 	cardTheme = "purple",
 	onexported,
 }: Props = $props();
+const { t } = useI18n();
 
 let isExporting = $state(false);
 let exportError = $state<string | null>(null);
@@ -77,8 +79,8 @@ async function handleDownload() {
 
 <div class="social-card-container">
 	{#if showControls}
-		<div class="controls-toolbar" aria-label="Social card controls">
-			<div class="format-toggle-group" role="group" aria-label="Card format">
+		<div class="controls-toolbar" aria-label={t("social_controls_aria")}>
+			<div class="format-toggle-group" role="group" aria-label={t("social_format_aria")}>
 				<button
 					type="button"
 					class="format-btn"
@@ -89,7 +91,7 @@ async function handleDownload() {
 					<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
 						<rect x="3" y="3" width="18" height="18" rx="3"/>
 					</svg>
-					<span>Post (1:1)</span>
+					<span>{t("social_post_format")}</span>
 				</button>
 				<button
 					type="button"
@@ -101,7 +103,7 @@ async function handleDownload() {
 					<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
 						<rect x="5" y="2" width="14" height="20" rx="3"/>
 					</svg>
-					<span>Story (9:16)</span>
+					<span>{t("social_story_format")}</span>
 				</button>
 			</div>
 
@@ -110,21 +112,21 @@ async function handleDownload() {
 				size="sm"
 				disabled={isExporting}
 				onclick={handleDownload}
-				ariaLabel="Download shareable PNG card"
+				ariaLabel={t("social_download_aria")}
 			>
 				{#if isExporting}
 					<span class="btn-content">
 						<svg class="spinner" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3">
 							<circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-linecap="round"/>
 						</svg>
-						<span>Generating...</span>
+						<span>{t("social_generating")}</span>
 					</span>
 				{:else}
 					<span class="btn-content">
 						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
 							<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
 						</svg>
-						<span>Download PNG</span>
+						<span>{t("social_download_png")}</span>
 					</span>
 				{/if}
 			</Button>

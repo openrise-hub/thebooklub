@@ -115,6 +115,30 @@ describe("Spoiler-Safe AI Companion & Public Showcase APIs", () => {
 		const recBody = await recRes.json();
 		expect(recBody.result.recommendations).toHaveLength(3);
 
+		const esRecapRes = await postCompanion({
+			params: { id: clubId },
+			request: new Request("http://localhost/api/club/companion", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ mode: "recap" }),
+			}),
+			locals: { user: reader, env: { AUTH_SECRET: "test-secret" }, locale: "es" },
+		} as Parameters<typeof postCompanion>[0]);
+		const esRecapBody = await esRecapRes.json();
+		expect(esRecapBody.result.headline).toContain("Resumen Sin Spoilers");
+
+		const esRecRes = await postCompanion({
+			params: { id: clubId },
+			request: new Request("http://localhost/api/club/companion", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ mode: "recommend" }),
+			}),
+			locals: { user: reader, env: { AUTH_SECRET: "test-secret" }, locale: "es" },
+		} as Parameters<typeof postCompanion>[0]);
+		const esRecBody = await esRecRes.json();
+		expect(esRecBody.result.headline).toBe("Próximos Libros Ideales para tu Club");
+
 		const showcasePatch = await patchShowcase({
 			params: { id: clubId },
 			request: new Request("http://localhost/api/club/showcase", {

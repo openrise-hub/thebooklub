@@ -1,4 +1,5 @@
 import { type CadenceType, PURGE_DELAY_MS } from "$lib/constants/cadence";
+import type { SupportedLocale } from "$lib/constants/i18n";
 import type { CycleEvaluation, ReadingCycle } from "$lib/types/cycle";
 
 const MS_PER_SECOND = 1000;
@@ -78,19 +79,23 @@ export function evaluateCycleState(
 	};
 }
 
-export function formatCountdown(evaluation: CycleEvaluation): string {
+export function formatCountdown(
+	evaluation: CycleEvaluation,
+	locale: SupportedLocale = "en",
+): string {
+	const suffix = locale === "es" ? "restantes" : "remaining";
 	if (evaluation.isExpired) {
-		return "Cycle Completed";
+		return locale === "es" ? "Ciclo Completado" : "Cycle Completed";
 	}
 
 	const { days, hours, minutes } = evaluation.formattedRemaining;
 	if (days > 0) {
-		return `${days}d ${hours}h remaining`;
+		return `${days}d ${hours}h ${suffix}`;
 	}
 	if (hours > 0) {
-		return `${hours}h ${minutes}m remaining`;
+		return `${hours}h ${minutes}m ${suffix}`;
 	}
-	return `${minutes}m remaining`;
+	return `${minutes}m ${suffix}`;
 }
 
 export function shouldPurgeCyclePdf(cycle: ReadingCycle, nowMs: number = Date.now()): boolean {

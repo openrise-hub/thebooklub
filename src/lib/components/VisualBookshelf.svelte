@@ -87,8 +87,8 @@ function getSpineTone(rating: number): string {
 					<p class="selected-authors">{selectedBook.authors.join(", ")}</p>
 					<div class="meta-pills">
 						<span class="meta-pill star">★ {selectedBook.averageRating.toFixed(1)} / 5</span>
-						<span class="meta-pill">{selectedBook.pageCount} pages</span>
-						<span class="meta-pill">{selectedBook.totalReviews} reviews</span>
+						<span class="meta-pill">{t("bookshelf_pages_count", { count: selectedBook.pageCount })}</span>
+						<span class="meta-pill">{t("bookshelf_reviews_count", { count: selectedBook.totalReviews })}</span>
 					</div>
 					{#if onselectreviews || onselectdiscussions}
 						<div class="selected-actions">

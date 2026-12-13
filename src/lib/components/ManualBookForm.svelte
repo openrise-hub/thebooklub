@@ -1,4 +1,5 @@
 <script lang="ts">
+import { useI18n } from "$lib/i18n";
 import Input from "./Input.svelte";
 
 interface Props {
@@ -16,43 +17,44 @@ let {
 	coverUrl = $bindable(""),
 	onback,
 }: Props = $props();
+const { t } = useI18n();
 </script>
 
 <div class="manual-form-grid">
 	<Input
 		id="manual-title"
-		label="Book Title"
-		placeholder="e.g. The Left Hand of Darkness"
+		label={t("manual_book_title")}
+		placeholder={t("manual_book_title_placeholder")}
 		bind:value={title}
 		required
 	/>
 
 	<Input
 		id="manual-author"
-		label="Author"
-		placeholder="e.g. Ursula K. Le Guin"
+		label={t("manual_author_label")}
+		placeholder={t("manual_author_placeholder")}
 		bind:value={author}
 		required
 	/>
 
 	<Input
 		id="manual-pages"
-		label="Total Pages"
+		label={t("manual_pages_label")}
 		type="number"
-		placeholder="e.g. 304"
+		placeholder={t("manual_pages_placeholder")}
 		bind:value={pages}
 		required
 	/>
 
 	<Input
 		id="manual-cover"
-		label="Cover Image URL (Optional)"
+		label={t("manual_cover_label")}
 		placeholder="https://example.com/cover.jpg"
 		bind:value={coverUrl}
 	/>
 
 	<button type="button" class="manual-switch-link" onclick={onback}>
-		&larr; Back to catalog search
+		&larr; {t("manual_back_to_search")}
 	</button>
 </div>
 

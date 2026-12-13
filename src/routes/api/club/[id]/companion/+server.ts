@@ -1,4 +1,5 @@
 import { computeClubTasteDna } from "$lib/club/taste-dna";
+import type { SupportedLocale } from "$lib/constants/i18n";
 import { requireClubMember } from "$lib/server/club-auth";
 import { type CompanionMode, generateCompanionResponse } from "$lib/server/companion-engine";
 import { getDb } from "$lib/server/db/index";
@@ -125,6 +126,7 @@ async function buildCompanionContext(
 	memberPage: number,
 	activeCycle: typeof readingCycles.$inferSelect | null,
 	allReviews: Array<typeof reviews.$inferSelect>,
+	locale: SupportedLocale,
 ) {
 	const [safeCtx, pastFavorites] = await Promise.all([
 		loadSafeCycleContext(db, clubId, activeCycle?.id ?? null, memberPage),
@@ -138,11 +140,14 @@ async function buildCompanionContext(
 			rating: r.rating,
 			criteria: safeJsonParse<ReviewCriteriaScores | undefined>(r.criteria, undefined),
 		})),
+		[],
+		locale,
 	);
 
 	return {
 		clubName,
-		bookTitle: activeCycle?.bookTitle ?? "Your Next Club Pick",
+		bookTitle:
+			activeCycle?.bookTitle ?? (locale === "es" ? "Tu Próxima Lectura" : "Your Next Club Pick"),
 		bookAuthors: activeCycle ? safeParseStringArray(activeCycle.bookAuthors) : [],
 		bookDescription: activeCycle?.bookDescription ?? "",
 		memberPage,
@@ -150,6 +155,7 @@ async function buildCompanionContext(
 		...safeCtx,
 		pastFavorites,
 		dominantAxis: tasteDna.dominantAxis,
+		locale,
 	};
 }
 
@@ -197,6 +203,7 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		access.member.currentPage,
 		activeCycle,
 		allReviews,
+		locals.locale ?? "en",
 	);
 	const result = await generateCompanionResponse(locals.env, mode, ctx);
 	return json({ success: true, result });
