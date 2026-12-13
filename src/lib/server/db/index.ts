@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS clubs (
 	invite_code TEXT NOT NULL UNIQUE,
 	advanced_reviews INTEGER NOT NULL DEFAULT 0,
 	require_approval INTEGER NOT NULL DEFAULT 0,
+	calendar_token TEXT,
 	created_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	created_at INTEGER NOT NULL
 );
@@ -135,6 +136,39 @@ CREATE TABLE IF NOT EXISTS ranked_ballots (
 	UNIQUE(poll_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS cycle_checkpoints (
+	id TEXT PRIMARY KEY,
+	club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+	cycle_id TEXT NOT NULL REFERENCES reading_cycles(id) ON DELETE CASCADE,
+	title TEXT NOT NULL,
+	target_page INTEGER NOT NULL,
+	due_date INTEGER NOT NULL,
+	created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS cycle_wiki_entries (
+	id TEXT PRIMARY KEY,
+	club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+	cycle_id TEXT NOT NULL REFERENCES reading_cycles(id) ON DELETE CASCADE,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	username TEXT NOT NULL,
+	category TEXT NOT NULL,
+	title TEXT NOT NULL,
+	content TEXT NOT NULL,
+	page_reference INTEGER NOT NULL DEFAULT 0,
+	created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS club_webhooks (
+	id TEXT PRIMARY KEY,
+	club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+	provider TEXT NOT NULL,
+	url TEXT NOT NULL,
+	enabled INTEGER NOT NULL DEFAULT 1,
+	created_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	created_at INTEGER NOT NULL
+);
+
 CREATE UNIQUE INDEX IF NOT EXISTS club_members_club_user_unique ON club_members(club_id, user_id);
 CREATE INDEX IF NOT EXISTS club_members_club_idx ON club_members(club_id);
 CREATE UNIQUE INDEX IF NOT EXISTS club_join_requests_club_user_unique ON club_join_requests(club_id, user_id);
@@ -147,6 +181,9 @@ CREATE INDEX IF NOT EXISTS selection_nominations_club_idx ON selection_nominatio
 CREATE INDEX IF NOT EXISTS selection_polls_club_status_idx ON selection_polls(club_id, status);
 CREATE UNIQUE INDEX IF NOT EXISTS poll_votes_poll_user_unique ON poll_votes(poll_id, user_id);
 CREATE UNIQUE INDEX IF NOT EXISTS ranked_ballots_poll_user_unique ON ranked_ballots(poll_id, user_id);
+CREATE INDEX IF NOT EXISTS cycle_checkpoints_club_cycle_idx ON cycle_checkpoints(club_id, cycle_id);
+CREATE INDEX IF NOT EXISTS cycle_wiki_entries_club_cycle_idx ON cycle_wiki_entries(club_id, cycle_id);
+CREATE INDEX IF NOT EXISTS club_webhooks_club_idx ON club_webhooks(club_id);
 `;
 
 async function ensureColumn(
@@ -170,6 +207,7 @@ async function initDatabaseSchema(client: Client, dbUrl: string): Promise<void> 
 	}
 	await client.executeMultiple(INIT_DDL);
 	await ensureColumn(client, "clubs", "require_approval", "INTEGER NOT NULL DEFAULT 0");
+	await ensureColumn(client, "clubs", "calendar_token", "TEXT");
 	await ensureColumn(client, "selection_polls", "mode", "TEXT NOT NULL DEFAULT 'poll'");
 }
 

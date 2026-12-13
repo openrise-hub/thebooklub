@@ -39,6 +39,7 @@ let isReviewModalOpen = $state(false);
 let isQrModalOpen = $state(false);
 let isExportModalOpen = $state(false);
 let isSocialModalOpen = $state(false);
+let isProgressModalOpen = $state(false);
 
 let currentMemberPage = $state<number | null>(null);
 let selectionError = $state<string | null>(null);
@@ -58,7 +59,7 @@ const currentMember = $derived(
 	signedInUser ? (members.find((m) => m.id === signedInUser.id) ?? null) : null,
 );
 
-let activeTab = $state<"discussion" | "reviews" | "selection" | "history" | "settings">(
+let activeTab = $state<"discussion" | "wiki" | "reviews" | "selection" | "history" | "settings">(
 	"discussion",
 );
 
@@ -126,13 +127,14 @@ function handleReviewSubmitted(newReview: Review) {
 
 const tabKeys: Record<string, MessageKey> = {
 	discussion: "nav_discussion",
+	wiki: "nav_wiki",
 	reviews: "nav_reviews",
 	selection: "nav_selection",
 	history: "nav_history",
 	settings: "nav_settings",
 };
 
-const tabIds = ["discussion", "reviews", "selection", "history", "settings"] as const;
+const tabIds = ["discussion", "wiki", "reviews", "selection", "history", "settings"] as const;
 
 const cycleEvaluation = $derived(data.activeCycle ? evaluateCycleState(data.activeCycle) : null);
 
@@ -160,6 +162,21 @@ const progressSynchronizer = createProgressSynchronizer(() => data.club.id, {
 function handleReaderPageChange(page: number, totalPages: number) {
 	currentMemberPage = page;
 	progressSynchronizer.syncPage(page, totalPages);
+}
+
+async function handleManualProgressSave(nextPage: number) {
+	if (!data.activeCycle) return;
+	const total = data.activeCycle.book.pageCount || 1;
+	currentMemberPage = nextPage;
+	const res = await fetch(ROUTES.API_CLUB_PROGRESS(data.club.id), {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ currentPage: nextPage, totalPages: total }),
+	});
+	if (res.ok) {
+		toast.success(t("hub_progress_updated"));
+		await invalidateAll();
+	}
 }
 
 async function handleSignOut() {
@@ -262,6 +279,7 @@ onDestroy(() => {
 					{countdownString}
 					{userProgress}
 					onopenpdf={() => (isPdfReaderOpen = true)}
+					onopenprogress={() => (isProgressModalOpen = true)}
 					onopenreview={() => (isReviewModalOpen = true)}
 					onopensocial={() => (isSocialModalOpen = true)}
 				/>
@@ -270,6 +288,8 @@ onDestroy(() => {
 					<RaceTrack
 						{members}
 						totalPages={data.activeCycle.book.pageCount || 1}
+						readingCheckpoints={data.checkpoints ?? []}
+						currentUserPage={userProgress?.page ?? 0}
 					/>
 				</section>
 			{/if}
@@ -280,6 +300,7 @@ onDestroy(() => {
 					onValueChange={(next) => {
 						if (
 							next === "discussion" ||
+							next === "wiki" ||
 							next === "reviews" ||
 							next === "selection" ||
 							next === "history" ||
@@ -322,6 +343,23 @@ onDestroy(() => {
 												</a>
 											</div>
 										{/if}
+									</div>
+								{/if}
+							{:else if activeTab === "wiki"}
+								{#if data.activeCycle}
+									{#await import("$lib/components/ClubWikiPanel.svelte") then { default: ClubWikiPanel }}
+										<ClubWikiPanel
+											clubId={data.club.id}
+											currentUserId={signedInUser?.id ?? null}
+											userRole={data.club.userRole}
+											currentReadingPage={userProgress?.page ?? 0}
+											totalPages={data.activeCycle.book.pageCount || 1}
+										/>
+									{/await}
+								{:else}
+									<div class="panel-placeholder">
+										<h3 class="panel-heading">{t("dashboard_no_active_cycle")}</h3>
+										<p class="panel-text">{t("wiki_subtitle")}</p>
 									</div>
 								{/if}
 							{:else if activeTab === "reviews"}
@@ -421,6 +459,8 @@ onDestroy(() => {
 										cadence={data.club.cadence}
 										userRole={data.club.userRole}
 										requireApproval={data.club.requireApproval}
+										calendarToken={data.club.calendarToken}
+										checkpoints={data.checkpoints ?? []}
 										currentUser={signedInUser}
 										activeCycle={data.activeCycle}
 										onopenqr={() => (isQrModalOpen = true)}
@@ -436,6 +476,19 @@ onDestroy(() => {
 		</div>
 	</main>
 </div>
+
+{#if isProgressModalOpen && data.activeCycle}
+	{#await import("$lib/components/ProgressSyncModal.svelte") then { default: ProgressSyncModal }}
+		<ProgressSyncModal
+			isOpen={isProgressModalOpen}
+			bookTitle={data.activeCycle.book.title}
+			currentPage={userProgress?.page ?? 0}
+			totalPages={data.activeCycle.book.pageCount || 1}
+			onclose={() => (isProgressModalOpen = false)}
+			onsave={handleManualProgressSave}
+		/>
+	{/await}
+{/if}
 
 {#if isPdfReaderOpen && data.activeCycle}
 	{#await import("$lib/components/PDFViewer.svelte") then { default: PDFViewer }}

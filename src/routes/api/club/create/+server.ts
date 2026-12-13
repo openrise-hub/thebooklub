@@ -47,6 +47,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const requireApproval = readBoolean(parsed.data.requireApproval) ?? false;
 	const clubId = crypto.randomUUID();
 	const inviteCode = generateInviteCode();
+	const calendarToken = crypto.randomUUID().replace(/-/g, "");
 	const now = Math.floor(Date.now() / 1000);
 
 	const db = await getDb();
@@ -58,6 +59,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			inviteCode,
 			advancedReviews,
 			requireApproval,
+			calendarToken,
 			createdBy: user.id,
 			createdAt: now,
 		});

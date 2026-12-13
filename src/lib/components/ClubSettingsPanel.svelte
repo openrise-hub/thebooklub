@@ -1,5 +1,6 @@
 <script lang="ts">
 import { invalidateAll } from "$app/navigation";
+import type { ReadingCheckpoint } from "$lib/club/checkpoints";
 import { USER_TYPE_PDF_UPLOADER } from "$lib/constants/auth";
 import { CADENCE_TYPES, type CadenceType } from "$lib/constants/cadence";
 import { ROUTES } from "$lib/constants/routes";
@@ -8,6 +9,7 @@ import type { ClubMemberRole, UserSession } from "$lib/server/auth";
 import type { ReadingCycle } from "$lib/types/cycle";
 import Button from "./Button.svelte";
 import ClubGatekeepingPanel from "./ClubGatekeepingPanel.svelte";
+import ClubIntegrationsPanel from "./ClubIntegrationsPanel.svelte";
 
 interface Props {
 	clubId: string;
@@ -16,6 +18,8 @@ interface Props {
 	cadence: CadenceType;
 	userRole: ClubMemberRole;
 	requireApproval?: boolean;
+	calendarToken?: string;
+	checkpoints?: ReadingCheckpoint[];
 	currentUser: UserSession | null;
 	activeCycle: ReadingCycle | null;
 	onopenqr: () => void;
@@ -30,6 +34,8 @@ const {
 	cadence,
 	userRole,
 	requireApproval = false,
+	calendarToken = "",
+	checkpoints = [],
 	currentUser,
 	activeCycle,
 	onopenqr,
@@ -308,6 +314,16 @@ async function handleDeletePdf() {
 			<div class="status-success" role="status">{pdfFeedback}</div>
 		{/if}
 	</section>
+
+	{#if calendarToken}
+		<ClubIntegrationsPanel
+			{clubId}
+			{calendarToken}
+			{userRole}
+			{activeCycle}
+			initialCheckpoints={checkpoints}
+		/>
+	{/if}
 </div>
 
 <style>

@@ -3,6 +3,7 @@ import { requireClubAdmin } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
 import { clubMembers, readingCycles, selectionPolls } from "$lib/server/db/schema";
 import { parseJsonObjectBody, readFiniteNumber, readString } from "$lib/server/validation";
+import { dispatchClubWebhooks } from "$lib/server/webhooks";
 import { sanitizeHttpUrl } from "$lib/utils/url";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
@@ -137,6 +138,13 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 			.set({ status: "completed", winnerCandidateId: input.bookId })
 			.where(and(eq(selectionPolls.clubId, clubId), eq(selectionPolls.status, "active")));
 	});
+
+	dispatchClubWebhooks(db, clubId, {
+		type: "cycle_started",
+		clubName: access.club.name,
+		title: `New Book Selected: ${input.title}`,
+		message: `${access.club.name} is now reading ${input.title} by ${input.author} (${input.pageCount} pages).`,
+	}).catch(() => {});
 
 	return json({
 		success: true,

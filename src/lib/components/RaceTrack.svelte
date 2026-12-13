@@ -1,5 +1,11 @@
 <script lang="ts">
-import { type RaceMember, formatRacerTooltip, groupMembersByPosition } from "$lib/club/progress";
+import { type ReadingCheckpoint, evaluateCheckpointPace } from "$lib/club/checkpoints";
+import {
+	type RaceMember,
+	calculateProgressPercent,
+	formatRacerTooltip,
+	groupMembersByPosition,
+} from "$lib/club/progress";
 import { useI18n } from "$lib/i18n";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/svelte/tooltip";
 import Avatar from "./Avatar.svelte";
@@ -7,9 +13,16 @@ import Avatar from "./Avatar.svelte";
 interface Props {
 	members: RaceMember[];
 	totalPages: number;
+	readingCheckpoints?: ReadingCheckpoint[];
+	currentUserPage?: number;
 }
 
-const { members = [], totalPages = 1 }: Props = $props();
+const {
+	members = [],
+	totalPages = 1,
+	readingCheckpoints = [],
+	currentUserPage = 0,
+}: Props = $props();
 const { t } = useI18n();
 
 const checkpoints = $derived([
@@ -26,6 +39,9 @@ const leadPage = $derived(
 	members.length > 0
 		? Math.min(safeTotalPages, Math.max(0, ...members.map((m) => m.currentPage)))
 		: 0,
+);
+const paceStatus = $derived(
+	evaluateCheckpointPace(currentUserPage, safeTotalPages, readingCheckpoints),
 );
 </script>
 
@@ -46,6 +62,23 @@ const leadPage = $derived(
 		</span>
 	</div>
 
+	{#if paceStatus.activeCheckpoint && paceStatus.status !== "none"}
+		<div class="pace-nudge-bar pace-{paceStatus.status}" role="status">
+			<span class="pace-title">{paceStatus.activeCheckpoint.title} (Page {paceStatus.activeCheckpoint.targetPage})</span>
+			<span class="pace-delta">
+				{#if paceStatus.status === "completed"}
+					{t("pace_completed")}
+				{:else if paceStatus.status === "ahead"}
+					{t("pace_ahead", { pages: paceStatus.pagesDelta })}
+				{:else if paceStatus.status === "on_track"}
+					{t("pace_on_track")}
+				{:else}
+					{t("pace_behind", { pages: Math.abs(paceStatus.pagesDelta) })}
+				{/if}
+			</span>
+		</div>
+	{/if}
+
 	<div class="track-card">
 		<div
 			class="track-bar"
@@ -65,6 +98,16 @@ const leadPage = $derived(
 						{point.label}
 					</span>
 				</div>
+			{/each}
+
+			{#each readingCheckpoints as milestone (milestone.id)}
+				{@const pct = calculateProgressPercent(milestone.targetPage, safeTotalPages)}
+				<div
+					class="milestone-pin"
+					style="left: clamp(12px, {pct}%, calc(100% - 12px));"
+					title="{milestone.title} - Page {milestone.targetPage}"
+					aria-label="Checkpoint {milestone.title} at page {milestone.targetPage}"
+				></div>
 			{/each}
 
 			<div class="racers-layer" aria-label="Racers on track">
@@ -109,6 +152,46 @@ const leadPage = $derived(
 		flex-direction: column;
 		gap: 12px;
 		width: 100%;
+	}
+
+	.pace-nudge-bar {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+		padding: 8px 14px;
+		border: 2px solid var(--border-color);
+		border-radius: var(--radius-sm);
+		background-color: var(--bg-surface);
+		font-size: 0.82rem;
+		font-weight: 800;
+	}
+
+	.pace-ahead,
+	.pace-completed,
+	.pace-on_track {
+		border-color: var(--color-green-base);
+	}
+
+	.pace-behind {
+		border-color: var(--color-yellow-base);
+	}
+
+	.pace-delta {
+		color: var(--brand-primary);
+		text-transform: uppercase;
+	}
+
+	.milestone-pin {
+		position: absolute;
+		top: -5px;
+		width: 12px;
+		height: 12px;
+		transform: translateX(-50%) rotate(45deg);
+		background-color: var(--color-yellow-base);
+		border: 2px solid var(--border-color);
+		z-index: 3;
 	}
 
 	.race-header {

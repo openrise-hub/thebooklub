@@ -5,6 +5,8 @@ import { getDb } from "$lib/server/db/index";
 import {
 	clubJoinRequests,
 	clubMembers,
+	clubs,
+	cycleCheckpoints,
 	discussions,
 	readingCycles,
 	reviews,
@@ -172,27 +174,51 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const activeRow = allCycles.find((c) => c.status === "active");
 	const activeCycle = activeRow ? mapCycleRecord(activeRow, access.club.id) : null;
 
-	const initialDiscussions: DiscussionMessage[] = activeCycle
-		? (
-				await db
+	let calendarToken = access.club.calendarToken;
+	if (!calendarToken) {
+		calendarToken = crypto.randomUUID().replace(/-/g, "");
+		await db.update(clubs).set({ calendarToken }).where(eq(clubs.id, access.club.id));
+	}
+
+	const [initialDiscussions, checkpoints] = activeCycle
+		? await Promise.all([
+				db
 					.select()
 					.from(discussions)
 					.where(
 						and(eq(discussions.clubId, access.club.id), eq(discussions.cycleId, activeCycle.id)),
 					)
 					.orderBy(asc(discussions.createdAt))
-			).map((r) => ({
-				id: r.id,
-				clubId: r.clubId,
-				cycleId: r.cycleId,
-				userId: r.userId,
-				username: r.username,
-				avatarUrl: r.avatarUrl,
-				content: r.content,
-				pageReference: r.pageReference,
-				createdAt: r.createdAt,
-			}))
-		: [];
+					.then((rows) =>
+						rows.map((r) => ({
+							id: r.id,
+							clubId: r.clubId,
+							cycleId: r.cycleId,
+							userId: r.userId,
+							username: r.username,
+							avatarUrl: r.avatarUrl,
+							content: r.content,
+							pageReference: r.pageReference,
+							createdAt: r.createdAt,
+						})),
+					),
+				db
+					.select({
+						id: cycleCheckpoints.id,
+						title: cycleCheckpoints.title,
+						targetPage: cycleCheckpoints.targetPage,
+						dueDate: cycleCheckpoints.dueDate,
+					})
+					.from(cycleCheckpoints)
+					.where(
+						and(
+							eq(cycleCheckpoints.clubId, access.club.id),
+							eq(cycleCheckpoints.cycleId, activeCycle.id),
+						),
+					)
+					.orderBy(asc(cycleCheckpoints.targetPage), asc(cycleCheckpoints.dueDate)),
+			])
+		: [[] as DiscussionMessage[], []];
 
 	const exportPayload = buildExportPayload(
 		access.club,
@@ -224,11 +250,13 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			inviteCode: access.club.inviteCode,
 			advancedReviews: access.club.advancedReviews,
 			requireApproval: access.club.requireApproval,
+			calendarToken,
 			createdBy: access.club.createdBy,
 			userRole: access.role,
 			pendingRequestCount,
 		},
 		activeCycle,
+		checkpoints,
 		members,
 		initialDiscussions,
 		selectionCandidates: selectionState.candidates,

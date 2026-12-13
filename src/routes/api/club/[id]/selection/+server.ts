@@ -14,6 +14,7 @@ import {
 	readFiniteNumber,
 	readString,
 } from "$lib/server/validation";
+import { dispatchClubWebhooks } from "$lib/server/webhooks";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 
@@ -186,6 +187,13 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		seed: Math.floor(Math.random() * 1000000),
 		createdAt: new Date(now).toISOString(),
 	};
+
+	dispatchClubWebhooks(db, clubId, {
+		type: "selection_launched",
+		clubName: access.club.name,
+		title: mode === "roulette" ? "Roulette Candidates Ready" : "Book Selection Ballot Opened",
+		message: `${candidates.length} nominated books are ready for ${access.club.name}.`,
+	}).catch(() => {});
 
 	return json({
 		success: true,
