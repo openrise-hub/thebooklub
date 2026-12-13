@@ -1,27 +1,28 @@
+import type { UserSession } from "$lib/server/auth";
+import { seedTestClub, seedTestMember, seedTestUser } from "$lib/server/test-fixtures";
 import type { RequestEvent } from "@sveltejs/kit";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { GET, POST } from "./+server";
+
+const clubId = "selection-club-123";
+const adminUser: UserSession = {
+	id: "selection-admin-1",
+	email: "selection-admin@club.com",
+	username: "AdminUser",
+	userType: 2,
+	isEmailVerified: true,
+	avatarUrl: "",
+	createdAt: Math.floor(Date.now() / 1000),
+};
 
 function createMockSelectionEvent(options: {
 	clubId?: string;
 	body?: Record<string, unknown>;
 	user?: unknown;
 }): RequestEvent {
-	const {
-		clubId,
-		body,
-		user = {
-			id: "user-1",
-			email: "admin@club.com",
-			username: "AdminUser",
-			userType: 42,
-			isEmailVerified: true,
-			avatarUrl: "",
-			createdAt: Date.now(),
-		},
-	} = options;
+	const { clubId: id, body, user = adminUser } = options;
 	return {
-		params: clubId !== undefined ? { id: clubId } : {},
+		params: id !== undefined ? { id } : {},
 		request: {
 			json: async () => body ?? {},
 		},
@@ -31,14 +32,20 @@ function createMockSelectionEvent(options: {
 	} as unknown as RequestEvent;
 }
 
+beforeAll(async () => {
+	await seedTestUser(adminUser);
+	await seedTestClub({ clubId, inviteCode: "SELC-0123", createdBy: adminUser.id });
+	await seedTestMember({ clubId, userId: adminUser.id, role: "admin" });
+});
+
 describe("GET /api/club/[id]/selection", () => {
 	it("returns session status for valid club id", async () => {
-		const event = createMockSelectionEvent({ clubId: "club-123" });
+		const event = createMockSelectionEvent({ clubId });
 		const res = await GET(event);
 
 		const data = await res.json();
 		expect(res.status).toBe(200);
-		expect(data.clubId).toBe("club-123");
+		expect(data.clubId).toBe(clubId);
 	});
 
 	it("rejects missing club id", async () => {
@@ -57,7 +64,7 @@ describe("POST /api/club/[id]/selection", () => {
 
 	it("creates roulette selection session successfully", async () => {
 		const event = createMockSelectionEvent({
-			clubId: "club-123",
+			clubId,
 			body: {
 				mode: "roulette",
 				candidates: validCandidates,
@@ -76,7 +83,7 @@ describe("POST /api/club/[id]/selection", () => {
 
 	it("creates timed poll selection session with endsAt deadline", async () => {
 		const event = createMockSelectionEvent({
-			clubId: "club-123",
+			clubId,
 			body: {
 				mode: "poll",
 				candidates: validCandidates,
@@ -95,7 +102,7 @@ describe("POST /api/club/[id]/selection", () => {
 
 	it("rejects fewer than 2 candidates", async () => {
 		const event = createMockSelectionEvent({
-			clubId: "club-123",
+			clubId,
 			body: {
 				candidates: [{ title: "Only One", author: "Author", totalPages: 100 }],
 			},
@@ -116,7 +123,7 @@ describe("POST /api/club/[id]/selection", () => {
 		}));
 
 		const event = createMockSelectionEvent({
-			clubId: "club-123",
+			clubId,
 			body: {
 				candidates: tooMany,
 			},

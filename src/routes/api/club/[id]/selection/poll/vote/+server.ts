@@ -1,3 +1,4 @@
+import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
 import { pollVotes, selectionPolls } from "$lib/server/db/schema";
 import { type RequestHandler, json } from "@sveltejs/kit";
@@ -27,12 +28,17 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		return json({ error: "Invalid JSON payload" }, { status: 400 });
 	}
 
+	const db = await getDb();
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ error: access.error }, { status: access.status });
+	}
+
 	const candidateId = body.candidateId;
 	if (!candidateId || typeof candidateId !== "string") {
 		return json({ error: "Missing candidate ID" }, { status: 400 });
 	}
 
-	const db = await getDb();
 	const activePoll = await db
 		.select()
 		.from(selectionPolls)
@@ -46,7 +52,6 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 			return json({ error: "Poll has expired" }, { status: 400 });
 		}
 
-		// Check if user already voted
 		const existingVote = await db
 			.select()
 			.from(pollVotes)

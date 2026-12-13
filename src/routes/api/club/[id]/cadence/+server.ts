@@ -1,33 +1,13 @@
 import { CADENCE_TYPES, type CadenceType } from "$lib/constants/cadence";
+import { requireClubAdmin } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
-import { clubMembers, clubs, readingCycles } from "$lib/server/db/schema";
+import { clubs, readingCycles } from "$lib/server/db/schema";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 
 export interface CadenceUpdateBody {
 	endDate: number;
 	cadence?: CadenceType;
-	userRole?: "admin" | "member";
-}
-
-async function verifyAdminPermission(
-	db: Awaited<ReturnType<typeof getDb>>,
-	clubId: string,
-	userId: string,
-	userType: number,
-	userRole?: "admin" | "member",
-): Promise<boolean> {
-	if (userRole && userRole !== "admin") return false;
-	if (userType === 42) return true;
-
-	const member = await db
-		.select()
-		.from(clubMembers)
-		.where(and(eq(clubMembers.clubId, clubId), eq(clubMembers.userId, userId)))
-		.limit(1);
-
-	const role = member.length > 0 ? member[0].role : (userRole ?? "admin");
-	return role === "admin";
 }
 
 function validateCadenceBody(body: CadenceUpdateBody): string | null {
@@ -63,18 +43,14 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 	}
 
 	const db = await getDb();
-	const isAuthorized = await verifyAdminPermission(
+	const access = await requireClubAdmin(
 		db,
 		clubId,
 		user.id,
-		user.userType,
-		body.userRole,
+		"Only club administrators can modify cadence and deadlines",
 	);
-	if (!isAuthorized) {
-		return json(
-			{ success: false, error: "Only club administrators can modify cadence and deadlines" },
-			{ status: 403 },
-		);
+	if (!access.ok) {
+		return json({ success: false, error: access.error }, { status: access.status });
 	}
 
 	const validationError = validateCadenceBody(body);

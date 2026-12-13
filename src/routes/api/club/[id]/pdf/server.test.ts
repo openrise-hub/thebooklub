@@ -1,8 +1,14 @@
 import { USER_TYPE_DEFAULT, USER_TYPE_PDF_UPLOADER } from "$lib/constants/auth";
 import { MAX_PDF_SIZE_BYTES } from "$lib/constants/storage";
 import type { UserSession } from "$lib/server/auth";
+import {
+	seedTestClub,
+	seedTestCycle,
+	seedTestMember,
+	seedTestUser,
+} from "$lib/server/test-fixtures";
 import type { RequestEvent } from "@sveltejs/kit";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { DELETE, GET, POST } from "./+server";
 
 function createMockPdfEvent(options: {
@@ -34,33 +40,66 @@ function createMockPdfEvent(options: {
 	} as unknown as RequestEvent;
 }
 
+const pdfClubId = "pdf-club-4821";
+const existingPdfKey = `clubs/${pdfClubId}/cycles/cycle-with-pdf/existing.pdf`;
+
+const authorizedUploader: UserSession = {
+	id: "pdf-user-admin",
+	email: "pdf-admin@example.com",
+	username: "club_admin",
+	userType: USER_TYPE_PDF_UPLOADER,
+	isEmailVerified: true,
+	avatarUrl: "https://gravatar.com/avatar/admin",
+	createdAt: 1000,
+};
+
+const regularMember: UserSession = {
+	id: "pdf-user-member",
+	email: "pdf-member@example.com",
+	username: "club_member",
+	userType: USER_TYPE_DEFAULT,
+	isEmailVerified: true,
+	avatarUrl: "https://gravatar.com/avatar/member",
+	createdAt: 2000,
+};
+
+beforeAll(async () => {
+	await seedTestUser(authorizedUploader);
+	await seedTestUser(regularMember);
+	await seedTestClub({
+		clubId: pdfClubId,
+		inviteCode: "PDFS-4821",
+		createdBy: authorizedUploader.id,
+	});
+	await seedTestMember({ clubId: pdfClubId, userId: authorizedUploader.id, role: "admin" });
+	await seedTestMember({ clubId: pdfClubId, userId: regularMember.id, role: "member" });
+	await seedTestCycle({
+		id: "cycle-active-1",
+		clubId: pdfClubId,
+		status: "active",
+		pdfKey: null,
+	});
+	await seedTestCycle({
+		id: "cycle-completed-1",
+		clubId: pdfClubId,
+		status: "completed",
+		pdfKey: null,
+	});
+	await seedTestCycle({
+		id: "cycle-with-pdf",
+		clubId: pdfClubId,
+		status: "active",
+		pdfKey: existingPdfKey,
+	});
+});
+
 describe("PDF Upload Endpoint Guards (POST /api/club/[id]/pdf)", () => {
-	const authorizedUploader: UserSession = {
-		id: "user-admin",
-		email: "admin@example.com",
-		username: "club_admin",
-		userType: USER_TYPE_PDF_UPLOADER,
-		isEmailVerified: true,
-		avatarUrl: "https://gravatar.com/avatar/admin",
-		createdAt: 1000,
-	};
-
-	const regularMember: UserSession = {
-		id: "user-member",
-		email: "member@example.com",
-		username: "club_member",
-		userType: USER_TYPE_DEFAULT,
-		isEmailVerified: true,
-		avatarUrl: "https://gravatar.com/avatar/member",
-		createdAt: 2000,
-	};
-
 	it("rejects unauthenticated upload requests with 401", async () => {
 		const event = createMockPdfEvent({
-			clubId: "READ-4821",
+			clubId: pdfClubId,
 			user: null,
 			body: {
-				cycleId: "cycle-1",
+				cycleId: "cycle-active-1",
 				contentType: "application/pdf",
 				fileSize: 1024 * 1024,
 			},
@@ -76,13 +115,12 @@ describe("PDF Upload Endpoint Guards (POST /api/club/[id]/pdf)", () => {
 
 	it("rejects non-uploader users (user type != 5) with 403 Forbidden", async () => {
 		const event = createMockPdfEvent({
-			clubId: "READ-4821",
+			clubId: pdfClubId,
 			user: regularMember,
 			body: {
-				cycleId: "cycle-1",
+				cycleId: "cycle-active-1",
 				contentType: "application/pdf",
 				fileSize: 1024 * 1024,
-				userRole: "member",
 			},
 		});
 
@@ -96,13 +134,12 @@ describe("PDF Upload Endpoint Guards (POST /api/club/[id]/pdf)", () => {
 
 	it("rejects upload when cycle is already completed", async () => {
 		const event = createMockPdfEvent({
-			clubId: "READ-4821",
+			clubId: pdfClubId,
 			user: authorizedUploader,
 			body: {
 				cycleId: "cycle-completed-1",
 				contentType: "application/pdf",
 				fileSize: 1024 * 1024,
-				cycleStatus: "completed",
 			},
 		});
 
@@ -116,14 +153,12 @@ describe("PDF Upload Endpoint Guards (POST /api/club/[id]/pdf)", () => {
 
 	it("rejects upload when an active PDF already exists on the cycle", async () => {
 		const event = createMockPdfEvent({
-			clubId: "READ-4821",
+			clubId: pdfClubId,
 			user: authorizedUploader,
 			body: {
-				cycleId: "cycle-active-1",
+				cycleId: "cycle-with-pdf",
 				contentType: "application/pdf",
 				fileSize: 1024 * 1024,
-				cycleStatus: "active",
-				existingPdfKey: "clubs/READ-4821/cycles/cycle-active-1/existing.pdf",
 			},
 		});
 
@@ -137,7 +172,7 @@ describe("PDF Upload Endpoint Guards (POST /api/club/[id]/pdf)", () => {
 
 	it("rejects upload with non-PDF MIME type", async () => {
 		const event = createMockPdfEvent({
-			clubId: "READ-4821",
+			clubId: pdfClubId,
 			user: authorizedUploader,
 			body: {
 				cycleId: "cycle-active-1",
@@ -156,7 +191,7 @@ describe("PDF Upload Endpoint Guards (POST /api/club/[id]/pdf)", () => {
 
 	it("rejects upload exceeding 25 MB size limit", async () => {
 		const event = createMockPdfEvent({
-			clubId: "READ-4821",
+			clubId: pdfClubId,
 			user: authorizedUploader,
 			body: {
 				cycleId: "cycle-active-1",
@@ -175,14 +210,12 @@ describe("PDF Upload Endpoint Guards (POST /api/club/[id]/pdf)", () => {
 
 	it("returns presigned upload URL and storage key on valid admin request", async () => {
 		const event = createMockPdfEvent({
-			clubId: "READ-4821",
+			clubId: pdfClubId,
 			user: authorizedUploader,
 			body: {
 				cycleId: "cycle-active-1",
 				contentType: "application/pdf",
 				fileSize: 15 * 1024 * 1024,
-				userRole: "admin",
-				cycleStatus: "active",
 			},
 		});
 
@@ -192,27 +225,17 @@ describe("PDF Upload Endpoint Guards (POST /api/club/[id]/pdf)", () => {
 		expect(response.status).toBe(200);
 		expect(data.success).toBe(true);
 		expect(data.uploadUrl).toBeDefined();
-		expect(data.fileKey).toMatch(/^clubs\/READ-4821\/cycles\/cycle-active-1\/[a-f0-9-]+\.pdf$/);
+		expect(data.fileKey).toMatch(/^clubs\/pdf-club-4821\/cycles\/cycle-active-1\/[a-f0-9-]+\.pdf$/);
 		expect(data.expiresIn).toBe(900);
 	});
 });
 
 describe("PDF Download Endpoint (GET /api/club/[id]/pdf)", () => {
-	const user: UserSession = {
-		id: "user-reader",
-		email: "reader@example.com",
-		username: "reader",
-		userType: USER_TYPE_DEFAULT,
-		isEmailVerified: true,
-		avatarUrl: "https://gravatar.com/avatar/reader",
-		createdAt: 1000,
-	};
-
 	it("rejects unauthenticated download requests", async () => {
 		const event = createMockPdfEvent({
-			clubId: "READ-4821",
+			clubId: pdfClubId,
 			user: null,
-			searchParams: { fileKey: "clubs/READ-4821/cycles/c1/doc.pdf" },
+			searchParams: { fileKey: existingPdfKey },
 		});
 
 		const response = await GET(event);
@@ -221,19 +244,19 @@ describe("PDF Download Endpoint (GET /api/club/[id]/pdf)", () => {
 
 	it("returns 400 when fileKey is missing", async () => {
 		const event = createMockPdfEvent({
-			clubId: "READ-4821",
-			user,
+			clubId: pdfClubId,
+			user: regularMember,
 		});
 
 		const response = await GET(event);
 		expect(response.status).toBe(400);
 	});
 
-	it("returns presigned download URL on valid request", async () => {
+	it("returns presigned download URL on valid member request", async () => {
 		const event = createMockPdfEvent({
-			clubId: "READ-4821",
-			user,
-			searchParams: { fileKey: "clubs/READ-4821/cycles/c1/doc.pdf" },
+			clubId: pdfClubId,
+			user: regularMember,
+			searchParams: { fileKey: existingPdfKey },
 		});
 
 		const response = await GET(event);
@@ -246,19 +269,9 @@ describe("PDF Download Endpoint (GET /api/club/[id]/pdf)", () => {
 });
 
 describe("PDF Deletion Endpoint (DELETE /api/club/[id]/pdf)", () => {
-	const adminUser: UserSession = {
-		id: "user-admin",
-		email: "admin@example.com",
-		username: "club_admin",
-		userType: USER_TYPE_PDF_UPLOADER,
-		isEmailVerified: true,
-		avatarUrl: "https://gravatar.com/avatar/admin",
-		createdAt: 1000,
-	};
-
 	it("rejects unauthenticated deletion", async () => {
 		const event = createMockPdfEvent({
-			clubId: "READ-4821",
+			clubId: pdfClubId,
 			user: null,
 		});
 
@@ -267,14 +280,10 @@ describe("PDF Deletion Endpoint (DELETE /api/club/[id]/pdf)", () => {
 	});
 
 	it("rejects non-admin member deletion with 403", async () => {
-		const memberUser: UserSession = {
-			...adminUser,
-			userType: USER_TYPE_DEFAULT,
-		};
 		const event = createMockPdfEvent({
-			clubId: "READ-4821",
-			user: memberUser,
-			body: { userRole: "member" },
+			clubId: pdfClubId,
+			user: regularMember,
+			body: { fileKey: existingPdfKey },
 		});
 
 		const response = await DELETE(event);
@@ -283,9 +292,9 @@ describe("PDF Deletion Endpoint (DELETE /api/club/[id]/pdf)", () => {
 
 	it("allows admin to remove PDF", async () => {
 		const event = createMockPdfEvent({
-			clubId: "READ-4821",
-			user: adminUser,
-			body: { userRole: "admin", fileKey: "clubs/READ-4821/cycles/c1/doc.pdf" },
+			clubId: pdfClubId,
+			user: authorizedUploader,
+			body: { fileKey: existingPdfKey },
 		});
 
 		const response = await DELETE(event);

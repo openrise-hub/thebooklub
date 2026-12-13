@@ -1,6 +1,7 @@
 import type { UserSession } from "$lib/server/auth";
+import { seedTestClub, seedTestMember, seedTestUser } from "$lib/server/test-fixtures";
 import type { RequestEvent } from "@sveltejs/kit";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { GET, POST } from "./+server";
 
 function createMockReviewEvent(
@@ -24,6 +25,7 @@ function createMockReviewEvent(
 }
 
 describe("Reviews API Endpoints (/api/club/[id]/reviews)", () => {
+	const clubId = "reviews-club-4821";
 	const reviewer: UserSession = {
 		id: "user-reviewer-1",
 		email: "reviewer@example.com",
@@ -34,9 +36,15 @@ describe("Reviews API Endpoints (/api/club/[id]/reviews)", () => {
 		createdAt: 1000,
 	};
 
+	beforeAll(async () => {
+		await seedTestUser(reviewer);
+		await seedTestClub({ clubId, inviteCode: "REVW-4821", createdBy: reviewer.id });
+		await seedTestMember({ clubId, userId: reviewer.id, role: "member" });
+	});
+
 	describe("GET /api/club/[id]/reviews", () => {
 		it("returns 401 Unauthorized if user is not authenticated", async () => {
-			const event = createMockReviewEvent("GET", null, "READ-4821");
+			const event = createMockReviewEvent("GET", null, clubId);
 			const response = await GET(event);
 			const data = await response.json();
 
@@ -56,7 +64,7 @@ describe("Reviews API Endpoints (/api/club/[id]/reviews)", () => {
 		});
 
 		it("returns 200 with reviews array and criteria averages for valid club", async () => {
-			const event = createMockReviewEvent("GET", reviewer, "READ-4821");
+			const event = createMockReviewEvent("GET", reviewer, clubId);
 			const response = await GET(event);
 			const data = await response.json();
 
@@ -70,7 +78,7 @@ describe("Reviews API Endpoints (/api/club/[id]/reviews)", () => {
 
 	describe("POST /api/club/[id]/reviews", () => {
 		it("returns 401 Unauthorized if user is not authenticated", async () => {
-			const event = createMockReviewEvent("POST", null, "READ-4821", {
+			const event = createMockReviewEvent("POST", null, clubId, {
 				rating: 4.5,
 				cycleId: "cycle-1",
 			});
@@ -82,7 +90,7 @@ describe("Reviews API Endpoints (/api/club/[id]/reviews)", () => {
 		});
 
 		it("returns 400 Bad Request if rating is out of bounds", async () => {
-			const event = createMockReviewEvent("POST", reviewer, "READ-4821", {
+			const event = createMockReviewEvent("POST", reviewer, clubId, {
 				rating: 6.0,
 				cycleId: "cycle-1",
 			});
@@ -95,7 +103,7 @@ describe("Reviews API Endpoints (/api/club/[id]/reviews)", () => {
 		});
 
 		it("returns 400 Bad Request if rating step increment is invalid", async () => {
-			const event = createMockReviewEvent("POST", reviewer, "READ-4821", {
+			const event = createMockReviewEvent("POST", reviewer, clubId, {
 				rating: 3.3,
 				cycleId: "cycle-1",
 			});
@@ -108,7 +116,7 @@ describe("Reviews API Endpoints (/api/club/[id]/reviews)", () => {
 		});
 
 		it("returns 400 Bad Request if criteria score is invalid", async () => {
-			const event = createMockReviewEvent("POST", reviewer, "READ-4821", {
+			const event = createMockReviewEvent("POST", reviewer, clubId, {
 				rating: 4.0,
 				cycleId: "cycle-1",
 				criteria: {
@@ -128,7 +136,7 @@ describe("Reviews API Endpoints (/api/club/[id]/reviews)", () => {
 		});
 
 		it("returns 200 and saves review with criteria on valid submission", async () => {
-			const event = createMockReviewEvent("POST", reviewer, "READ-4821", {
+			const event = createMockReviewEvent("POST", reviewer, clubId, {
 				rating: 4.5,
 				comment: "Masterclass in speculative fiction!",
 				cycleId: "cycle-1",
@@ -158,7 +166,7 @@ describe("Reviews API Endpoints (/api/club/[id]/reviews)", () => {
 		});
 
 		it("upserts review when user updates their existing review", async () => {
-			const event = createMockReviewEvent("POST", reviewer, "READ-4821", {
+			const event = createMockReviewEvent("POST", reviewer, clubId, {
 				rating: 5.0,
 				comment: "Updated: definitely a 5-star masterpiece!",
 				cycleId: "cycle-1",

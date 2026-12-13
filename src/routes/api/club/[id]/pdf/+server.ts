@@ -1,57 +1,64 @@
 import { USER_TYPE_PDF_UPLOADER } from "$lib/constants/auth";
+import { isClubScopedPdfKey, requireClubMember } from "$lib/server/club-auth";
+import { getDb } from "$lib/server/db/index";
+import { readingCycles } from "$lib/server/db/schema";
 import {
 	generatePresignedDownload,
 	generatePresignedUpload,
 	validatePdfUploadMetadata,
 } from "$lib/server/storage";
 import { type RequestHandler, json } from "@sveltejs/kit";
+import { and, eq } from "drizzle-orm";
 
 export interface PdfUploadRequestBody {
 	cycleId: string;
 	contentType: string;
 	fileSize: number;
 	fileName?: string;
-	cycleStatus?: "active" | "completed" | "purged";
-	existingPdfKey?: string | null;
-	userRole?: "admin" | "member";
-	userType?: number;
 }
 
-interface UploadEligibilityResult {
-	valid: boolean;
-	error?: string;
-	status?: number;
+interface UploadValidationError {
+	error: string;
+	status: number;
 }
 
-function validateUploadEligibility(
+async function validateUploadTarget(
+	db: Awaited<ReturnType<typeof getDb>>,
+	clubId: string,
 	body: PdfUploadRequestBody,
-	userType?: number,
-): UploadEligibilityResult {
-	const effectiveUserType = userType ?? body.userType;
-	if (effectiveUserType !== USER_TYPE_PDF_UPLOADER) {
+	userType: number,
+): Promise<UploadValidationError | null> {
+	if (userType !== USER_TYPE_PDF_UPLOADER) {
 		return {
-			valid: false,
 			error: "Only authorized uploaders (user type 5) can upload PDFs",
 			status: 403,
 		};
 	}
 
-	if (!body.cycleId) {
-		return { valid: false, error: "Cycle ID is required", status: 400 };
+	if (!body.cycleId || typeof body.cycleId !== "string") {
+		return { error: "Cycle ID is required", status: 400 };
 	}
 
-	const cycleStatus = body.cycleStatus ?? "active";
-	if (cycleStatus !== "active") {
+	const cycles = await db
+		.select()
+		.from(readingCycles)
+		.where(and(eq(readingCycles.id, body.cycleId), eq(readingCycles.clubId, clubId)))
+		.limit(1);
+
+	if (cycles.length === 0) {
+		return { error: "Reading cycle not found", status: 404 };
+	}
+
+	const cycle = cycles[0];
+	if (cycle.status !== "active") {
 		return {
-			valid: false,
 			error: "Cannot upload PDF: reading cycle is completed or purged",
 			status: 400,
 		};
 	}
 
-	if (body.existingPdfKey) {
+	if (cycle.pdfKey) {
 		return {
-			valid: false,
 			error: "An active PDF document is already attached to this reading cycle",
 			status: 400,
 		};
@@ -59,10 +66,10 @@ function validateUploadEligibility(
 
 	const validation = validatePdfUploadMetadata(body.contentType, body.fileSize);
 	if (!validation.valid) {
-		return { valid: false, error: validation.error, status: 400 };
+		return { error: validation.error || "Invalid PDF metadata", status: 400 };
 	}
 
-	return { valid: true };
+	return null;
 }
 
 export const POST: RequestHandler = async ({ params, request, locals }) => {
@@ -87,11 +94,17 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		return json({ success: false, error: "Invalid JSON payload" }, { status: 400 });
 	}
 
-	const eligibility = validateUploadEligibility(body, user.userType);
-	if (!eligibility.valid) {
+	const db = await getDb();
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ success: false, error: access.error }, { status: access.status });
+	}
+
+	const validationError = await validateUploadTarget(db, clubId, body, user.userType);
+	if (validationError) {
 		return json(
-			{ success: false, error: eligibility.error },
-			{ status: eligibility.status || 400 },
+			{ success: false, error: validationError.error },
+			{ status: validationError.status },
 		);
 	}
 
@@ -133,8 +146,28 @@ export const GET: RequestHandler = async ({ params, url, locals }) => {
 		);
 	}
 
+	const db = await getDb();
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ success: false, error: access.error }, { status: access.status });
+	}
+
 	if (!fileKey) {
 		return json({ success: false, error: "File key is required" }, { status: 400 });
+	}
+
+	if (!isClubScopedPdfKey(clubId, fileKey)) {
+		return json({ success: false, error: "Access denied for requested file" }, { status: 403 });
+	}
+
+	const matchingCycle = await db
+		.select({ id: readingCycles.id })
+		.from(readingCycles)
+		.where(and(eq(readingCycles.clubId, clubId), eq(readingCycles.pdfKey, fileKey)))
+		.limit(1);
+
+	if (matchingCycle.length === 0) {
+		return json({ success: false, error: "Access denied for requested file" }, { status: 403 });
 	}
 
 	try {
@@ -165,19 +198,38 @@ export const DELETE: RequestHandler = async ({ params, request, locals }) => {
 		);
 	}
 
-	let body: { userRole?: "admin" | "member"; fileKey?: string } = {};
+	let body: { fileKey?: string } = {};
 	try {
 		body = await request.json();
 	} catch {
-		// Empty body is acceptable
+		body = {};
 	}
 
-	const userRole = body.userRole ?? "admin";
-	if (userRole !== "admin" && user.userType !== USER_TYPE_PDF_UPLOADER) {
+	const db = await getDb();
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ success: false, error: access.error }, { status: access.status });
+	}
+
+	if (access.role !== "admin" && user.userType !== USER_TYPE_PDF_UPLOADER) {
 		return json(
 			{ success: false, error: "Only club administrators or authorized uploaders can delete PDFs" },
 			{ status: 403 },
 		);
+	}
+
+	if (!body.fileKey || !isClubScopedPdfKey(clubId, body.fileKey)) {
+		return json({ success: false, error: "Valid club file key is required" }, { status: 403 });
+	}
+
+	const matchingCycle = await db
+		.select({ id: readingCycles.id })
+		.from(readingCycles)
+		.where(and(eq(readingCycles.clubId, clubId), eq(readingCycles.pdfKey, body.fileKey)))
+		.limit(1);
+
+	if (matchingCycle.length === 0) {
+		return json({ success: false, error: "File not found in this club" }, { status: 404 });
 	}
 
 	return json({

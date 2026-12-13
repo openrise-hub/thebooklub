@@ -1,6 +1,7 @@
 import type { UserSession } from "$lib/server/auth";
+import { seedTestClub, seedTestMember, seedTestUser } from "$lib/server/test-fixtures";
 import type { RequestEvent } from "@sveltejs/kit";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { GET, POST } from "./+server";
 
 function createMockDiscussionEvent(
@@ -24,6 +25,7 @@ function createMockDiscussionEvent(
 }
 
 describe("Discussion API Endpoints (/api/club/[id]/discussions)", () => {
+	const clubId = "disc-club-1";
 	const testUser: UserSession = {
 		id: "user-commenter-1",
 		email: "commenter@example.com",
@@ -34,9 +36,15 @@ describe("Discussion API Endpoints (/api/club/[id]/discussions)", () => {
 		createdAt: 1000,
 	};
 
+	beforeAll(async () => {
+		await seedTestUser(testUser);
+		await seedTestClub({ clubId, inviteCode: "DISC-0001", createdBy: testUser.id });
+		await seedTestMember({ clubId, userId: testUser.id, role: "member" });
+	});
+
 	describe("GET /api/club/[id]/discussions", () => {
 		it("returns 401 Unauthorized if user is not authenticated", async () => {
-			const event = createMockDiscussionEvent("GET", null, "READ-4821");
+			const event = createMockDiscussionEvent("GET", null, clubId);
 			const response = await GET(event);
 			const data = await response.json();
 
@@ -55,8 +63,8 @@ describe("Discussion API Endpoints (/api/club/[id]/discussions)", () => {
 			expect(data.error).toBe("Club ID is required");
 		});
 
-		it("returns 200 with list of messages for authenticated user", async () => {
-			const event = createMockDiscussionEvent("GET", testUser, "READ-4821");
+		it("returns 200 with list of messages for authenticated club member", async () => {
+			const event = createMockDiscussionEvent("GET", testUser, clubId);
 			const response = await GET(event);
 			const data = await response.json();
 
@@ -68,7 +76,7 @@ describe("Discussion API Endpoints (/api/club/[id]/discussions)", () => {
 
 	describe("POST /api/club/[id]/discussions", () => {
 		it("returns 401 Unauthorized if user is not authenticated", async () => {
-			const event = createMockDiscussionEvent("POST", null, "READ-4821", {
+			const event = createMockDiscussionEvent("POST", null, clubId, {
 				content: "Great page!",
 				pageReference: 20,
 				cycleId: "cycle-1",
@@ -81,7 +89,7 @@ describe("Discussion API Endpoints (/api/club/[id]/discussions)", () => {
 		});
 
 		it("returns 400 Bad Request if message body is invalid JSON", async () => {
-			const event = createMockDiscussionEvent("POST", testUser, "READ-4821", "{ invalid json");
+			const event = createMockDiscussionEvent("POST", testUser, clubId, "{ invalid json");
 			const response = await POST(event);
 			const data = await response.json();
 
@@ -91,7 +99,7 @@ describe("Discussion API Endpoints (/api/club/[id]/discussions)", () => {
 		});
 
 		it("returns 400 Bad Request if content is empty", async () => {
-			const event = createMockDiscussionEvent("POST", testUser, "READ-4821", {
+			const event = createMockDiscussionEvent("POST", testUser, clubId, {
 				content: "   ",
 				pageReference: 20,
 			});
@@ -104,7 +112,7 @@ describe("Discussion API Endpoints (/api/club/[id]/discussions)", () => {
 		});
 
 		it("returns 400 Bad Request if page reference is negative", async () => {
-			const event = createMockDiscussionEvent("POST", testUser, "READ-4821", {
+			const event = createMockDiscussionEvent("POST", testUser, clubId, {
 				content: "Thoughts",
 				pageReference: -10,
 			});
@@ -117,7 +125,7 @@ describe("Discussion API Endpoints (/api/club/[id]/discussions)", () => {
 		});
 
 		it("returns 200 and created message on valid payload", async () => {
-			const event = createMockDiscussionEvent("POST", testUser, "READ-4821", {
+			const event = createMockDiscussionEvent("POST", testUser, clubId, {
 				content: "The plot twist at the midway point is brilliant!",
 				pageReference: 142,
 				cycleId: "cycle-1",

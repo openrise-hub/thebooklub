@@ -3,6 +3,7 @@ import {
 	calculateCriteriaAverages,
 	validateReview,
 } from "$lib/club/review";
+import { requireClubMember } from "$lib/server/club-auth";
 import { getDb } from "$lib/server/db/index";
 import { reviews } from "$lib/server/db/schema";
 import type { Review, ReviewPostRequest } from "$lib/types/review";
@@ -25,6 +26,11 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 	}
 
 	const db = await getDb();
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ success: false, error: access.error }, { status: access.status });
+	}
+
 	const records = await db
 		.select()
 		.from(reviews)
@@ -152,12 +158,17 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		return json({ success: false, error: "Invalid JSON request body" }, { status: 400 });
 	}
 
+	const db = await getDb();
+	const access = await requireClubMember(db, clubId, user.id);
+	if (!access.ok) {
+		return json({ success: false, error: access.error }, { status: access.status });
+	}
+
 	const validation = validateReview(body.rating, body.comment, body.criteria);
 	if (!validation.valid) {
 		return json({ success: false, error: validation.error }, { status: 400 });
 	}
 
-	const db = await getDb();
 	const cycleId = body.cycleId || "cycle-active";
 	const now = Date.now();
 

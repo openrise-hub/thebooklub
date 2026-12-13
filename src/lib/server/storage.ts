@@ -266,13 +266,6 @@ export async function generatePresignedDownload(
 		};
 	}
 
-	if (config.publicUrl) {
-		return {
-			downloadUrl: `${config.publicUrl.replace(/\/$/, "")}/${fileKey}`,
-			expiresIn,
-		};
-	}
-
 	const downloadUrl = await generateAwsV4PresignedUrl({
 		method: "GET",
 		bucket: config.bucketName,
