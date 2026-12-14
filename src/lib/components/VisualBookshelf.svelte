@@ -163,7 +163,10 @@ function getSpineTone(rating: number): string {
 		transition: transform 140ms ease;
 	}
 
-	.book-spine:hover,
+	.book-spine:hover {
+		filter: brightness(1.06);
+	}
+
 	.book-spine.selected {
 		transform: translateY(-10px);
 	}
@@ -191,14 +194,14 @@ function getSpineTone(rating: number): string {
 
 	.spine-rating {
 		font-size: 0.72rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.spine-title {
 		writing-mode: vertical-rl;
 		transform: rotate(180deg);
 		font-size: 0.8rem;
-		font-weight: 900;
+		font-weight: 800;
 		max-height: 135px;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -255,7 +258,7 @@ function getSpineTone(rating: number): string {
 		align-items: center;
 		justify-content: center;
 		font-size: 2rem;
-		font-weight: 900;
+		font-weight: 800;
 		color: var(--brand-primary);
 	}
 
@@ -270,7 +273,7 @@ function getSpineTone(rating: number): string {
 	.selected-title {
 		margin: 0;
 		font-size: 1.2rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.selected-authors {

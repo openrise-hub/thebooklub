@@ -4,6 +4,7 @@ import { ROUTES } from "$lib/constants/routes";
 import { useI18n } from "$lib/i18n";
 import { toast } from "@ui-sdk/svelte/toast";
 import type { HubClubSummary, HubPendingRequest } from "../../routes/+page.server";
+import BrandLogo from "./BrandLogo.svelte";
 import Button from "./Button.svelte";
 import Card from "./Card.svelte";
 
@@ -93,11 +94,13 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 								<img
 									src={club.activeCycle.bookCoverUrl}
 									alt={club.activeCycle.bookTitle}
+									width="64"
+									height="92"
 									class="cover-img"
 								/>
 							{:else}
 								<div class="cover-fallback" aria-hidden="true">
-									<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
+									<BrandLogo size={28} />
 								</div>
 							{/if}
 						</div>
@@ -124,7 +127,7 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 								<p class="club-book">
 									<strong>{club.activeCycle.bookTitle}</strong>
 									{#if club.activeCycle.bookAuthors.length > 0}
-										<span> by {club.activeCycle.bookAuthors.join(", ")}</span>
+										<span> {t("hero_by_authors", { authors: club.activeCycle.bookAuthors.join(", ") })}</span>
 									{/if}
 								</p>
 							{:else}
@@ -137,7 +140,7 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 						<div class="hub-progress-block">
 							<div class="progress-row">
 								<span class="progress-stat">
-									Page {club.currentPage} / {club.activeCycle.pageCount} ({club.activeCycle.progressPercent}%)
+									{t("hero_progress_pages", { page: club.currentPage, total: club.activeCycle.pageCount, percent: club.activeCycle.progressPercent })}
 								</span>
 								<span class="messages-stat">
 									{club.spoilerSafeMessageCount} {t("hub_safe_messages")}
@@ -150,7 +153,10 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 								aria-valuemin={0}
 								aria-valuemax={club.activeCycle.pageCount}
 							>
-								<div class="progress-fill" style="width: {club.activeCycle.progressPercent}%;"></div>
+								<div
+									class="progress-fill"
+									style="transform: scaleX({club.activeCycle.progressPercent / 100});"
+								></div>
 							</div>
 
 							<div class="quick-progress-row">
@@ -175,14 +181,22 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 									{t("hub_update_page_btn")}
 								</Button>
 								<a href={ROUTES.CLUB_DASHBOARD(club.id)} class="open-club-link">
-									{t("hub_open_club")} &rarr;
+									<span>{t("hub_open_club")}</span>
+									<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+										<path d="M4 10 H16" />
+										<path d="M11.5 5.5 L16 10 L11.5 14.5" />
+									</svg>
 								</a>
 							</div>
 						</div>
 					{:else}
 						<div class="hub-footer-row">
 							<a href={ROUTES.CLUB_DASHBOARD(club.id)} class="open-club-link">
-								{t("hub_open_club")} &rarr;
+								<span>{t("hub_open_club")}</span>
+								<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M4 10 H16" />
+									<path d="M11.5 5.5 L16 10 L11.5 14.5" />
+								</svg>
 							</a>
 						</div>
 					{/if}
@@ -247,7 +261,7 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 	}
 
 	.hub-create-link:hover {
-		transform: translateY(-2px);
+		filter: brightness(1.06);
 	}
 
 	.pending-banner {
@@ -264,7 +278,7 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 
 	.pending-label {
 		font-size: 0.82rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--text-primary);
 	}
@@ -417,7 +431,7 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 	.club-title {
 		margin: 0;
 		font-size: 1.15rem;
-		font-weight: 900;
+		font-weight: 800;
 		color: var(--text-primary);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -467,9 +481,11 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 	}
 
 	.progress-fill {
+		width: 100%;
 		height: 100%;
+		transform-origin: left;
 		background-color: var(--color-green-base);
-		transition: width 0.25s ease;
+		transition: transform 0.25s ease;
 	}
 
 	.quick-progress-row,
@@ -498,6 +514,7 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 		margin-left: auto;
 		display: inline-flex;
 		align-items: center;
+		gap: 6px;
 		min-height: 44px;
 		padding: 6px 14px;
 		border: 2px solid var(--border-color);
@@ -525,7 +542,7 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 	.hub-empty-title {
 		margin: 0;
 		font-size: 1.1rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.hub-empty-desc {

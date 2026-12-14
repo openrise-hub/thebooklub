@@ -169,7 +169,7 @@ function ringPoints(level: number): string {
 	.dna-title {
 		margin: 0;
 		font-size: 1.35rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 	}
 
@@ -301,7 +301,7 @@ function ringPoints(level: number): string {
 	.sub-heading {
 		margin: 0;
 		font-size: 0.9rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--text-muted);
 	}
@@ -341,7 +341,7 @@ function ringPoints(level: number): string {
 		border: 2px solid var(--border-color);
 		border-radius: 999px;
 		font-size: 0.75rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.match-pill {

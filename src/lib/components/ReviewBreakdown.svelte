@@ -85,7 +85,7 @@ function formatScore(score: number): string {
 				>
 					<div
 						class="criterion-bar-fill"
-						style="width: {percent}%; background-color: {color};"
+						style="transform: scaleX({percent / 100}); background-color: {color};"
 					></div>
 				</div>
 			</div>
@@ -124,7 +124,7 @@ function formatScore(score: number): string {
 	.breakdown-title {
 		margin: 0;
 		font-size: 1.1rem;
-		font-weight: 900;
+		font-weight: 800;
 		color: var(--text-primary);
 		letter-spacing: -0.2px;
 	}
@@ -201,7 +201,7 @@ function formatScore(score: number): string {
 
 	.score-val {
 		font-size: 0.95rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.score-denom {
@@ -220,9 +220,11 @@ function formatScore(score: number): string {
 	}
 
 	.criterion-bar-fill {
+		width: 100%;
 		height: 100%;
+		transform-origin: left;
 		border-right: 2px solid var(--border-color);
-		transition: width 0.2s ease-in-out;
+		transition: transform 0.2s ease-in-out;
 	}
 
 	@media (max-width: 600px) {

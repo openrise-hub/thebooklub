@@ -128,8 +128,7 @@ function handleKeyDown(event: KeyboardEvent) {
 	}
 
 	.spoiler-overlay-button:hover {
-		transform: translateY(-2px);
-		box-shadow: 0 6px 0 var(--border-color);
+		background-color: var(--bg-surface);
 	}
 
 	.spoiler-overlay-button:active {

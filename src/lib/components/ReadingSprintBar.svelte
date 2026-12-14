@@ -257,7 +257,11 @@ onDestroy(() => {
 			{/if}
 
 			<a href={ROUTES.CLUB_NIGHT(clubId)} class="club-night-link">
-				{t("club_night_open_btn")} &rarr;
+				<span>{t("club_night_open_btn")}</span>
+				<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M4 10 H16" />
+					<path d="M11.5 5.5 L16 10 L11.5 14.5" />
+				</svg>
 			</a>
 		</div>
 	</div>
@@ -267,7 +271,7 @@ onDestroy(() => {
 			<div class="participants-strip">
 				{#each sprint.participants as participant (participant.userId)}
 					<span class="sprinter-chip">
-						<Avatar src={participant.avatarUrl} username={participant.username} size="sm" />
+						<Avatar src={participant.avatarUrl} username={participant.username} alt={participant.username} size="sm" />
 						<span>{participant.username}</span>
 						<strong>+{participant.pagesRead}p</strong>
 					</span>
@@ -429,7 +433,7 @@ onDestroy(() => {
 	}
 
 	.club-night-link:hover {
-		transform: translateY(-2px);
+		filter: brightness(1.06);
 	}
 
 	.sprint-sub-row {

@@ -440,7 +440,7 @@ async function handleDeletePdf() {
 	.settings-heading {
 		margin: 0;
 		font-size: 1.05rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--text-primary);
 	}
@@ -535,7 +535,7 @@ async function handleDeletePdf() {
 		border-radius: var(--radius-sm);
 		background-color: var(--bg-surface);
 		color: var(--brand-primary);
-		font-weight: 900;
+		font-weight: 800;
 		text-decoration: none;
 	}
 </style>

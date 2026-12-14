@@ -79,7 +79,11 @@ const { t } = useI18n();
 			onclick={onprevpage}
 			ariaLabel="Previous page"
 		>
-			&larr; Prev
+			<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M16 10 H4" />
+				<path d="M8.5 5.5 L4 10 L8.5 14.5" />
+			</svg>
+			<span>Prev</span>
 		</Button>
 
 		<form onsubmit={onpagesubmit} class="page-jumper-form">
@@ -104,7 +108,11 @@ const { t } = useI18n();
 			onclick={onnextpage}
 			ariaLabel="Next page"
 		>
-			Next &rarr;
+			<span>Next</span>
+			<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M4 10 H16" />
+				<path d="M11.5 5.5 L16 10 L11.5 14.5" />
+			</svg>
 		</Button>
 	</div>
 
@@ -215,7 +223,7 @@ const { t } = useI18n();
 
 	:global(.book-title-heading) {
 		font-family: var(--font-sans);
-		font-weight: 900;
+		font-weight: 800;
 		font-size: 0.95rem;
 		margin: 0;
 		text-transform: uppercase;
@@ -260,7 +268,7 @@ const { t } = useI18n();
 		padding: 4px 6px;
 		text-align: center;
 		font-family: var(--font-sans);
-		font-weight: 900;
+		font-weight: 800;
 		font-size: 0.9rem;
 		background-color: var(--bg-surface-elevated);
 		border: 2px solid var(--border-color);

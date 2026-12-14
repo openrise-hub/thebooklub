@@ -199,10 +199,8 @@ const { t } = useI18n();
 	}
 
 	.app-tag {
-		font-size: 0.75rem;
+		font-size: 0.78rem;
 		font-weight: 800;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
 		opacity: 0.9;
 	}
 
@@ -296,7 +294,7 @@ const { t } = useI18n();
 
 	.card-book-title {
 		font-size: 1.3rem;
-		font-weight: 900;
+		font-weight: 800;
 		line-height: 1.15;
 		letter-spacing: -0.01em;
 		word-break: break-word;
@@ -355,7 +353,7 @@ const { t } = useI18n();
 		left: 10px;
 		font-size: 2.2rem;
 		font-family: serif;
-		font-weight: 900;
+		font-weight: 800;
 		line-height: 1;
 		color: #ffa602;
 	}
@@ -382,7 +380,7 @@ const { t } = useI18n();
 	}
 
 	.footer-brand {
-		font-weight: 900;
+		font-weight: 800;
 		letter-spacing: 0.04em;
 	}
 

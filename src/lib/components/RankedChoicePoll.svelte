@@ -234,7 +234,7 @@ async function handleSubmitBallot() {
 										<div class="standing-track">
 											<div
 												class="standing-fill"
-												style="width: {standing.percent}%; background-color: {book?.colorHex ?? 'var(--brand-primary)'};"
+												style="transform: scaleX({standing.percent / 100}); background-color: {book?.colorHex ?? 'var(--brand-primary)'};"
 											></div>
 										</div>
 									</div>
@@ -281,7 +281,7 @@ async function handleSubmitBallot() {
 	.poll-heading {
 		margin: 0;
 		font-size: 1.2rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.status-badge {
@@ -358,7 +358,7 @@ async function handleSubmitBallot() {
 		color: #ffffff;
 		border: 2px solid var(--border-color);
 		border-radius: var(--radius-sm);
-		font-weight: 900;
+		font-weight: 800;
 		font-size: 0.9rem;
 	}
 
@@ -393,7 +393,7 @@ async function handleSubmitBallot() {
 		border-radius: var(--radius-sm);
 		background-color: var(--bg-surface-elevated);
 		color: var(--text-primary);
-		font-weight: 900;
+		font-weight: 800;
 		font-size: 1rem;
 		cursor: pointer;
 	}
@@ -425,7 +425,7 @@ async function handleSubmitBallot() {
 	.runoff-heading {
 		margin: 0;
 		font-size: 1.05rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 	}
 
@@ -453,7 +453,7 @@ async function handleSubmitBallot() {
 
 	.outcome-tag {
 		font-size: 0.72rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--color-green-base);
 	}
@@ -465,7 +465,7 @@ async function handleSubmitBallot() {
 	.outcome-title {
 		margin: 2px 0 0;
 		font-size: 1.15rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.outcome-sub {
@@ -533,8 +533,10 @@ async function handleSubmitBallot() {
 	}
 
 	.standing-fill {
+		width: 100%;
 		height: 100%;
-		transition: width 0.25s ease;
+		transform-origin: left;
+		transition: transform 0.25s ease;
 	}
 
 	.empty-tally {

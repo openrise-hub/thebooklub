@@ -412,7 +412,7 @@ function formatDateRange(startDate: number, endDate: number): string {
 	.stat-value {
 		font-family: var(--font-sans);
 		font-size: 1.35rem;
-		font-weight: 900;
+		font-weight: 800;
 		color: var(--text-primary);
 		display: flex;
 		align-items: center;
@@ -526,7 +526,7 @@ function formatDateRange(startDate: number, endDate: number): string {
 	.book-title {
 		font-family: var(--font-sans);
 		font-size: 1.5rem;
-		font-weight: 900;
+		font-weight: 800;
 		letter-spacing: -0.01em;
 		color: var(--text-primary);
 		margin: 0;
@@ -568,7 +568,7 @@ function formatDateRange(startDate: number, endDate: number): string {
 		padding: 4px 10px;
 		border-radius: var(--radius-sm);
 		font-family: var(--font-sans);
-		font-weight: 900;
+		font-weight: 800;
 		font-size: 0.95rem;
 	}
 
@@ -621,7 +621,7 @@ function formatDateRange(startDate: number, endDate: number): string {
 	.empty-title {
 		font-family: var(--font-sans);
 		font-size: 1.5rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--text-primary);
 		margin: 0;

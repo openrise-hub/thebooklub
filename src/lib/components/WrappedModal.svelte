@@ -144,7 +144,7 @@ async function handleDownloadSlide() {
 	:global(.wrapped-title) {
 		margin: 0;
 		font-size: 1.05rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 	}
 
@@ -202,23 +202,21 @@ async function handleDownloadSlide() {
 	}
 
 	.slide-kicker {
-		font-size: 0.8rem;
-		font-weight: 900;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
+		font-size: 0.85rem;
+		font-weight: 800;
 		opacity: 0.9;
 	}
 
 	.slide-metric {
 		font-size: 2.25rem;
-		font-weight: 900;
+		font-weight: 800;
 		line-height: 1.1;
 	}
 
 	.slide-headline {
 		margin: 0;
 		font-size: 1.35rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.slide-subtext {
@@ -231,11 +229,9 @@ async function handleDownloadSlide() {
 
 	.slide-brand {
 		margin-top: 8px;
-		font-size: 0.72rem;
-		font-weight: 900;
-		text-transform: uppercase;
-		letter-spacing: 0.12em;
-		opacity: 0.8;
+		font-size: 0.78rem;
+		font-weight: 800;
+		opacity: 0.85;
 	}
 
 	.wrapped-controls {

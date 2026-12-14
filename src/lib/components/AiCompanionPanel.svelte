@@ -193,7 +193,7 @@ async function handleNominate(rec: CompanionRecommendation) {
 	.companion-title {
 		margin: 0;
 		font-size: 1.2rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 	}
 
@@ -209,7 +209,7 @@ async function handleNominate(rec: CompanionRecommendation) {
 		border: 2px solid var(--border-color);
 		border-radius: 999px;
 		font-size: 0.76rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.shield-pill {
@@ -267,7 +267,7 @@ async function handleNominate(rec: CompanionRecommendation) {
 	.result-headline {
 		margin: 0;
 		font-size: 1.05rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.result-summary {

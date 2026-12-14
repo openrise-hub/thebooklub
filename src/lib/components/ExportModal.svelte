@@ -226,7 +226,7 @@ onDestroy(() => {
 	}
 
 	.stat-val {
-		font-weight: 900;
+		font-weight: 800;
 		color: var(--brand-primary);
 		font-size: 0.95rem;
 	}

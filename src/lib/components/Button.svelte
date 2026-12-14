@@ -163,7 +163,6 @@ const {
 
 	@media (hover: hover) and (pointer: fine) {
 		.chunky-button:hover:not(:disabled) {
-			transform: translateY(-2px);
 			filter: brightness(1.06);
 		}
 	}

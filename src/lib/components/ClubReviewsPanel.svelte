@@ -68,7 +68,7 @@ const { t } = useI18n();
 					<div class="review-item-card">
 						<div class="review-item-header">
 							<div class="reviewer-profile">
-								<Avatar src={rev.avatarUrl} username={rev.username} size="sm" />
+								<Avatar src={rev.avatarUrl} username={rev.username} alt={rev.username} size="sm" />
 								<div class="reviewer-info">
 									<span class="reviewer-username">{rev.username}</span>
 									<span class="review-date">
@@ -152,7 +152,7 @@ const { t } = useI18n();
 
 	.score-number {
 		font-size: 1.4rem;
-		font-weight: 900;
+		font-weight: 800;
 		color: var(--text-primary);
 	}
 
@@ -276,7 +276,7 @@ const { t } = useI18n();
 	}
 
 	.rating-val {
-		font-weight: 900;
+		font-weight: 800;
 		font-size: 0.95rem;
 		color: var(--text-primary);
 	}
@@ -310,7 +310,7 @@ const { t } = useI18n();
 	}
 
 	.crit-val {
-		font-weight: 900;
+		font-weight: 800;
 		color: var(--brand-primary);
 	}
 

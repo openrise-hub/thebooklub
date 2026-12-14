@@ -370,7 +370,7 @@ function handleMoveDown(index: number) {
 		border: 2px solid var(--border-color);
 		border-radius: 8px;
 		font-size: 0.78rem;
-		font-weight: 900;
+		font-weight: 800;
 		color: var(--text-primary);
 		cursor: pointer;
 		transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out),

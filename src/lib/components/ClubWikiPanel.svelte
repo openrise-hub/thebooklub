@@ -251,7 +251,7 @@ onMount(() => {
 	.wiki-heading {
 		margin: 0;
 		font-size: 1.25rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 	}
 
@@ -395,14 +395,14 @@ onMount(() => {
 		border-radius: 4px;
 		background-color: var(--bg-surface);
 		color: var(--color-red-base);
-		font-weight: 900;
+		font-weight: 800;
 		cursor: pointer;
 	}
 
 	.entry-title {
 		margin: 0;
 		font-size: 1rem;
-		font-weight: 900;
+		font-weight: 800;
 		color: var(--text-primary);
 	}
 

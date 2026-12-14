@@ -194,7 +194,7 @@ const { t } = useI18n();
 		align-items: center;
 		gap: 6px;
 		font-family: var(--font-sans);
-		font-weight: 900;
+		font-weight: 800;
 		font-size: 1.25rem;
 	}
 
@@ -327,7 +327,7 @@ const { t } = useI18n();
 	.criterion-score {
 		font-family: var(--font-sans);
 		font-size: 0.85rem;
-		font-weight: 900;
+		font-weight: 800;
 		color: var(--brand-primary);
 	}
 
