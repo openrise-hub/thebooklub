@@ -1,7 +1,7 @@
 {
-	"name": "The Book Club",
-	"short_name": "TheBookLub",
-	"description": "Collaborative reading circles with spoiler-safe discussions, offline PDF/EPUB reading, and live book selection.",
+	"name": "The Booklub",
+	"short_name": "The Booklub",
+	"description": "Pick books, track pages, and talk chapters without spoilers.",
 	"start_url": "/",
 	"display": "standalone",
 	"background_color": "#46178f",

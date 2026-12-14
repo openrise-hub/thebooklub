@@ -5,6 +5,7 @@ import type { HTMLInputAttributes } from "svelte/elements";
 let {
 	value = $bindable(""),
 	label,
+	hideLabel = false,
 	error,
 	children,
 	id,
@@ -19,6 +20,7 @@ let {
 }: {
 	value?: string;
 	label?: string;
+	hideLabel?: boolean;
 	error?: string;
 	children?: Snippet;
 	id?: string;
@@ -35,7 +37,7 @@ let {
 
 <div class="input-wrapper" class:has-error={!!error}>
 	{#if label}
-		<label for={id} class="input-label">
+		<label for={id} class="input-label" class:sr-only={hideLabel}>
 			{label}
 			{#if required}
 				<span class="required-badge" aria-hidden="true">*</span>
@@ -81,7 +83,7 @@ let {
 	.input-label {
 		font-family: var(--font-sans);
 		font-weight: 800;
-		font-size: 0.95rem;
+		font-size: 0.78rem;
 		color: var(--text-primary);
 		text-transform: uppercase;
 		letter-spacing: 0.03em;
@@ -94,11 +96,11 @@ let {
 
 	.chunky-input {
 		width: 100%;
-		min-height: 44px;
-		padding: 12px 16px;
+		min-height: 40px;
+		padding: 9px 12px;
 		font-family: var(--font-sans);
 		font-weight: 700;
-		font-size: 1.05rem;
+		font-size: 0.92rem;
 		background-color: var(--bg-surface);
 		color: var(--text-primary);
 		border: var(--border-chunky);

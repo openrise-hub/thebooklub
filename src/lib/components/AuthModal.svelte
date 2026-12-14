@@ -67,7 +67,7 @@ async function handleSubmit(event: SubmitEvent) {
 	errorMessage = "";
 
 	if (!email || !password || (mode === "register" && !username)) {
-		errorMessage = "Please fill in all required fields";
+		errorMessage = t("auth_error_required_fields");
 		return;
 	}
 
@@ -89,7 +89,7 @@ async function handleSubmit(event: SubmitEvent) {
 		const data = await res.json();
 
 		if (!res.ok) {
-			errorMessage = data.error || "Authentication failed. Please try again.";
+			errorMessage = data.error || t("auth_error_failed");
 			isLoading = false;
 			return;
 		}
@@ -98,7 +98,7 @@ async function handleSubmit(event: SubmitEvent) {
 		onsuccess?.(data.user);
 		onclose();
 	} catch {
-		errorMessage = "Network error. Please check your connection.";
+		errorMessage = t("auth_error_network");
 		isLoading = false;
 	}
 }
@@ -107,6 +107,7 @@ async function handleSubmit(event: SubmitEvent) {
 <Modal
 	{isOpen}
 	title={mode === "login" ? t("auth_sign_in_tab") : t("auth_create_account_tab")}
+	ribbon={true}
 	onclose={handleClose}
 >
 	<div class="auth-modal-content">
@@ -190,7 +191,7 @@ async function handleSubmit(event: SubmitEvent) {
 						<Button
 							type="submit"
 							variant="purple"
-							size="lg"
+							size="md"
 							fullWidth
 							disabled={isLoading}
 						>
@@ -211,7 +212,7 @@ async function handleSubmit(event: SubmitEvent) {
 	.auth-modal-content {
 		display: flex;
 		flex-direction: column;
-		gap: 20px;
+		gap: 14px;
 	}
 
 	.clerk-auth-wrapper {
@@ -242,21 +243,21 @@ async function handleSubmit(event: SubmitEvent) {
 	:global(.booklub-auth-tabs) {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: 8px;
-		background-color: var(--bg-primary);
+		gap: 6px;
+		background-color: var(--bg-surface-elevated);
 		padding: 4px;
 		border-radius: var(--radius-md);
 		border: var(--border-chunky);
 	}
 
 	:global(.booklub-auth-tab) {
-		min-height: 44px;
+		min-height: 36px;
 		font-family: var(--font-sans);
 		font-weight: 800;
-		font-size: 0.92rem;
+		font-size: 0.82rem;
 		text-transform: uppercase;
 		letter-spacing: 0.03em;
-		padding: 10px 12px;
+		padding: 6px 10px;
 		border-radius: var(--radius-sm);
 		border: 2px solid transparent;
 		background: transparent;
@@ -273,13 +274,13 @@ async function handleSubmit(event: SubmitEvent) {
 	}
 
 	:global(.booklub-auth-panel) {
-		margin-top: 16px;
+		margin-top: 12px;
 	}
 
 	.auth-form {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		gap: 12px;
 	}
 
 	.error-alert {

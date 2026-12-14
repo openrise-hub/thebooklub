@@ -1,5 +1,6 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
+import BrandLogo from "$lib/components/BrandLogo.svelte";
 import Button from "$lib/components/Button.svelte";
 import Card from "$lib/components/Card.svelte";
 import Input from "$lib/components/Input.svelte";
@@ -69,9 +70,7 @@ async function handleCreateClub(event: SubmitEvent) {
 	<header class="wizard-header">
 		<div class="header-container">
 			<a href={ROUTES.HOME} class="brand-link">
-				<span class="brand-badge" aria-hidden="true">
-					<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
-				</span>
+				<BrandLogo size={30} />
 				<span class="brand-title">{t("app_name")}</span>
 			</a>
 			<div class="header-actions">
@@ -242,7 +241,7 @@ async function handleCreateClub(event: SubmitEvent) {
 		position: relative;
 		background-color: var(--bg-surface);
 		border-bottom: var(--border-chunky);
-		padding: 16px 24px 20px;
+		padding: 10px 20px 14px;
 	}
 
 	.wizard-header::after {
@@ -251,7 +250,7 @@ async function handleCreateClub(event: SubmitEvent) {
 		left: 0;
 		right: 0;
 		bottom: 0;
-		height: 5px;
+		height: 4px;
 		background: var(--kahoot-ribbon);
 	}
 
@@ -273,21 +272,15 @@ async function handleCreateClub(event: SubmitEvent) {
 	.brand-link {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: 10px;
 		text-decoration: none;
 	}
 
-	.brand-badge {
-		font-size: 1.75rem;
-		line-height: 1;
-	}
-
 	.brand-title {
-		font-family: var(--font-sans);
-		font-size: 1.35rem;
-		font-weight: 900;
+		font-family: var(--font-display);
+		font-size: 1.08rem;
+		font-weight: 800;
 		letter-spacing: -0.02em;
-		text-transform: uppercase;
 		color: var(--text-primary);
 	}
 

@@ -54,16 +54,16 @@ const {
 		top: 0;
 		left: 0;
 		right: 0;
-		height: 7px;
+		height: 5px;
 		background: var(--kahoot-ribbon);
 	}
 
 	.with-ribbon.padding-md {
-		padding-top: 28px;
+		padding-top: 22px;
 	}
 
 	.with-ribbon.padding-lg {
-		padding-top: 40px;
+		padding-top: 28px;
 	}
 
 	.elevated {
@@ -75,14 +75,14 @@ const {
 	}
 
 	.padding-sm {
-		padding: 12px;
+		padding: 10px;
 	}
 
 	.padding-md {
-		padding: 24px;
+		padding: 18px;
 	}
 
 	.padding-lg {
-		padding: 36px;
+		padding: 24px;
 	}
 </style>

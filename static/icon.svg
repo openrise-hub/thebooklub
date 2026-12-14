@@ -1,6 +1,67 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <title>TheBookLub</title>
-  <rect width="128" height="128" rx="28" fill="#46178f" />
-  <rect x="28" y="22" width="72" height="84" rx="10" fill="#ffffff" stroke="#1a1a1a" stroke-width="6" />
-  <path d="M44 25h28v44l-14-9-14 9V25z" fill="#ffa602" stroke="#1a1a1a" stroke-width="4" />
+	<title>The Booklub</title>
+	<rect width="128" height="128" rx="28" fill="#46178f" />
+	<g transform="translate(16 14) scale(1.5)">
+		<rect
+			x="5"
+			y="13"
+			width="50"
+			height="39"
+			rx="6"
+			fill="#2b0c5c"
+			stroke="#1c1033"
+			stroke-width="2.8"
+		/>
+		<rect
+			x="52"
+			y="16"
+			width="7"
+			height="9"
+			rx="2.5"
+			fill="#1368ce"
+			stroke="#1c1033"
+			stroke-width="2.4"
+		/>
+		<rect
+			x="52"
+			y="27.5"
+			width="8"
+			height="9"
+			rx="2.5"
+			fill="#ffa602"
+			stroke="#1c1033"
+			stroke-width="2.4"
+		/>
+		<rect
+			x="52"
+			y="39"
+			width="7"
+			height="9"
+			rx="2.5"
+			fill="#26890c"
+			stroke="#1c1033"
+			stroke-width="2.4"
+		/>
+		<path
+			d="M9 17 C9 12 19.5 11 30 16 L30 47 C19.5 43 9 44 9 47 Z"
+			fill="#fffaf3"
+			stroke="#1c1033"
+			stroke-width="2.6"
+			stroke-linejoin="round"
+		/>
+		<path
+			d="M51 17 C51 12 40.5 11 30 16 L30 47 C40.5 43 51 44 51 47 Z"
+			fill="#ffffff"
+			stroke="#1c1033"
+			stroke-width="2.6"
+			stroke-linejoin="round"
+		/>
+		<path
+			d="M25.5 15 H34.5 V55.5 L30 50.8 L25.5 55.5 Z"
+			fill="#e21b3c"
+			stroke="#1c1033"
+			stroke-width="2.6"
+			stroke-linejoin="round"
+		/>
+	</g>
 </svg>

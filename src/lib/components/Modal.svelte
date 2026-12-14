@@ -13,12 +13,22 @@ interface Props {
 	title?: string;
 	ariaLabel?: string;
 	id?: string;
+	ribbon?: boolean;
 	onclose?: () => void;
 	children?: Snippet;
 	footer?: Snippet;
 }
 
-const { isOpen = false, title = "", ariaLabel, id, onclose, children, footer }: Props = $props();
+const {
+	isOpen = false,
+	title = "",
+	ariaLabel,
+	id,
+	ribbon = false,
+	onclose,
+	children,
+	footer,
+}: Props = $props();
 
 function handleOpenChange(next: boolean) {
 	if (!next) {
@@ -34,6 +44,9 @@ function handleOpenChange(next: boolean) {
 		class="booklub-modal-dialog"
 		aria-label={!title ? (ariaLabel || "Dialog") : undefined}
 	>
+		{#if ribbon}
+			<div class="modal-ribbon" aria-hidden="true"></div>
+		{/if}
 		<div class="modal-header">
 			{#if title}
 				<DialogTitle class="booklub-modal-title">{title}</DialogTitle>
@@ -80,8 +93,8 @@ function handleOpenChange(next: boolean) {
 		color: var(--text-primary);
 		border: var(--border-chunky);
 		border-radius: var(--radius-lg);
-		box-shadow: 0 10px 0 var(--border-color);
-		width: min(520px, calc(100vw - 32px));
+		box-shadow: var(--depth-card);
+		width: min(440px, calc(100vw - 24px));
 		max-height: min(90vh, var(--available-height, 90vh));
 		height: fit-content;
 		display: flex;
@@ -102,22 +115,29 @@ function handleOpenChange(next: boolean) {
 		transition-duration: 150ms;
 	}
 
+	.modal-ribbon {
+		height: 5px;
+		width: 100%;
+		flex-shrink: 0;
+		background: var(--kahoot-ribbon);
+	}
+
 	.modal-header {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
-		padding: 16px 20px;
+		padding: 12px 16px;
 		border-bottom: var(--border-chunky);
 		background-color: var(--bg-surface-elevated);
 	}
 
 	:global(.booklub-modal-title) {
-		font-family: var(--font-sans);
+		font-family: var(--font-display);
 		font-weight: 800;
-		font-size: 1.2rem;
+		font-size: 1rem;
 		text-transform: uppercase;
-		letter-spacing: 0.03em;
+		letter-spacing: 0.02em;
 		color: var(--text-primary);
 		margin: 0;
 	}
@@ -126,16 +146,16 @@ function handleOpenChange(next: boolean) {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		min-width: 44px;
-		min-height: 44px;
-		padding: 8px 12px;
+		min-width: 34px;
+		min-height: 34px;
+		padding: 4px 8px;
 		background-color: var(--color-red-base);
 		color: var(--color-red-text);
 		border: var(--border-chunky);
 		border-radius: var(--radius-sm);
-		box-shadow: 0 4px 0 var(--color-red-shadow);
+		box-shadow: 0 2px 0 var(--color-red-shadow);
 		font-weight: 900;
-		font-size: 0.9rem;
+		font-size: 0.85rem;
 		cursor: pointer;
 		flex-shrink: 0;
 		transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
@@ -143,11 +163,11 @@ function handleOpenChange(next: boolean) {
 
 	:global(.booklub-modal-close:active) {
 		transform: translateY(2px) scale(0.97);
-		box-shadow: 0 2px 0 var(--color-red-shadow);
+		box-shadow: 0 1px 0 var(--color-red-shadow);
 	}
 
 	.modal-body {
-		padding: 20px;
+		padding: 16px;
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		color: var(--text-primary);
@@ -157,8 +177,8 @@ function handleOpenChange(next: boolean) {
 		display: flex;
 		align-items: center;
 		justify-content: flex-end;
-		gap: 12px;
-		padding: 16px 20px;
+		gap: 10px;
+		padding: 12px 16px;
 		border-top: var(--border-chunky);
 		background-color: var(--bg-surface-elevated);
 	}

@@ -4,6 +4,7 @@ import { page } from "$app/state";
 import { resolvePendingClubJoin, setPendingClubCode } from "$lib/club/join";
 import { normalizeInviteCode, validateInviteCode } from "$lib/club/validation";
 import AuthModal from "$lib/components/AuthModal.svelte";
+import BrandLogo from "$lib/components/BrandLogo.svelte";
 import Button from "$lib/components/Button.svelte";
 import Card from "$lib/components/Card.svelte";
 import Input from "$lib/components/Input.svelte";
@@ -148,9 +149,7 @@ async function handleSignOut() {
 	<header class="landing-header">
 		<div class="header-container">
 			<div class="brand">
-				<span class="brand-badge" aria-hidden="true">
-					<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
-				</span>
+				<BrandLogo size={30} />
 				<span class="brand-title">{t("app_name")}</span>
 			</div>
 			<div class="header-actions">
@@ -193,21 +192,8 @@ async function handleSignOut() {
 		{/if}
 		<div class="landing-hero-container">
 			<div class="hero-brand-block">
-				<div class="hero-shapes-crest" aria-hidden="true">
-					<span class="crest-tile tile-red">
-						<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor"><polygon points="10,2 19,18 1,18" /></svg>
-					</span>
-					<span class="crest-tile tile-blue">
-						<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor"><polygon points="10,1 19,10 10,19 1,10" /></svg>
-					</span>
-					<span class="crest-tile tile-yellow">
-						<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor"><circle cx="10" cy="10" r="8" /></svg>
-					</span>
-					<span class="crest-tile tile-green">
-						<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor"><rect x="3" y="3" width="14" height="14" rx="2.5" /></svg>
-					</span>
-				</div>
-				<h1 class="hero-title">{t("app_name")}!</h1>
+				<BrandLogo size={54} />
+				<h1 class="hero-title">{t("app_name")}</h1>
 				<p class="hero-tagline">
 					{t("landing_hero_tagline")}
 				</p>
@@ -219,7 +205,7 @@ async function handleSignOut() {
 				</div>
 			{/if}
 
-			<Card padding="lg" ribbon={true} class="landing-card">
+			<Card padding="md" ribbon={true} class="landing-card">
 				<form onsubmit={handleJoinSubmit} class="join-form">
 					<div class="form-header">
 						<h2 class="form-title">{t("landing_welcome_title")}</h2>
@@ -230,6 +216,7 @@ async function handleSignOut() {
 						<Input
 							id="club-code-input"
 							label={t("landing_welcome_title")}
+							hideLabel={true}
 							placeholder={t("landing_code_placeholder")}
 							maxlength={9}
 							bind:value={clubCode}
@@ -242,8 +229,8 @@ async function handleSignOut() {
 					<Button
 						type="submit"
 						variant="purple"
-						shape="diamond"
-						size="lg"
+						shape="enter"
+						size="md"
 						fullWidth
 						disabled={isSubmitting}
 					>
@@ -254,7 +241,11 @@ async function handleSignOut() {
 
 			<div class="secondary-actions">
 				<a href={ROUTES.CLUB_NEW} class="create-club-link">
-					{t("landing_create_prompt")} {t("landing_create_link")} &rarr;
+					<span>{t("landing_create_prompt")} {t("landing_create_link")}</span>
+					<svg class="link-arrow" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M4 10 H16" />
+						<path d="M11.5 5.5 L16 10 L11.5 14.5" />
+					</svg>
 				</a>
 			</div>
 		</div>
@@ -281,7 +272,7 @@ async function handleSignOut() {
 		background: rgba(15, 6, 36, 0.28);
 		backdrop-filter: blur(12px);
 		border-bottom: 2px solid rgba(255, 255, 255, 0.16);
-		padding: 14px 24px;
+		padding: 10px 20px;
 	}
 
 	.header-container {
@@ -290,14 +281,14 @@ async function handleSignOut() {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 12px;
+		gap: 10px;
 		flex-wrap: wrap;
 	}
 
 	.header-actions {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: 10px;
 		flex-wrap: wrap;
 	}
 
@@ -305,19 +296,19 @@ async function handleSignOut() {
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		padding: 4px 12px 4px 6px;
+		padding: 3px 10px 3px 5px;
 		border-radius: 999px;
 		background-color: var(--bg-surface);
 		border: 2px solid var(--border-color);
 		font-family: var(--font-sans);
 		font-weight: 800;
-		font-size: 0.9rem;
+		font-size: 0.84rem;
 		color: var(--text-primary);
 	}
 
 	.user-avatar {
-		width: 30px;
-		height: 30px;
+		width: 26px;
+		height: 26px;
 		border-radius: 50%;
 		border: 2px solid var(--border-color);
 	}
@@ -325,29 +316,15 @@ async function handleSignOut() {
 	.brand {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: 10px;
 		color: var(--text-on-stage);
-	}
-
-	.brand-badge {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 38px;
-		height: 38px;
-		border-radius: 10px;
-		background-color: var(--color-yellow-base);
-		color: var(--color-yellow-text);
-		border: 2px solid var(--border-color);
-		box-shadow: 0 3px 0 var(--border-color);
 	}
 
 	.brand-title {
 		font-family: var(--font-display);
-		font-size: 1.4rem;
+		font-size: 1.08rem;
 		font-weight: 800;
 		letter-spacing: -0.02em;
-		text-transform: uppercase;
 		color: var(--text-on-stage);
 	}
 
@@ -357,29 +334,29 @@ async function handleSignOut() {
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 32px;
-		padding: 36px 20px 56px;
+		gap: 20px;
+		padding: 24px 16px 40px;
 	}
 
 	.landing-hero-container {
 		width: 100%;
-		max-width: 500px;
+		max-width: 380px;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 22px;
+		gap: 16px;
 	}
 
 	.notice-banner {
 		width: 100%;
-		padding: 12px 16px;
+		padding: 10px 14px;
 		background-color: var(--color-yellow-base);
 		color: var(--color-yellow-text);
 		border: var(--border-chunky);
 		border-radius: var(--radius-md);
-		box-shadow: 0 4px 0 var(--border-color);
+		box-shadow: 0 3px 0 var(--border-color);
 		font-weight: 800;
-		font-size: 0.92rem;
+		font-size: 0.85rem;
 		text-align: center;
 	}
 
@@ -388,70 +365,28 @@ async function handleSignOut() {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 12px;
-	}
-
-	.hero-shapes-crest {
-		display: inline-flex;
-		align-items: center;
 		gap: 8px;
-	}
-
-	.crest-tile {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 40px;
-		height: 40px;
-		border-radius: 10px;
-		border: 2.5px solid var(--border-color);
-		box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
-	}
-
-	.tile-red {
-		background-color: var(--color-red-base);
-		color: var(--color-red-text);
-		transform: rotate(-5deg);
-	}
-
-	.tile-blue {
-		background-color: var(--color-blue-base);
-		color: var(--color-blue-text);
-		transform: translateY(-4px) rotate(3deg);
-	}
-
-	.tile-yellow {
-		background-color: var(--color-yellow-base);
-		color: var(--color-yellow-text);
-		transform: translateY(-4px) rotate(-3deg);
-	}
-
-	.tile-green {
-		background-color: var(--color-green-base);
-		color: var(--color-green-text);
-		transform: rotate(5deg);
 	}
 
 	.hero-title {
 		font-family: var(--font-display);
-		font-size: clamp(2.4rem, 5vw, 3.25rem);
+		font-size: clamp(1.75rem, 3.5vw, 2.2rem);
 		font-weight: 800;
 		letter-spacing: -0.03em;
 		color: var(--text-on-stage);
-		text-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
-		line-height: 1.05;
+		text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+		line-height: 1.08;
 		margin: 0;
-		transform: rotate(-1.5deg);
 	}
 
 	.hero-tagline {
 		font-family: var(--font-sans);
-		font-size: 1.08rem;
+		font-size: 0.9rem;
 		font-weight: 700;
 		color: var(--text-on-stage-muted);
 		margin: 0;
-		max-width: 460px;
-		line-height: 1.45;
+		max-width: 340px;
+		line-height: 1.4;
 	}
 
 	:global(.landing-card) {
@@ -461,29 +396,29 @@ async function handleSignOut() {
 	.join-form {
 		display: flex;
 		flex-direction: column;
-		gap: 20px;
+		gap: 14px;
 	}
 
 	.pin-input-shell :global(input) {
 		text-align: center;
 		font-family: var(--font-display);
-		font-size: 1.35rem;
+		font-size: 1.05rem;
 		font-weight: 800;
-		letter-spacing: 0.14em;
+		letter-spacing: 0.12em;
 		text-transform: uppercase;
-		min-height: 54px;
+		min-height: 42px;
 	}
 
 	.form-header {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: 4px;
 		text-align: center;
 	}
 
 	.form-title {
 		font-family: var(--font-display);
-		font-size: 1.45rem;
+		font-size: 1.08rem;
 		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--text-primary);
@@ -493,7 +428,7 @@ async function handleSignOut() {
 
 	.form-subtitle {
 		font-family: var(--font-sans);
-		font-size: 0.95rem;
+		font-size: 0.84rem;
 		font-weight: 600;
 		color: var(--text-muted);
 		margin: 0;
@@ -507,25 +442,37 @@ async function handleSignOut() {
 	}
 
 	.create-club-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
 		font-family: var(--font-display);
-		font-size: 0.98rem;
+		font-size: 0.84rem;
 		font-weight: 800;
 		background-color: var(--color-yellow-base);
 		color: var(--color-yellow-text);
 		text-decoration: none;
-		padding: 11px 22px;
+		padding: 8px 16px;
 		border-radius: 999px;
 		border: var(--border-chunky);
-		box-shadow: var(--bevel-highlight), 0 5px 0 var(--color-yellow-shadow);
+		box-shadow: var(--bevel-highlight), 0 3px 0 var(--color-yellow-shadow);
 		transition:
 			transform 110ms var(--ease-out),
 			box-shadow 110ms var(--ease-out),
 			filter 140ms var(--ease-out);
 	}
 
+	.link-arrow {
+		flex-shrink: 0;
+		transition: transform 150ms var(--ease-out);
+	}
+
 	.create-club-link:hover {
 		transform: translateY(-2px);
 		filter: brightness(1.04);
+	}
+
+	.create-club-link:hover .link-arrow {
+		transform: translateX(3px);
 	}
 
 	.create-club-link:focus-visible {
@@ -535,11 +482,11 @@ async function handleSignOut() {
 
 	@media (max-width: 600px) {
 		.hero-title {
-			font-size: 2rem;
+			font-size: 1.65rem;
 		}
 
 		.landing-main {
-			padding: 24px 16px;
+			padding: 18px 14px 32px;
 		}
 	}
 </style>
