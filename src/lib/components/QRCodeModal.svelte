@@ -241,7 +241,7 @@ onDestroy(() => {
 
 	.pill-code {
 		font-size: 1.1rem;
-		font-weight: 900;
+		font-weight: 800;
 		letter-spacing: 0.12em;
 		color: var(--brand-primary);
 	}

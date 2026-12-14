@@ -364,7 +364,7 @@ async function handleSubmitReview(event: SubmitEvent) {
 
 	.rating-number {
 		font-size: 1.2rem;
-		font-weight: 900;
+		font-weight: 800;
 		color: var(--color-yellow);
 	}
 
@@ -451,7 +451,7 @@ async function handleSubmitReview(event: SubmitEvent) {
 
 	.indicator-num {
 		font-size: 0.9rem;
-		font-weight: 900;
+		font-weight: 800;
 		color: var(--text-primary);
 	}
 

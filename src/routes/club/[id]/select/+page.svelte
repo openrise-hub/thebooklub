@@ -471,7 +471,7 @@ function handleTiebreaker(tied: Array<PollCandidate | CandidateBook>) {
 	}
 
 	.back-link:hover {
-		transform: translateY(-1px);
+		background-color: var(--bg-surface-elevated);
 	}
 
 	.hub-title {

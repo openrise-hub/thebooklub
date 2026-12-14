@@ -173,7 +173,7 @@ async function handleVote(candidateId: string) {
 						{#if isRevealed}
 							<div
 								class="tally-fill"
-								style="width: {candidate.percent}%; background-color: {candidate.colorHex};"
+								style="transform: scaleX({candidate.percent / 100}); background-color: {candidate.colorHex};"
 							></div>
 						{:else}
 							<div class="tally-masked-fill"></div>
@@ -236,7 +236,7 @@ async function handleVote(candidateId: string) {
 
 	.poll-heading {
 		font-size: 1.25rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.ballot-status-badge {
@@ -373,13 +373,13 @@ async function handleVote(candidateId: string) {
 
 	.option-pill {
 		font-size: 0.7rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 	}
 
 	.voted-tag {
 		font-size: 0.68rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		background-color: var(--brand-primary);
 		color: #ffffff;
@@ -389,7 +389,7 @@ async function handleVote(candidateId: string) {
 
 	.candidate-title {
 		font-size: 1.05rem;
-		font-weight: 900;
+		font-weight: 800;
 		line-height: 1.2;
 		word-break: break-word;
 	}
@@ -429,9 +429,11 @@ async function handleVote(candidateId: string) {
 	}
 
 	.tally-fill {
+		width: 100%;
 		height: 100%;
+		transform-origin: left;
 		border-right: 1.5px solid var(--border-color);
-		transition: width 0.3s ease;
+		transition: transform 0.3s ease;
 	}
 
 	.tally-masked-fill {
@@ -449,7 +451,7 @@ async function handleVote(candidateId: string) {
 		text-align: center;
 		padding: 10px;
 		font-size: 0.82rem;
-		font-weight: 900;
+		font-weight: 800;
 		background-color: var(--brand-primary);
 		border: 2px solid var(--border-color);
 		border-radius: var(--radius-sm);

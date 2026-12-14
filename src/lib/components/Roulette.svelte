@@ -364,15 +364,13 @@ function handleSetActive() {
 	}
 
 	.winner-tag {
-		font-size: 0.72rem;
-		font-weight: 900;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
+		font-size: 0.78rem;
+		font-weight: 800;
 	}
 
 	.winner-title {
 		font-size: 1.2rem;
-		font-weight: 900;
+		font-weight: 800;
 		line-height: 1.2;
 		word-break: break-word;
 	}
@@ -421,6 +419,12 @@ function handleSetActive() {
 	@keyframes fall {
 		0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
 		100% { transform: translateY(120px) rotate(360deg); opacity: 0; }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.confetti-container {
+			display: none;
+		}
 	}
 
 	@media (max-width: 400px) {

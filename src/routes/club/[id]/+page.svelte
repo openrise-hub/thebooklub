@@ -1,5 +1,6 @@
 <script lang="ts">
 import { goto, invalidateAll } from "$app/navigation";
+import { page } from "$app/state";
 import { evaluateCycleState, formatCountdown } from "$lib/cadence/engine";
 import type { PollCandidate } from "$lib/club/poll";
 import { calculateProgressPercent, createProgressSynchronizer } from "$lib/club/progress";
@@ -12,6 +13,7 @@ import {
 	spinClubRoulette,
 } from "$lib/club/selection-api";
 import Avatar from "$lib/components/Avatar.svelte";
+import BrandLogo from "$lib/components/BrandLogo.svelte";
 import Button from "$lib/components/Button.svelte";
 import Card from "$lib/components/Card.svelte";
 import ClubDashboardHero from "$lib/components/ClubDashboardHero.svelte";
@@ -146,6 +148,27 @@ const tabIds = [
 	"settings",
 ] as const;
 
+type DashboardTab = (typeof tabIds)[number];
+
+function isDashboardTab(value: string | null): value is DashboardTab {
+	return value !== null && (tabIds as readonly string[]).includes(value);
+}
+
+$effect(() => {
+	const urlTab = page.url.searchParams.get("tab");
+	if (isDashboardTab(urlTab) && urlTab !== activeTab) {
+		activeTab = urlTab;
+	}
+});
+
+function switchTab(next: string | null) {
+	if (!isDashboardTab(next)) return;
+	activeTab = next;
+	const nextUrl = new URL(page.url);
+	nextUrl.searchParams.set("tab", next);
+	void goto(nextUrl, { replaceState: false, keepFocus: true, noScroll: true });
+}
+
 const cycleEvaluation = $derived(data.activeCycle ? evaluateCycleState(data.activeCycle) : null);
 
 const countdownString = $derived(
@@ -218,7 +241,7 @@ async function handleActivateWinner(winner: CandidateBook | PollCandidate) {
 	selectionError = null;
 	try {
 		await activateClubCycle(data.club.id, winner);
-		activeTab = "discussion";
+		switchTab("discussion");
 		await invalidateAll();
 	} catch (err) {
 		selectionError = err instanceof Error ? err.message : "Network error activating cycle.";
@@ -239,10 +262,8 @@ onDestroy(() => {
 <div class="dashboard-page">
 	<ClubPageHeader clubName={data.club.name}>
 		{#snippet leading()}
-			<a href={ROUTES.HOME} class="brand-link" aria-label="Return home">
-				<span class="brand-icon" aria-hidden="true">
-					<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
-				</span>
+			<a href={ROUTES.HOME} class="brand-link" aria-label={t("nav_return_home")}>
+				<BrandLogo size={28} />
 			</a>
 		{/snippet}
 
@@ -270,6 +291,7 @@ onDestroy(() => {
 					<Avatar
 						src={signedInUser.avatarUrl}
 						username={signedInUser.username}
+						alt={signedInUser.username}
 						size="sm"
 					/>
 					<span class="user-name">{signedInUser.username}</span>
@@ -321,24 +343,11 @@ onDestroy(() => {
 			<section class="tabs-section">
 				<Tabs
 					value={activeTab}
-					onValueChange={(next) => {
-						if (
-							next === "discussion" ||
-							next === "wiki" ||
-							next === "companion" ||
-							next === "reviews" ||
-							next === "selection" ||
-							next === "history" ||
-							next === "settings"
-						) {
-							activeTab = next;
-						}
-					}}
+					onValueChange={switchTab}
 				>
 					<TabsList aria-label={t("dashboard_sections_aria")} class="booklub-tabs-nav">
-						{#each tabIds as tabId, idx (tabId)}
+						{#each tabIds as tabId (tabId)}
 							<TabsTab value={tabId} class="booklub-tab-button">
-								<span class={`tab-emblem emblem-${idx % 4}`} aria-hidden="true"></span>
 								<span class="tab-label">{t(tabKeys[tabId])}</span>
 							</TabsTab>
 						{/each}
@@ -684,7 +693,7 @@ onDestroy(() => {
 		flex: 1;
 		width: 100%;
 		min-width: 0;
-		padding: 24px 16px;
+		padding: 16px 16px 28px;
 	}
 
 	.dashboard-content {
@@ -694,7 +703,7 @@ onDestroy(() => {
 		margin: 0 auto;
 		display: flex;
 		flex-direction: column;
-		gap: 28px;
+		gap: 16px;
 	}
 
 	.action-link-btn {
@@ -702,27 +711,27 @@ onDestroy(() => {
 		align-items: center;
 		justify-content: center;
 		min-height: 44px;
-		padding: 10px 18px;
+		padding: 9px 16px;
 		border: var(--border-chunky);
 		border-radius: var(--radius-md);
-		box-shadow: 0 4px 0 var(--border-color);
+		box-shadow: 0 3px 0 var(--border-color);
 		background-color: var(--bg-surface-elevated);
 		color: var(--text-primary);
 		font-family: var(--font-sans);
 		font-weight: 800;
 		font-size: 0.9rem;
 		text-decoration: none;
-		transition: transform 0.08s ease;
+		transition: background-color 120ms var(--ease-out), filter 120ms var(--ease-out);
 	}
 
 	.action-link-btn.purple {
 		background-color: var(--brand-primary);
 		color: #ffffff;
-		box-shadow: 0 4px 0 var(--brand-shadow);
+		box-shadow: 0 3px 0 var(--brand-shadow);
 	}
 
 	.action-link-btn:hover {
-		transform: translateY(-2px);
+		filter: brightness(1.06);
 	}
 
 	.tabs-section {
@@ -774,33 +783,8 @@ onDestroy(() => {
 		min-height: 44px;
 	}
 
-	.tab-emblem {
-		width: 10px;
-		height: 10px;
-		border: 1.5px solid var(--border-color);
-		flex-shrink: 0;
-	}
-
-	.emblem-0 {
-		background-color: var(--color-red-base);
-		border-radius: 2px;
-	}
-	.emblem-1 {
-		background-color: var(--color-blue-base);
-		transform: rotate(45deg);
-	}
-	.emblem-2 {
-		background-color: var(--color-yellow-base);
-		border-radius: 50%;
-	}
-	.emblem-3 {
-		background-color: var(--color-green-base);
-		border-radius: 3px;
-	}
-
 	@media (hover: hover) and (pointer: fine) {
 		:global(.booklub-tab-button:hover) {
-			transform: translateY(-2px);
 			background-color: var(--bg-surface-elevated);
 		}
 	}
@@ -809,8 +793,7 @@ onDestroy(() => {
 		background-color: var(--color-yellow-base);
 		color: var(--color-yellow-text);
 		border-color: var(--border-color);
-		box-shadow: var(--bevel-highlight), 0 4px 0 var(--color-yellow-shadow);
-		transform: translateY(-2px);
+		box-shadow: var(--bevel-highlight), 0 3px 0 var(--color-yellow-shadow);
 	}
 
 	.selection-tab-panel {
@@ -858,9 +841,8 @@ onDestroy(() => {
 
 	.panel-heading {
 		font-family: var(--font-sans);
-		font-size: 1.35rem;
-		font-weight: 900;
-		text-transform: uppercase;
+		font-size: 1.25rem;
+		font-weight: 800;
 		color: var(--text-primary);
 		margin: 0;
 	}

@@ -128,6 +128,7 @@ const paceStatus = $derived(
 											<Avatar
 												src={member.avatarUrl}
 												username={member.username}
+												alt={member.username}
 												size="sm"
 											/>
 										</div>
@@ -217,7 +218,7 @@ const paceStatus = $derived(
 	.race-title {
 		font-family: var(--font-sans);
 		font-size: 1.15rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		letter-spacing: -0.01em;
 		color: var(--text-primary);
@@ -333,7 +334,6 @@ const paceStatus = $derived(
 
 	.stacked-avatar-wrapper {
 		margin-top: -12px;
-		transition: margin-top 120ms var(--ease-out);
 	}
 
 	.stacked-avatar-wrapper:last-child {
@@ -374,7 +374,7 @@ const paceStatus = $derived(
 	}
 
 	.tooltip-name {
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.tooltip-page {

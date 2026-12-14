@@ -158,6 +158,8 @@ async function handleSignOut() {
 						<img
 							src={data.user.avatarUrl}
 							alt={data.user.username}
+							width="26"
+							height="26"
 							class="user-avatar"
 						/>
 						<span class="user-name">{data.user.username}</span>
@@ -404,8 +406,6 @@ async function handleSignOut() {
 		font-family: var(--font-display);
 		font-size: 1.05rem;
 		font-weight: 800;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
 		min-height: 42px;
 	}
 
@@ -467,8 +467,7 @@ async function handleSignOut() {
 	}
 
 	.create-club-link:hover {
-		transform: translateY(-2px);
-		filter: brightness(1.04);
+		filter: brightness(1.06);
 	}
 
 	.create-club-link:hover .link-arrow {

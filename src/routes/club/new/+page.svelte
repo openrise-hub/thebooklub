@@ -363,7 +363,7 @@ async function handleCreateClub(event: SubmitEvent) {
 		background-color: var(--brand-primary);
 		color: #ffffff;
 		font-family: var(--font-sans);
-		font-weight: 900;
+		font-weight: 800;
 		font-size: 0.85rem;
 		width: 24px;
 		height: 24px;
@@ -413,7 +413,7 @@ async function handleCreateClub(event: SubmitEvent) {
 	}
 
 	.cadence-option:hover {
-		transform: translateY(-2px);
+		background-color: var(--bg-surface-elevated);
 	}
 
 	.cadence-option.selected {
@@ -425,7 +425,7 @@ async function handleCreateClub(event: SubmitEvent) {
 
 	.cadence-name {
 		font-family: var(--font-sans);
-		font-weight: 900;
+		font-weight: 800;
 		font-size: 1rem;
 		text-transform: uppercase;
 	}
@@ -453,7 +453,7 @@ async function handleCreateClub(event: SubmitEvent) {
 	}
 
 	.toggle-card:hover {
-		transform: translateY(-2px);
+		background-color: var(--bg-surface-elevated);
 	}
 
 	.toggle-card.active {
@@ -484,7 +484,7 @@ async function handleCreateClub(event: SubmitEvent) {
 
 	.toggle-switch-badge {
 		font-family: var(--font-sans);
-		font-weight: 900;
+		font-weight: 800;
 		font-size: 0.8rem;
 		padding: 6px 12px;
 		border-radius: var(--radius-sm);

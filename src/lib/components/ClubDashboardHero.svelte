@@ -1,6 +1,7 @@
 <script lang="ts">
 import { useI18n } from "$lib/i18n";
 import type { ReadingCycle } from "$lib/types/cycle";
+import BrandLogo from "./BrandLogo.svelte";
 import Button from "./Button.svelte";
 import Card from "./Card.svelte";
 
@@ -33,22 +34,22 @@ const { t } = useI18n();
 </script>
 
 <section class="hero-section" aria-labelledby="active-book-title">
-	<Card padding="lg" ribbon={true} class="hero-card">
+	<Card padding="md" ribbon={true} class="hero-card">
 		<div class="hero-layout">
-			<div class="hero-pedestal">
-				<div class="hero-cover-container">
-					{#if activeCycle.book.coverUrl}
-						<img
-							src={activeCycle.book.coverUrl}
-							alt={activeCycle.book.title}
-							class="hero-cover-img"
-						/>
-					{:else}
-						<div class="hero-cover-placeholder" aria-hidden="true">
-							<svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
-						</div>
-					{/if}
-				</div>
+			<div class="hero-cover-container">
+				{#if activeCycle.book.coverUrl}
+					<img
+						src={activeCycle.book.coverUrl}
+						alt={activeCycle.book.title}
+						width="140"
+						height="208"
+						class="hero-cover-img"
+					/>
+				{:else}
+					<div class="hero-cover-placeholder" aria-hidden="true">
+						<BrandLogo size={48} />
+					</div>
+				{/if}
 			</div>
 
 			<div class="hero-details">
@@ -80,7 +81,7 @@ const { t } = useI18n();
 							<span class="progress-pages">{t("hero_progress_pages", { page: userProgress.page, total: userProgress.total, percent: userProgress.percent })}</span>
 						</div>
 						<div class="progress-track" role="progressbar" aria-valuenow={userProgress.page} aria-valuemin={0} aria-valuemax={userProgress.total}>
-							<div class="progress-fill" style="width: {userProgress.percent}%;"></div>
+							<div class="progress-fill" style="transform: scaleX({userProgress.percent / 100});"></div>
 						</div>
 					</div>
 				{/if}
@@ -119,7 +120,11 @@ const { t } = useI18n();
 							rel="noopener noreferrer"
 							class="action-link-btn"
 						>
-							{t("hero_explore_buy")} &rarr;
+							<span>{t("hero_explore_buy")}</span>
+							<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M4 10 H16" />
+								<path d="M11.5 5.5 L16 10 L11.5 14.5" />
+							</svg>
 						</a>
 					</div>
 				{/if}
@@ -135,35 +140,19 @@ const { t } = useI18n();
 
 	.hero-layout {
 		display: flex;
-		gap: 32px;
+		gap: 24px;
 		align-items: center;
 	}
 
-	.hero-pedestal {
-		position: relative;
-		padding: 14px;
-		border-radius: var(--radius-lg);
-		background: radial-gradient(circle at center, rgba(255, 166, 2, 0.24) 0%, rgba(70, 23, 143, 0.08) 70%, transparent 100%);
-		flex-shrink: 0;
-	}
-
 	.hero-cover-container {
-		width: 156px;
-		height: 232px;
+		width: 140px;
+		height: 208px;
 		flex-shrink: 0;
 		border: var(--border-chunky);
 		border-radius: var(--radius-md);
 		overflow: hidden;
 		background-color: var(--bg-surface-elevated);
-		box-shadow: 0 8px 0 var(--border-color);
-		transform: rotate(-2deg);
-		transition: transform 180ms var(--ease-out);
-	}
-
-	@media (hover: hover) and (pointer: fine) {
-		.hero-pedestal:hover .hero-cover-container {
-			transform: rotate(0deg) translateY(-3px);
-		}
+		box-shadow: 0 5px 0 var(--border-color);
 	}
 
 	.hero-cover-img {
@@ -222,7 +211,7 @@ const { t } = useI18n();
 
 	.book-main-title {
 		font-family: var(--font-display);
-		font-size: 2.1rem;
+		font-size: 1.6rem;
 		font-weight: 800;
 		letter-spacing: -0.02em;
 		color: var(--text-primary);
@@ -232,7 +221,7 @@ const { t } = useI18n();
 
 	.book-main-authors {
 		font-family: var(--font-sans);
-		font-size: 1.1rem;
+		font-size: 0.96rem;
 		font-weight: 700;
 		color: var(--text-muted);
 		margin: 0;
@@ -282,7 +271,9 @@ const { t } = useI18n();
 	}
 
 	.progress-fill {
+		width: 100%;
 		height: 100%;
+		transform-origin: left;
 		background: repeating-linear-gradient(
 			-45deg,
 			var(--color-green-base),
@@ -290,7 +281,7 @@ const { t } = useI18n();
 			#32a814 10px,
 			#32a814 20px
 		);
-		transition: width 300ms var(--ease-out);
+		transition: transform 300ms var(--ease-out);
 	}
 
 	.hero-action-pad {
@@ -310,22 +301,23 @@ const { t } = useI18n();
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		gap: 8px;
 		min-height: 44px;
-		padding: 10px 18px;
+		padding: 9px 16px;
 		border: var(--border-chunky);
 		border-radius: var(--radius-md);
-		box-shadow: 0 4px 0 var(--border-color);
+		box-shadow: 0 3px 0 var(--border-color);
 		background-color: var(--bg-surface-elevated);
 		color: var(--text-primary);
 		font-family: var(--font-sans);
 		font-weight: 800;
 		font-size: 0.9rem;
 		text-decoration: none;
-		transition: transform 0.08s ease;
+		transition: background-color 120ms var(--ease-out), filter 120ms var(--ease-out);
 	}
 
 	.action-link-btn:hover {
-		transform: translateY(-2px);
+		background-color: var(--bg-surface);
 	}
 
 	@media (max-width: 768px) {

@@ -384,7 +384,7 @@ function handleSelectParagraph(paragraph: string) {
 	:global(.epub-title) {
 		margin: 0;
 		font-size: 0.95rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--text-primary);
 	}
@@ -485,7 +485,7 @@ function handleSelectParagraph(paragraph: string) {
 	.chapter-heading {
 		margin: 0;
 		font-size: 1.45em;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.chapter-counter {

@@ -200,7 +200,7 @@ async function handleDownload() {
 		font-size: 0.82rem;
 		font-weight: 700;
 		cursor: pointer;
-		transition: all 0.1s ease;
+		transition: background-color 0.1s ease, color 0.1s ease;
 	}
 
 	.format-btn.active {

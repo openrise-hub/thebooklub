@@ -70,6 +70,8 @@ function handleImageError() {
 		<img
 			src={computedSrc}
 			alt={alt || `${username}'s avatar`}
+			width={pixelSize}
+			height={pixelSize}
 			class="avatar-img"
 			onerror={handleImageError}
 			loading="lazy"
@@ -130,7 +132,7 @@ function handleImageError() {
 		justify-content: center;
 		color: #ffffff;
 		font-family: var(--font-sans);
-		font-weight: 900;
+		font-weight: 800;
 		line-height: 1;
 		letter-spacing: -0.5px;
 	}

@@ -73,7 +73,7 @@ const { t } = useI18n();
 	}
 
 	.home-link {
-		font-weight: 900;
+		font-weight: 800;
 		text-decoration: none;
 		color: var(--brand-primary);
 		text-transform: uppercase;
@@ -86,7 +86,7 @@ const { t } = useI18n();
 		background-color: var(--color-green-base);
 		color: var(--color-green-text);
 		font-size: 0.78rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 	}
 
@@ -123,7 +123,7 @@ const { t } = useI18n();
 
 	.tile-val {
 		font-size: 1.5rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.tile-label {
@@ -147,14 +147,14 @@ const { t } = useI18n();
 		background-color: var(--brand-primary);
 		color: #ffffff;
 		font-size: 0.75rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 	}
 
 	.current-title {
 		margin: 0;
 		font-size: 1.45rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.current-authors {

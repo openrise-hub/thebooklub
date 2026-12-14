@@ -635,7 +635,7 @@ onDestroy(() => {
 
 	.error-title {
 		font-family: var(--font-sans);
-		font-weight: 900;
+		font-weight: 800;
 		font-size: 1.25rem;
 		text-transform: uppercase;
 		color: var(--text-primary);

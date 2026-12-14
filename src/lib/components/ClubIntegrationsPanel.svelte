@@ -32,12 +32,14 @@ let cpTitle = $state("");
 let cpPage = $state(50);
 let cpDueDate = $state("");
 let isSavingCp = $state(false);
+let confirmDeleteCpId = $state<string | null>(null);
 
 let webhooks = $state<MaskedWebhook[]>([]);
 let hookProvider = $state<"discord" | "slack" | "telegram" | "generic">("discord");
 let hookUrl = $state("");
 let isSavingHook = $state(false);
 let hookError = $state<string | null>(null);
+let confirmDeleteHookId = $state<string | null>(null);
 
 const isAdmin = $derived(userRole === "admin");
 const isStaff = $derived(userRole === "admin" || userRole === "moderator");
@@ -173,6 +175,7 @@ onMount(() => {
 					bind:value={cpTitle}
 					maxlength="80"
 					placeholder="e.g. Week 1: Chapters 1-5"
+					aria-label={t("checkpoints_title_label")}
 					class="field-input"
 					required
 				/>
@@ -182,10 +185,16 @@ onMount(() => {
 					max={activeCycle.book.pageCount || 1000}
 					bind:value={cpPage}
 					class="field-input small"
-					aria-label="Target page"
+					aria-label={t("checkpoints_target_page_label")}
 					required
 				/>
-				<input type="date" bind:value={cpDueDate} class="field-input" aria-label="Due date" required />
+				<input
+					type="date"
+					bind:value={cpDueDate}
+					class="field-input"
+					aria-label={t("checkpoints_due_date_label")}
+					required
+				/>
 				<Button type="submit" variant="green" size="sm" disabled={isSavingCp}>
 					{t("checkpoints_add_btn")}
 				</Button>
@@ -196,11 +205,43 @@ onMount(() => {
 					{#each checkpoints as cp (cp.id)}
 						<li class="item-row">
 							<span>
-								<strong>{cp.title}</strong> - Page {cp.targetPage} ({new Date(cp.dueDate).toLocaleDateString()})
+								<strong>{cp.title}</strong> - {t("discussions_page_tag", { page: cp.targetPage })} ({new Date(cp.dueDate).toLocaleDateString()})
 							</span>
-							<Button variant="red" size="sm" onclick={() => handleDeleteCheckpoint(cp.id)}>
-								&times;
-							</Button>
+							{#if confirmDeleteCpId === cp.id}
+								<div class="inline-confirm">
+									<Button
+										variant="red"
+										size="sm"
+										ariaLabel={t("checkpoints_delete_aria", { title: cp.title })}
+										onclick={() => {
+											confirmDeleteCpId = null;
+											handleDeleteCheckpoint(cp.id);
+										}}
+									>
+										{t("common_confirm")}
+									</Button>
+									<Button
+										variant="neutral"
+										size="sm"
+										onclick={() => {
+											confirmDeleteCpId = null;
+										}}
+									>
+										{t("common_cancel")}
+									</Button>
+								</div>
+							{:else}
+								<Button
+									variant="red"
+									size="sm"
+									ariaLabel={t("checkpoints_delete_aria", { title: cp.title })}
+									onclick={() => {
+										confirmDeleteCpId = cp.id;
+									}}
+								>
+									&times;
+								</Button>
+							{/if}
 						</li>
 					{/each}
 				</ul>
@@ -214,7 +255,7 @@ onMount(() => {
 			<p class="settings-desc">{t("webhooks_desc")}</p>
 
 			<form onsubmit={handleAddWebhook} class="inline-form">
-				<select bind:value={hookProvider} class="field-input">
+				<select bind:value={hookProvider} class="field-input" aria-label={t("webhooks_provider_label")}>
 					<option value="discord">Discord</option>
 					<option value="slack">Slack</option>
 					<option value="telegram">Telegram</option>
@@ -224,6 +265,7 @@ onMount(() => {
 					type="url"
 					bind:value={hookUrl}
 					placeholder="https://discord.com/api/webhooks/..."
+					aria-label={t("webhooks_url_label")}
 					class="field-input wide"
 					required
 				/>
@@ -244,9 +286,41 @@ onMount(() => {
 								<strong class="provider-pill">{hook.provider}</strong>
 								<code>{hook.maskedUrl}</code>
 							</span>
-							<Button variant="red" size="sm" onclick={() => handleDeleteWebhook(hook.id)}>
-								&times;
-							</Button>
+							{#if confirmDeleteHookId === hook.id}
+								<div class="inline-confirm">
+									<Button
+										variant="red"
+										size="sm"
+										ariaLabel={`Delete ${hook.provider} webhook`}
+										onclick={() => {
+											confirmDeleteHookId = null;
+											handleDeleteWebhook(hook.id);
+										}}
+									>
+										{t("common_confirm")}
+									</Button>
+									<Button
+										variant="neutral"
+										size="sm"
+										onclick={() => {
+											confirmDeleteHookId = null;
+										}}
+									>
+										{t("common_cancel")}
+									</Button>
+								</div>
+							{:else}
+								<Button
+									variant="red"
+									size="sm"
+									ariaLabel={`Delete ${hook.provider} webhook`}
+									onclick={() => {
+										confirmDeleteHookId = hook.id;
+									}}
+								>
+									&times;
+								</Button>
+							{/if}
 						</li>
 					{/each}
 				</ul>
@@ -275,9 +349,15 @@ onMount(() => {
 	.settings-heading {
 		margin: 0;
 		font-size: 1.05rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--text-primary);
+	}
+
+	.inline-confirm {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
 	}
 
 	.settings-desc {

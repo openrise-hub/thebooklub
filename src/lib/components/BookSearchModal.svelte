@@ -348,7 +348,11 @@ function handleConfirmSelection() {
 					class="manual-switch-link"
 					onclick={() => (isManualMode = true)}
 				>
-					Can't find the exact edition? Enter manually &rarr;
+					<span>Can't find the exact edition? Enter manually</span>
+					<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M4 10 H16" />
+						<path d="M11.5 5.5 L16 10 L11.5 14.5" />
+					</svg>
 				</button>
 			</div>
 		{:else}
@@ -467,8 +471,8 @@ function handleConfirmSelection() {
 	}
 
 	.book-card-tile:hover {
-		transform: translateY(-2px);
 		background-color: var(--bg-surface-elevated);
+		border-color: var(--brand-primary);
 	}
 
 	.book-card-tile.selected {

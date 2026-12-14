@@ -143,4 +143,10 @@ let {
 		opacity: 0.5;
 		cursor: not-allowed;
 	}
+
+	@media (max-width: 768px), (pointer: coarse) {
+		.chunky-input {
+			font-size: 16px;
+		}
+	}
 </style>

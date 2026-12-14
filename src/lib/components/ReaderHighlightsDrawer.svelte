@@ -255,7 +255,7 @@ async function handleDelete(highlightId: string) {
 				<article class={`highlight-card accent-${item.color}`}>
 					<div class="card-meta">
 						<div class="author-row">
-							<Avatar src={item.avatarUrl ?? undefined} username={item.username} size="sm" />
+							<Avatar src={item.avatarUrl ?? undefined} username={item.username} alt={item.username} size="sm" />
 							<span class="author-name">{item.username}</span>
 						</div>
 						<div class="meta-right">
@@ -331,7 +331,7 @@ async function handleDelete(highlightId: string) {
 	.drawer-title {
 		margin: 0;
 		font-size: 0.95rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--text-primary);
 	}
@@ -540,7 +540,7 @@ async function handleDelete(highlightId: string) {
 		background: transparent;
 		color: var(--text-muted);
 		font-size: 1.1rem;
-		font-weight: 900;
+		font-weight: 800;
 		cursor: pointer;
 		padding: 2px 6px;
 	}

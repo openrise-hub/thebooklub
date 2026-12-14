@@ -154,7 +154,7 @@ function handleOpenChange(next: boolean) {
 		border: var(--border-chunky);
 		border-radius: var(--radius-sm);
 		box-shadow: 0 2px 0 var(--color-red-shadow);
-		font-weight: 900;
+		font-weight: 800;
 		font-size: 0.85rem;
 		cursor: pointer;
 		flex-shrink: 0;

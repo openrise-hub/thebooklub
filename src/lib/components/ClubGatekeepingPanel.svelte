@@ -178,7 +178,7 @@ onMount(() => {
 					{#each pendingRequests as req (req.id)}
 						<div class="roster-row">
 							<div class="person-info">
-								<Avatar src={req.avatarUrl} username={req.username} size="sm" />
+								<Avatar src={req.avatarUrl} username={req.username} alt={req.username} size="sm" />
 								<div>
 									<strong class="person-name">{req.username}</strong>
 									{#if req.message}
@@ -216,7 +216,7 @@ onMount(() => {
 				{#each members as member (member.userId)}
 					<div class="roster-row">
 						<div class="person-info">
-							<Avatar src={member.avatarUrl} username={member.username} size="sm" />
+							<Avatar src={member.avatarUrl} username={member.username} alt={member.username} size="sm" />
 							<div>
 								<strong class="person-name">{member.username}</strong>
 								<span class="role-pill role-{member.role}">{member.role}</span>
@@ -267,7 +267,7 @@ onMount(() => {
 	.settings-heading {
 		margin: 0;
 		font-size: 1.05rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--text-primary);
 	}
@@ -287,7 +287,7 @@ onMount(() => {
 	.sub-heading {
 		margin: 0;
 		font-size: 0.85rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--text-muted);
 	}

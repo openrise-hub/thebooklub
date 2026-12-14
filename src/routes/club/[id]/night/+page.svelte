@@ -283,7 +283,7 @@ onDestroy(() => {
 								<div class="locked-avatars">
 									{#each session.lockedParticipants as participant (participant.userId)}
 										<span class="locked-chip">
-											<Avatar src={participant.avatarUrl} username={participant.username} size="sm" />
+											<Avatar src={participant.avatarUrl} username={participant.username} alt={participant.username} size="sm" />
 											<span>{participant.username}</span>
 										</span>
 									{/each}
@@ -349,7 +349,7 @@ onDestroy(() => {
 										<article class="ballot-reveal-card">
 											<div class="card-top">
 												<div class="user-row">
-													<Avatar src={ballot.avatarUrl} username={ballot.username} size="sm" />
+													<Avatar src={ballot.avatarUrl} username={ballot.username} alt={ballot.username} size="sm" />
 													<strong>{ballot.username}</strong>
 												</div>
 												<span class="star-badge">{ballot.rating} / 5 ★</span>
@@ -388,6 +388,7 @@ onDestroy(() => {
 											<Avatar
 												src={currentSpeaker.avatarUrl}
 												username={currentSpeaker.username}
+												alt={currentSpeaker.username}
 												size="sm"
 											/>
 											<strong>{currentSpeaker.username}</strong>
@@ -403,6 +404,7 @@ onDestroy(() => {
 										type="text"
 										maxlength="140"
 										class="text-input"
+										aria-label={t("club_night_topic_placeholder")}
 										placeholder={t("club_night_topic_placeholder")}
 										bind:value={handTopic}
 									/>
@@ -479,7 +481,7 @@ onDestroy(() => {
 		background-color: var(--color-yellow-base);
 		color: var(--color-yellow-text);
 		font-size: 0.78rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 	}
 
@@ -538,7 +540,7 @@ onDestroy(() => {
 		background-color: var(--bg-surface);
 		color: var(--text-primary);
 		font-size: 1rem;
-		font-weight: 900;
+		font-weight: 800;
 		cursor: pointer;
 	}
 
@@ -572,7 +574,7 @@ onDestroy(() => {
 	.section-title {
 		margin: 0;
 		font-size: 1.1rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 	}
 
@@ -718,7 +720,7 @@ onDestroy(() => {
 
 	.stat-val {
 		font-size: 1.15rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.revealed-cards {
@@ -752,7 +754,7 @@ onDestroy(() => {
 		background-color: var(--color-yellow-base);
 		color: var(--color-yellow-text);
 		font-size: 0.8rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.hot-take-quote {
@@ -774,7 +776,7 @@ onDestroy(() => {
 
 	.spotlight-tag {
 		font-size: 0.72rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 	}
 

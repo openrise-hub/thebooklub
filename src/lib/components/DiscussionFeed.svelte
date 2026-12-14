@@ -40,6 +40,8 @@ let messageText = $state("");
 let pageRefInput = $state("0");
 let isSubmitting = $state(false);
 let isLoadingMessages = $state(false);
+let loadError = $state<string | null>(null);
+let reloadCounter = $state(0);
 let errorMessage = $state<string | null>(null);
 
 $effect(() => {
@@ -49,22 +51,33 @@ $effect(() => {
 $effect(() => {
 	const targetClub = clubId;
 	const targetCycle = cycleId;
-	if (!targetClub || typeof window === "undefined") return;
+	const _reload = reloadCounter;
+	if (!targetClub || typeof window === "undefined" || _reload < 0) return;
 
 	const controller = new AbortController();
 	isLoadingMessages = true;
+	loadError = null;
 
 	fetch(ROUTES.API_CLUB_DISCUSSIONS(targetClub), { signal: controller.signal })
 		.then(async (res) => {
-			if (!res.ok) return;
+			if (!res.ok) {
+				loadError = t("discussions_load_error");
+				return;
+			}
 			const data = (await res.json()) as { success?: boolean; messages?: DiscussionMessage[] };
 			if (data.success && Array.isArray(data.messages)) {
 				messages = data.messages.filter(
 					(m) => !targetCycle || m.cycleId === targetCycle || m.cycleId === "cycle-active",
 				);
+			} else {
+				loadError = t("discussions_load_error");
 			}
 		})
-		.catch(() => {})
+		.catch(() => {
+			if (!controller.signal.aborted) {
+				loadError = t("discussions_load_error");
+			}
+		})
 		.finally(() => {
 			if (!controller.signal.aborted) {
 				isLoadingMessages = false;
@@ -94,14 +107,14 @@ async function handleSubmit(event: SubmitEvent) {
 	errorMessage = null;
 
 	if (!currentUser) {
-		errorMessage = "You must be signed in to post discussion messages.";
+		errorMessage = t("discussions_sign_in_required");
 		return;
 	}
 
 	const parsedPage = Number.parseInt(pageRefInput, 10);
 	const validation = validateDiscussionMessage(messageText, parsedPage, totalPages);
 	if (!validation.valid) {
-		errorMessage = validation.error ?? "Invalid message";
+		errorMessage = validation.error ?? t("discussions_invalid_message");
 		return;
 	}
 
@@ -126,19 +139,19 @@ async function handleSubmit(event: SubmitEvent) {
 			errorMessage = null;
 			onMessageSent?.(data.message);
 		} else {
-			errorMessage = data.error || "Failed to post discussion message";
+			errorMessage = data.error || t("discussions_post_failed");
 		}
 	} catch {
-		errorMessage = "Network error. Please retry posting your message.";
+		errorMessage = t("discussions_network_error");
 	} finally {
 		isSubmitting = false;
 	}
 }
 </script>
 
-<div class="discussion-feed" aria-label="Club Discussion Feed">
+<div class="discussion-feed" aria-label={t("discussions_title")}>
 	<Card padding="md" class="discussion-input-card">
-		<form onsubmit={handleSubmit} class="discussion-form" aria-label="Post a discussion comment">
+		<form onsubmit={handleSubmit} class="discussion-form" aria-label={t("discussions_post_comment")}>
 			<div class="form-header">
 				<div class="form-title-group">
 					<span class="form-icon" aria-hidden="true">
@@ -146,7 +159,7 @@ async function handleSubmit(event: SubmitEvent) {
 							<path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/>
 						</svg>
 					</span>
-					<h3 class="form-title">Join the Discussion</h3>
+					<h3 class="form-title">{t("discussions_title")}</h3>
 				</div>
 
 				<div class="page-tag-selector">
@@ -224,15 +237,36 @@ async function handleSubmit(event: SubmitEvent) {
 					{#if isSubmitting}
 						{t("discussions_posting")}
 					{:else}
-						{t("discussions_post_button")} &rarr;
+						{t("discussions_post_button")}
 					{/if}
 				</Button>
 			</div>
 		</form>
 	</Card>
 
-	<div class="discussion-stream" aria-label="Messages list">
-		{#if messages.length === 0}
+	<div class="discussion-stream" aria-label={t("discussions_title")}>
+		{#if isLoadingMessages && messages.length === 0}
+			<Card padding="lg" class="empty-discussion-card">
+				<div class="empty-state" role="status">
+					<h4 class="empty-title">{t("common_loading")}</h4>
+				</div>
+			</Card>
+		{:else if loadError && messages.length === 0}
+			<Card padding="lg" class="empty-discussion-card">
+				<div class="empty-state" role="alert">
+					<h4 class="empty-title">{loadError}</h4>
+					<Button
+						variant="yellow"
+						size="sm"
+						onclick={() => {
+							reloadCounter += 1;
+						}}
+					>
+						{t("common_retry")}
+					</Button>
+				</div>
+			</Card>
+		{:else if messages.length === 0}
 			<Card padding="lg" class="empty-discussion-card">
 				<div class="empty-state">
 					<span class="empty-icon" aria-hidden="true">
@@ -252,6 +286,7 @@ async function handleSubmit(event: SubmitEvent) {
 								<Avatar
 									src={message.avatarUrl}
 									username={message.username}
+									alt={message.username}
 									size="md"
 								/>
 							</div>
@@ -364,15 +399,15 @@ async function handleSubmit(event: SubmitEvent) {
 	}
 
 	.quick-page-btn {
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface-elevated);
 		border: 2px solid var(--border-color);
 		border-radius: 4px;
 		padding: 4px 8px;
 		font-size: 0.78rem;
 		font-weight: 700;
-		color: var(--text-secondary);
+		color: var(--text-primary);
 		cursor: pointer;
-		transition: all 0.1s ease;
+		transition: background-color 0.1s ease, color 0.1s ease;
 	}
 
 	.quick-page-btn:hover {

@@ -75,14 +75,14 @@ const { t } = useI18n();
 
 	.tie-tag {
 		font-size: 0.75rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--color-yellow-base);
 	}
 
 	.tie-title {
 		font-size: 1.1rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.tie-sub {
@@ -107,14 +107,14 @@ const { t } = useI18n();
 
 	.winner-tag {
 		font-size: 0.72rem;
-		font-weight: 900;
+		font-weight: 800;
 		text-transform: uppercase;
 		color: var(--color-green-base);
 	}
 
 	.winner-title {
 		font-size: 1.2rem;
-		font-weight: 900;
+		font-weight: 800;
 	}
 
 	.winner-sub {
