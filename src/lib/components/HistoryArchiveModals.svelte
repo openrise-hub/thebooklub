@@ -1,7 +1,7 @@
 <script lang="ts">
-import { CRITERIA_MAX_SCORE, STAR_MAX_RATING } from "$lib/constants/ratings";
-import { useI18n } from "$lib/i18n";
-import type { ArchivedReadingCycle } from "$lib/types/cycle";
+import { CRITERIA_MAX_SCORE, STAR_MAX_RATING } from "#lib/constants/ratings.ts";
+import { useI18n } from "#lib/i18n/index.ts";
+import type { ArchivedReadingCycle } from "#lib/types/cycle.ts";
 import Button from "./Button.svelte";
 import Modal from "./Modal.svelte";
 

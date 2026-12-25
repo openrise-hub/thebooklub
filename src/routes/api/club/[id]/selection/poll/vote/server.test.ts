@@ -1,7 +1,7 @@
-import type { UserSession } from "$lib/server/auth";
-import { getDb } from "$lib/server/db/index";
-import { selectionNominations, selectionPolls } from "$lib/server/db/schema";
-import { seedTestClub, seedTestMember, seedTestUser } from "$lib/server/test-fixtures";
+import type { UserSession } from "#lib/server/auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { selectionNominations, selectionPolls } from "#lib/server/db/schema.ts";
+import { seedTestClub, seedTestMember, seedTestUser } from "#lib/server/test-fixtures.ts";
 import type { RequestEvent } from "@sveltejs/kit";
 import { beforeAll, describe, expect, it } from "vitest";
 import { POST } from "./+server";

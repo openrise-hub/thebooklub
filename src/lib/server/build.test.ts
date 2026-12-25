@@ -5,13 +5,17 @@ import {
 	PURGE_DELAY_HOURS,
 	PURGE_DELAY_MS,
 	SEARCH_DEBOUNCE_MS,
-} from "$lib/constants/cadence";
-import { MAX_CANDIDATE_BOOKS, MAX_PDF_SIZE_BYTES, MIN_CANDIDATE_BOOKS } from "$lib/constants/club";
-import { MESSAGE_MAX_LENGTH } from "$lib/constants/discussion";
+} from "#lib/constants/cadence.ts";
+import {
+	MAX_CANDIDATE_BOOKS,
+	MAX_PDF_SIZE_BYTES,
+	MIN_CANDIDATE_BOOKS,
+} from "#lib/constants/club.ts";
+import { MESSAGE_MAX_LENGTH } from "#lib/constants/discussion.ts";
 import {
 	PRESIGNED_READ_EXPIRY_SECONDS,
 	PRESIGNED_UPLOAD_EXPIRY_SECONDS,
-} from "$lib/constants/storage";
+} from "#lib/constants/storage.ts";
 import { describe, expect, it } from "vitest";
 
 const MAX_CHUNK_SIZE_BYTES = 500 * 1024;

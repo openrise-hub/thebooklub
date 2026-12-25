@@ -4,13 +4,14 @@ import {
 	USER_TYPE_ADMIN,
 	USER_TYPE_DEFAULT,
 	USER_TYPE_PDF_UPLOADER,
-} from "$lib/constants/auth";
-import { type UserSession, createSessionToken, verifySessionToken } from "$lib/server/auth";
-import { hashPassword, verifyPassword } from "$lib/server/db/crypto";
-import { getDb } from "$lib/server/db/index";
-import { clubMembers, clubs, readingCycles, users } from "$lib/server/db/schema";
-import { validateEnv } from "$lib/server/env";
-import type { RequestEvent, ResolveOptions } from "@sveltejs/kit";
+} from "#lib/constants/auth.ts";
+import { type UserSession, createSessionToken, verifySessionToken } from "#lib/server/auth.ts";
+import { hashPassword, verifyPassword } from "#lib/server/db/crypto.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { clubMembers, clubs, readingCycles, users } from "#lib/server/db/schema.ts";
+import { validateEnv } from "#lib/server/env.ts";
+import type { RequestEvent } from "@sveltejs/kit";
+import type { ResolveOptions } from "@sveltejs/kit/hooks";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { handle } from "../../hooks.server";
 import { POST as authPost } from "../../routes/api/auth/+server";

@@ -1,5 +1,5 @@
-import type { getDb } from "$lib/server/db/index";
-import { clubWebhooks } from "$lib/server/db/schema";
+import type { getDb } from "#lib/server/db/index.ts";
+import { clubWebhooks } from "#lib/server/db/schema.ts";
 import { and, eq } from "drizzle-orm";
 
 export const WEBHOOK_PROVIDERS = ["discord", "slack", "telegram", "generic"] as const;

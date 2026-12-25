@@ -1,6 +1,6 @@
 <script lang="ts">
-import type { PollCandidate, PollOutcome } from "$lib/club/poll";
-import { useI18n } from "$lib/i18n";
+import type { PollCandidate, PollOutcome } from "#lib/club/poll.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import Button from "./Button.svelte";
 
 interface Props {

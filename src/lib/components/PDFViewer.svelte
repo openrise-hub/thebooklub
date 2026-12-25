@@ -1,9 +1,9 @@
 <script lang="ts">
-import { ROUTES } from "$lib/constants/routes";
-import { DEFAULT_ZOOM, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "$lib/constants/storage";
-import { STORAGE_KEYS } from "$lib/constants/ui";
-import { useI18n } from "$lib/i18n";
-import { enqueueOfflineAction, getCachedBook, saveCachedBook } from "$lib/offline/reader-cache";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { DEFAULT_ZOOM, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "#lib/constants/storage.ts";
+import { STORAGE_KEYS } from "#lib/constants/ui.ts";
+import { useI18n } from "#lib/i18n/index.ts";
+import { enqueueOfflineAction, getCachedBook, saveCachedBook } from "#lib/offline/reader-cache.ts";
 import { Dialog, DialogBackdrop, DialogContent } from "@ui-sdk/svelte/dialog";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { onDestroy, onMount, untrack } from "svelte";

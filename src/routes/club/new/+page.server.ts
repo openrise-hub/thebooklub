@@ -1,4 +1,4 @@
-import { ROUTES } from "$lib/constants/routes";
+import { ROUTES } from "#lib/constants/routes.ts";
 import { redirect } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
 

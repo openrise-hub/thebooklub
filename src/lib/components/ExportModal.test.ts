@@ -5,7 +5,7 @@ import {
 	exportProgressToCsv,
 	exportReviewsToCsv,
 	formatExportFilename,
-} from "$lib/utils/export";
+} from "#lib/utils/export.ts";
 import { describe, expect, it } from "vitest";
 
 const mockPayload: ClubExportPayload = {

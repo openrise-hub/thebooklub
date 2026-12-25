@@ -1,6 +1,6 @@
-import { requireClubMember } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
-import { loadClubNightState, loadClubSprintState } from "$lib/server/live-state";
+import { requireClubMember } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { loadClubNightState, loadClubSprintState } from "#lib/server/live-state.ts";
 import type { RequestHandler } from "@sveltejs/kit";
 
 const MAX_STREAM_TICKS = 12;

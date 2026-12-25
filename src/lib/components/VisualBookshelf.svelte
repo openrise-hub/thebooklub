@@ -1,5 +1,5 @@
 <script lang="ts">
-import { useI18n } from "$lib/i18n";
+import { useI18n } from "#lib/i18n/index.ts";
 import Button from "./Button.svelte";
 
 export interface ShelfBookItem {

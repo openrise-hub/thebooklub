@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import { formatPollCountdown } from "$lib/club/poll";
-import { createProgressSynchronizer } from "$lib/club/progress";
-import { calculateTimeRemaining } from "$lib/club/selection";
+import { formatPollCountdown } from "#lib/club/poll.ts";
+import { createProgressSynchronizer } from "#lib/club/progress.ts";
+import { calculateTimeRemaining } from "#lib/club/selection.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("Core Workflow Regressions", () => {

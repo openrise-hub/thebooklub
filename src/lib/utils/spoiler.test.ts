@@ -3,8 +3,8 @@ import {
 	formatPageReference,
 	isSpoiler,
 	validateDiscussionMessage,
-} from "$lib/club/discussion";
-import { MESSAGE_MAX_LENGTH, PAGE_REF_BOOK_WIDE } from "$lib/constants/discussion";
+} from "#lib/club/discussion.ts";
+import { MESSAGE_MAX_LENGTH, PAGE_REF_BOOK_WIDE } from "#lib/constants/discussion.ts";
 import { describe, expect, it } from "vitest";
 
 describe("Spoiler & Discussion Logic (Task 9.1)", () => {

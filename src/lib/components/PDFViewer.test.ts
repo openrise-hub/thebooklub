@@ -1,5 +1,5 @@
-import { DEFAULT_ZOOM, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "$lib/constants/storage";
-import { STORAGE_KEYS } from "$lib/constants/ui";
+import { DEFAULT_ZOOM, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "#lib/constants/storage.ts";
+import { STORAGE_KEYS } from "#lib/constants/ui.ts";
 import { describe, expect, it } from "vitest";
 
 function clampPage(page: number, max: number): number {

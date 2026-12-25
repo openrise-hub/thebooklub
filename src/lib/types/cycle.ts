@@ -1,4 +1,4 @@
-import type { CadenceType, CycleStatus } from "$lib/constants/cadence";
+import type { CadenceType, CycleStatus } from "#lib/constants/cadence.ts";
 import type { NormalizedBook } from "./book";
 
 export interface ReadingCycle {

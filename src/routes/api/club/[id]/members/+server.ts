@@ -1,7 +1,11 @@
-import { normalizeClubRole, requireClubAdmin, requireClubModerator } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
-import { clubJoinRequests, clubMembers, clubs, users } from "$lib/server/db/schema";
-import { parseJsonObjectBody, readBoolean, readString } from "$lib/server/validation";
+import {
+	normalizeClubRole,
+	requireClubAdmin,
+	requireClubModerator,
+} from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { clubJoinRequests, clubMembers, clubs, users } from "#lib/server/db/schema.ts";
+import { parseJsonObjectBody, readBoolean, readString } from "#lib/server/validation.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, desc, eq } from "drizzle-orm";
 

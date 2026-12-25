@@ -1,5 +1,5 @@
-import type { SupportedLocale } from "$lib/constants/i18n";
-import type { ArchivedReadingCycle } from "$lib/types/cycle";
+import type { SupportedLocale } from "#lib/constants/i18n.ts";
+import type { ArchivedReadingCycle } from "#lib/types/cycle.ts";
 import type { ClubTasteDna } from "./taste-dna";
 
 export interface WrappedSlide {

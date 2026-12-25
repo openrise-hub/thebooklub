@@ -2,17 +2,17 @@ import {
 	type RevealedBallot,
 	type RubricRevealSummary,
 	analyzeRubricReveal,
-} from "$lib/club/club-night";
-import type { AdvancedCriteriaKey } from "$lib/constants/ratings";
-import type { getDb } from "$lib/server/db/index";
+} from "#lib/club/club-night.ts";
+import type { AdvancedCriteriaKey } from "#lib/constants/ratings.ts";
+import type { getDb } from "#lib/server/db/index.ts";
 import {
 	clubNightBallots,
 	clubNightQueue,
 	clubNightSessions,
 	readingSprints,
 	sprintParticipants,
-} from "$lib/server/db/schema";
-import { safeJsonParse } from "$lib/server/json";
+} from "#lib/server/db/schema.ts";
+import { safeJsonParse } from "#lib/server/json.ts";
 import { asc, desc, eq } from "drizzle-orm";
 
 export interface SprintParticipantSummary {

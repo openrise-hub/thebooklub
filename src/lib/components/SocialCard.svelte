@@ -3,9 +3,9 @@ import {
 	DEFAULT_SOCIAL_CARD_FORMAT,
 	SOCIAL_CARD_MAX_QUOTE_LENGTH,
 	type SocialCardFormat,
-} from "$lib/constants/social";
-import { useI18n } from "$lib/i18n";
-import { exportSocialCard } from "$lib/utils/social";
+} from "#lib/constants/social.ts";
+import { useI18n } from "#lib/i18n/index.ts";
+import { exportSocialCard } from "#lib/utils/social.ts";
 import Button from "./Button.svelte";
 import SocialCardArtboard from "./SocialCardArtboard.svelte";
 

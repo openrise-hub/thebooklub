@@ -2,9 +2,9 @@ import {
 	type CandidateBook,
 	calculateSpinTargetAngle,
 	calculateWheelSlices,
-} from "$lib/club/roulette";
-import { MIN_CANDIDATE_BOOKS } from "$lib/constants/club";
-import { ROULETTE_EASING_CSS, ROULETTE_SPIN_DURATION_MS } from "$lib/constants/selection";
+} from "#lib/club/roulette.ts";
+import { MIN_CANDIDATE_BOOKS } from "#lib/constants/club.ts";
+import { ROULETTE_EASING_CSS, ROULETTE_SPIN_DURATION_MS } from "#lib/constants/selection.ts";
 import { describe, expect, it } from "vitest";
 
 const sampleCandidates: CandidateBook[] = [

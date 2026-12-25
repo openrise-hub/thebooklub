@@ -1,4 +1,6 @@
-import { build, files, version } from "$service-worker";
+import { version } from "$app/env";
+import { assets, immutable } from "$app/manifest";
+import { resolve } from "$app/paths";
 
 interface ExtendableEventLike extends Event {
 	waitUntil(promise: Promise<unknown>): void;
@@ -22,7 +24,11 @@ interface ServiceWorkerScopeLike {
 
 const sw = globalThis as unknown as ServiceWorkerScopeLike;
 const CACHE_NAME = `thebooklub-cache-${version}`;
-const PRECACHE_ASSETS = [...build, ...files];
+type ResolvePathArg = Parameters<typeof resolve>[0];
+const PRECACHE_ASSETS: string[] = [
+	...immutable.map((item) => resolve(item.path as ResolvePathArg)),
+	...assets.map((item) => resolve(item.path as ResolvePathArg)),
+];
 
 sw.addEventListener("install", (event) => {
 	event.waitUntil(

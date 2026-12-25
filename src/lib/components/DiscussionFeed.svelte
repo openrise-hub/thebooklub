@@ -3,12 +3,12 @@ import {
 	formatMessageTimestamp,
 	formatPageReference,
 	validateDiscussionMessage,
-} from "$lib/club/discussion";
-import { MESSAGE_MAX_LENGTH, PAGE_REF_BOOK_WIDE } from "$lib/constants/discussion";
-import { ROUTES } from "$lib/constants/routes";
-import { useI18n } from "$lib/i18n";
-import type { UserSession } from "$lib/server/auth";
-import type { DiscussionMessage, DiscussionPostResponse } from "$lib/types/discussion";
+} from "#lib/club/discussion.ts";
+import { MESSAGE_MAX_LENGTH, PAGE_REF_BOOK_WIDE } from "#lib/constants/discussion.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { useI18n } from "#lib/i18n/index.ts";
+import type { UserSession } from "#lib/server/auth.ts";
+import type { DiscussionMessage, DiscussionPostResponse } from "#lib/types/discussion.ts";
 import Avatar from "./Avatar.svelte";
 import Button from "./Button.svelte";
 import Card from "./Card.svelte";

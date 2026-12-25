@@ -1,6 +1,6 @@
-import { MIN_SEARCH_QUERY_LENGTH } from "$lib/constants/books";
-import { SEARCH_DEBOUNCE_MS } from "$lib/constants/cadence";
-import type { NormalizedBook } from "$lib/types/book";
+import { MIN_SEARCH_QUERY_LENGTH } from "#lib/constants/books.ts";
+import { SEARCH_DEBOUNCE_MS } from "#lib/constants/cadence.ts";
+import type { NormalizedBook } from "#lib/types/book.ts";
 import { describe, expect, it } from "vitest";
 
 describe("BookSearchModal Timing and Bounds", () => {

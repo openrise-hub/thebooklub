@@ -1,4 +1,4 @@
-import type { AdvancedCriteriaKey } from "$lib/constants/ratings";
+import type { AdvancedCriteriaKey } from "#lib/constants/ratings.ts";
 
 export interface ReviewCriteriaScores {
 	plot: number;

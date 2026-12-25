@@ -1,18 +1,18 @@
-import { computeClubTasteDna } from "$lib/club/taste-dna";
-import type { SupportedLocale } from "$lib/constants/i18n";
-import { requireClubMember } from "$lib/server/club-auth";
-import { type CompanionMode, generateCompanionResponse } from "$lib/server/companion-engine";
-import { getDb } from "$lib/server/db/index";
+import { computeClubTasteDna } from "#lib/club/taste-dna.ts";
+import type { SupportedLocale } from "#lib/constants/i18n.ts";
+import { requireClubMember } from "#lib/server/club-auth.ts";
+import { type CompanionMode, generateCompanionResponse } from "#lib/server/companion-engine.ts";
+import { getDb } from "#lib/server/db/index.ts";
 import {
 	cycleWikiEntries,
 	discussions,
 	readingCycles,
 	readingHighlights,
 	reviews,
-} from "$lib/server/db/schema";
-import { safeJsonParse, safeParseStringArray } from "$lib/server/json";
-import { parseJsonObjectBody, readString } from "$lib/server/validation";
-import type { ReviewCriteriaScores } from "$lib/types/review";
+} from "#lib/server/db/schema.ts";
+import { safeJsonParse, safeParseStringArray } from "#lib/server/json.ts";
+import { parseJsonObjectBody, readString } from "#lib/server/validation.ts";
+import type { ReviewCriteriaScores } from "#lib/types/review.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, desc, eq, lte } from "drizzle-orm";
 

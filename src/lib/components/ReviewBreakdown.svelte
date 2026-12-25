@@ -3,9 +3,9 @@ import {
 	ADVANCED_CRITERIA_KEYS,
 	type AdvancedCriteriaKey,
 	CRITERIA_MAX_SCORE,
-} from "$lib/constants/ratings";
-import { type MessageKey, useI18n } from "$lib/i18n";
-import type { ReviewCriteriaScores } from "$lib/types/review";
+} from "#lib/constants/ratings.ts";
+import { type MessageKey, useI18n } from "#lib/i18n/index.ts";
+import type { ReviewCriteriaScores } from "#lib/types/review.ts";
 
 interface Props {
 	criteriaAverages?: Partial<Record<AdvancedCriteriaKey, number>> | ReviewCriteriaScores;

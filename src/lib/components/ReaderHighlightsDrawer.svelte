@@ -1,7 +1,7 @@
 <script lang="ts">
-import { ROUTES } from "$lib/constants/routes";
-import { useI18n } from "$lib/i18n";
-import { enqueueOfflineAction } from "$lib/offline/reader-cache";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { useI18n } from "#lib/i18n/index.ts";
+import { enqueueOfflineAction } from "#lib/offline/reader-cache.ts";
 import Avatar from "./Avatar.svelte";
 import Button from "./Button.svelte";
 

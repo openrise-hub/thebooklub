@@ -2,9 +2,9 @@ import {
 	DEFAULT_SEARCH_RESULTS_LIMIT,
 	OPEN_LIBRARY_COVER_BASE_URL,
 	OPEN_LIBRARY_SEARCH_URL,
-} from "$lib/constants/books";
-import type { NormalizedBook } from "$lib/types/book";
-import { sanitizeHttpUrl } from "$lib/utils/url";
+} from "#lib/constants/books.ts";
+import type { NormalizedBook } from "#lib/types/book.ts";
+import { sanitizeHttpUrl } from "#lib/utils/url.ts";
 
 const BOOK_FETCH_TIMEOUT_MS = 8000;
 

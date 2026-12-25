@@ -1,12 +1,12 @@
 <script lang="ts">
-import { type ReadingCheckpoint, evaluateCheckpointPace } from "$lib/club/checkpoints";
+import { type ReadingCheckpoint, evaluateCheckpointPace } from "#lib/club/checkpoints.ts";
 import {
 	type RaceMember,
 	calculateProgressPercent,
 	formatRacerTooltip,
 	groupMembersByPosition,
-} from "$lib/club/progress";
-import { useI18n } from "$lib/i18n";
+} from "#lib/club/progress.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/svelte/tooltip";
 import Avatar from "./Avatar.svelte";
 

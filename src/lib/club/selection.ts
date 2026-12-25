@@ -1,11 +1,11 @@
-import { MAX_CANDIDATE_BOOKS, MIN_CANDIDATE_BOOKS } from "$lib/constants/club";
+import { MAX_CANDIDATE_BOOKS, MIN_CANDIDATE_BOOKS } from "#lib/constants/club.ts";
 import {
 	SELECTION_COLOR_PALETTE,
 	SELECTION_THEME_COLORS,
 	type SelectionMode,
 	type SelectionStatus,
 	type SelectionThemeColor,
-} from "$lib/constants/selection";
+} from "#lib/constants/selection.ts";
 
 export interface CandidateBook {
 	id: string;

@@ -1,11 +1,11 @@
-import type { UserSession } from "$lib/server/auth";
-import { createPdfStorageKey, validatePdfUploadMetadata } from "$lib/server/storage";
+import type { UserSession } from "#lib/server/auth.ts";
+import { createPdfStorageKey, validatePdfUploadMetadata } from "#lib/server/storage.ts";
 import {
 	seedTestClub,
 	seedTestCycle,
 	seedTestMember,
 	seedTestUser,
-} from "$lib/server/test-fixtures";
+} from "#lib/server/test-fixtures.ts";
 import { describe, expect, it } from "vitest";
 import { DELETE, GET, PATCH, POST } from "./+server";
 

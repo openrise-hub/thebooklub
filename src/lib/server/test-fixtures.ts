@@ -1,6 +1,6 @@
-import type { ClubMemberRole, UserSession } from "$lib/server/auth";
-import { getDb } from "$lib/server/db/index";
-import { clubMembers, clubs, readingCycles, users } from "$lib/server/db/schema";
+import type { ClubMemberRole, UserSession } from "#lib/server/auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { clubMembers, clubs, readingCycles, users } from "#lib/server/db/schema.ts";
 
 export async function seedTestUser(user: UserSession): Promise<void> {
 	const db = await getDb();

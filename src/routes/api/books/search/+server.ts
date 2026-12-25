@@ -1,6 +1,6 @@
-import { env } from "$env/dynamic/private";
-import { MIN_SEARCH_QUERY_LENGTH } from "$lib/constants/books";
-import { searchBooks } from "$lib/server/books/search";
+import * as env from "$app/env/private";
+import { MIN_SEARCH_QUERY_LENGTH } from "#lib/constants/books.ts";
+import { searchBooks } from "#lib/server/books/search.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 
 const MAX_SEARCH_QUERY_LENGTH = 200;

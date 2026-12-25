@@ -1,4 +1,4 @@
-import { INVITE_CODE_LENGTH, INVITE_CODE_PATTERN } from "$lib/constants/club";
+import { INVITE_CODE_LENGTH, INVITE_CODE_PATTERN } from "#lib/constants/club.ts";
 
 export interface InviteCodeValidationResult {
 	valid: boolean;

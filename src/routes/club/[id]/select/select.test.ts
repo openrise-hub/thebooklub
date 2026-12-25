@@ -2,7 +2,7 @@ import {
 	assignCandidateColor,
 	createCandidateBook,
 	validateCandidateCount,
-} from "$lib/club/selection";
+} from "#lib/club/selection.ts";
 import { describe, expect, it } from "vitest";
 
 describe("Selection Page Candidate Logic", () => {

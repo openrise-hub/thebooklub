@@ -1,4 +1,4 @@
-import { PROGRESS_DEBOUNCE_MS } from "$lib/constants/cadence";
+import { PROGRESS_DEBOUNCE_MS } from "#lib/constants/cadence.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	calculateProgressPercent,

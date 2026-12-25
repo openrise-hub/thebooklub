@@ -1,8 +1,8 @@
-import { CADENCE_TYPES, type CadenceType } from "$lib/constants/cadence";
-import { requireClubAdmin } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
-import { clubs, readingCycles } from "$lib/server/db/schema";
-import { parseJsonObjectBody, readFiniteNumber, readString } from "$lib/server/validation";
+import { CADENCE_TYPES, type CadenceType } from "#lib/constants/cadence.ts";
+import { requireClubAdmin } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { clubs, readingCycles } from "#lib/server/db/schema.ts";
+import { parseJsonObjectBody, readFiniteNumber, readString } from "#lib/server/validation.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 

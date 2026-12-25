@@ -1,4 +1,4 @@
-import type { ArchivedReadingCycle } from "$lib/types/cycle";
+import type { ArchivedReadingCycle } from "#lib/types/cycle.ts";
 import { describe, expect, it } from "vitest";
 import { computeClubTasteDna } from "./taste-dna";
 import { buildClubWrappedDeck } from "./wrapped";

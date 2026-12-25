@@ -1,6 +1,6 @@
 <script lang="ts">
-import { ZOOM_MAX, ZOOM_MIN } from "$lib/constants/storage";
-import { useI18n } from "$lib/i18n";
+import { ZOOM_MAX, ZOOM_MIN } from "#lib/constants/storage.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import { DialogTitle } from "@ui-sdk/svelte/dialog";
 import Button from "./Button.svelte";
 

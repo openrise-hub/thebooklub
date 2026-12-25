@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { ActionColorVariant } from "$lib/constants/ui";
+import type { ActionColorVariant } from "#lib/constants/ui.ts";
 import type { Snippet } from "svelte";
 
 interface Props {

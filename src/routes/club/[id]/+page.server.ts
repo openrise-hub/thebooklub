@@ -1,7 +1,7 @@
-import type { CadenceType } from "$lib/constants/cadence";
-import type { ClubMemberRole } from "$lib/server/auth";
-import { isClubStaffRole, normalizeClubRole, requireClubMember } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
+import type { CadenceType } from "#lib/constants/cadence.ts";
+import type { ClubMemberRole } from "#lib/server/auth.ts";
+import { isClubStaffRole, normalizeClubRole, requireClubMember } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
 import {
 	clubJoinRequests,
 	clubMembers,
@@ -11,14 +11,14 @@ import {
 	readingCycles,
 	reviews,
 	users,
-} from "$lib/server/db/schema";
-import { safeJsonParse, safeParseStringArray } from "$lib/server/json";
-import { loadClubSprintState } from "$lib/server/live-state";
-import { loadClubSelectionState } from "$lib/server/selection-loader";
-import type { ReadingCycle } from "$lib/types/cycle";
-import type { DiscussionMessage } from "$lib/types/discussion";
-import type { ReviewCriteriaScores } from "$lib/types/review";
-import type { ClubExportPayload } from "$lib/utils/export";
+} from "#lib/server/db/schema.ts";
+import { safeJsonParse, safeParseStringArray } from "#lib/server/json.ts";
+import { loadClubSprintState } from "#lib/server/live-state.ts";
+import { loadClubSelectionState } from "#lib/server/selection-loader.ts";
+import type { ReadingCycle } from "#lib/types/cycle.ts";
+import type { DiscussionMessage } from "#lib/types/discussion.ts";
+import type { ReviewCriteriaScores } from "#lib/types/review.ts";
+import type { ClubExportPayload } from "#lib/utils/export.ts";
 import { error, redirect } from "@sveltejs/kit";
 import { and, asc, desc, eq } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";

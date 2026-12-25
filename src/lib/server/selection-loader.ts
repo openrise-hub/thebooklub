@@ -1,14 +1,14 @@
-import type { PollCandidate } from "$lib/club/poll";
-import { type RankedChoiceTally, tallyRankedChoice } from "$lib/club/ranked-choice";
-import type { CandidateBook } from "$lib/club/selection";
-import type { getDb } from "$lib/server/db/index";
+import type { PollCandidate } from "#lib/club/poll.ts";
+import { type RankedChoiceTally, tallyRankedChoice } from "#lib/club/ranked-choice.ts";
+import type { CandidateBook } from "#lib/club/selection.ts";
+import type { getDb } from "#lib/server/db/index.ts";
 import {
 	pollVotes,
 	rankedBallots,
 	selectionNominations,
 	selectionPolls,
-} from "$lib/server/db/schema";
-import { safeJsonParse, safeParseStringArray } from "$lib/server/json";
+} from "#lib/server/db/schema.ts";
+import { safeJsonParse, safeParseStringArray } from "#lib/server/json.ts";
 import { and, desc, eq } from "drizzle-orm";
 
 export interface LoadedActivePoll {

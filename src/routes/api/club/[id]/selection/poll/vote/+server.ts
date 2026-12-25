@@ -1,15 +1,15 @@
-import { sanitizeRankedBallot, tallyRankedChoice } from "$lib/club/ranked-choice";
-import type { CandidateBook } from "$lib/club/selection";
-import { requireClubMember } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
+import { sanitizeRankedBallot, tallyRankedChoice } from "#lib/club/ranked-choice.ts";
+import type { CandidateBook } from "#lib/club/selection.ts";
+import { requireClubMember } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
 import {
 	pollVotes,
 	rankedBallots,
 	selectionNominations,
 	selectionPolls,
-} from "$lib/server/db/schema";
-import { safeJsonParse, safeParseStringArray } from "$lib/server/json";
-import { parseJsonObjectBody, readString } from "$lib/server/validation";
+} from "#lib/server/db/schema.ts";
+import { safeJsonParse, safeParseStringArray } from "#lib/server/json.ts";
+import { parseJsonObjectBody, readString } from "#lib/server/validation.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 

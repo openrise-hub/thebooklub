@@ -1,10 +1,10 @@
-import { USER_TYPE_PDF_UPLOADER } from "$lib/constants/auth";
-import { PURGE_DELAY_MS } from "$lib/constants/cadence";
-import type { UserSession } from "$lib/server/auth";
-import { fetchGoogleBooks } from "$lib/server/books/google";
-import { getDb } from "$lib/server/db/index";
-import { clubMembers, readingCycles } from "$lib/server/db/schema";
-import { evaluateCyclePurgeStatus, purgeSingleCycle } from "$lib/server/purge";
+import { USER_TYPE_PDF_UPLOADER } from "#lib/constants/auth.ts";
+import { PURGE_DELAY_MS } from "#lib/constants/cadence.ts";
+import type { UserSession } from "#lib/server/auth.ts";
+import { fetchGoogleBooks } from "#lib/server/books/google.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { clubMembers, readingCycles } from "#lib/server/db/schema.ts";
+import { evaluateCyclePurgeStatus, purgeSingleCycle } from "#lib/server/purge.ts";
 import {
 	type R2Config,
 	deletePdfObject,
@@ -12,15 +12,15 @@ import {
 	generatePresignedDownload,
 	generatePresignedUpload,
 	validatePdfUploadMetadata,
-} from "$lib/server/storage";
+} from "#lib/server/storage.ts";
 import {
 	seedTestClub,
 	seedTestCycle,
 	seedTestMember,
 	seedTestUser,
-} from "$lib/server/test-fixtures";
-import type { ReadingCycle } from "$lib/types/cycle";
-import { escapeCsvField } from "$lib/utils/export";
+} from "#lib/server/test-fixtures.ts";
+import type { ReadingCycle } from "#lib/types/cycle.ts";
+import { escapeCsvField } from "#lib/utils/export.ts";
 import type { RequestEvent } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";

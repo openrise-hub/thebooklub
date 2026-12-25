@@ -1,7 +1,7 @@
-import { USER_TYPE_DEFAULT } from "$lib/constants/auth";
-import type { UserSession } from "$lib/server/auth";
-import { getDb } from "$lib/server/db/index";
-import { users } from "$lib/server/db/schema";
+import { USER_TYPE_DEFAULT } from "#lib/constants/auth.ts";
+import type { UserSession } from "#lib/server/auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { users } from "#lib/server/db/schema.ts";
 import { createClerkClient } from "@clerk/backend";
 import { eq } from "drizzle-orm";
 import type { ServerEnv } from "./env";

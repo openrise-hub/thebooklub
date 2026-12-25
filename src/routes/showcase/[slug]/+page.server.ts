@@ -1,7 +1,7 @@
-import { calculateAverageRating } from "$lib/club/review";
-import { getDb } from "$lib/server/db/index";
-import { clubMembers, clubs, readingCycles, reviews } from "$lib/server/db/schema";
-import { safeParseStringArray } from "$lib/server/json";
+import { calculateAverageRating } from "#lib/club/review.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { clubMembers, clubs, readingCycles, reviews } from "#lib/server/db/schema.ts";
+import { safeParseStringArray } from "#lib/server/json.ts";
 import { error } from "@sveltejs/kit";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";

@@ -1,5 +1,5 @@
-import { getDb } from "$lib/server/db/index";
-import { users } from "$lib/server/db/schema";
+import { getDb } from "#lib/server/db/index.ts";
+import { users } from "#lib/server/db/schema.ts";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

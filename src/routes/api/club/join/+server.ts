@@ -1,9 +1,9 @@
-import { validateInviteCode } from "$lib/club/validation";
-import { ROUTES } from "$lib/constants/routes";
-import { normalizeClubRole } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
-import { clubJoinRequests, clubMembers, clubs } from "$lib/server/db/schema";
-import { parseJsonObjectBody, readString } from "$lib/server/validation";
+import { validateInviteCode } from "#lib/club/validation.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { normalizeClubRole } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { clubJoinRequests, clubMembers, clubs } from "#lib/server/db/schema.ts";
+import { parseJsonObjectBody, readString } from "#lib/server/validation.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 

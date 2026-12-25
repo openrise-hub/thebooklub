@@ -3,7 +3,7 @@ import {
 	CRITERIA_MAX_SCORE,
 	CRITERIA_METADATA,
 	CRITERIA_MIN_SCORE,
-} from "$lib/constants/ratings";
+} from "#lib/constants/ratings.ts";
 import { describe, expect, it } from "vitest";
 import { calculateCriteriaAverages } from "../club/review";
 

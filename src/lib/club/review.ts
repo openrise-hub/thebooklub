@@ -7,8 +7,8 @@ import {
 	STAR_MAX_RATING,
 	STAR_MIN_RATING,
 	STAR_STEP_INCREMENT,
-} from "$lib/constants/ratings";
-import type { ReviewCriteriaScores } from "$lib/types/review";
+} from "#lib/constants/ratings.ts";
+import type { ReviewCriteriaScores } from "#lib/types/review.ts";
 
 export interface ReviewValidationResult {
 	valid: boolean;

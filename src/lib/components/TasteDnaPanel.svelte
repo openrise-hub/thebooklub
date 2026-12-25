@@ -1,7 +1,7 @@
 <script lang="ts">
-import type { ClubTasteDna } from "$lib/club/taste-dna";
-import { ADVANCED_CRITERIA_KEYS, type AdvancedCriteriaKey } from "$lib/constants/ratings";
-import { type MessageKey, useI18n } from "$lib/i18n";
+import type { ClubTasteDna } from "#lib/club/taste-dna.ts";
+import { ADVANCED_CRITERIA_KEYS, type AdvancedCriteriaKey } from "#lib/constants/ratings.ts";
+import { type MessageKey, useI18n } from "#lib/i18n/index.ts";
 import Card from "./Card.svelte";
 
 interface Props {

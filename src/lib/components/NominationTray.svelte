@@ -1,7 +1,7 @@
 <script lang="ts">
-import { type CandidateBook, assignCandidateColor } from "$lib/club/selection";
-import { MAX_CANDIDATE_BOOKS, MIN_CANDIDATE_BOOKS } from "$lib/constants/club";
-import { useI18n } from "$lib/i18n";
+import { type CandidateBook, assignCandidateColor } from "#lib/club/selection.ts";
+import { MAX_CANDIDATE_BOOKS, MIN_CANDIDATE_BOOKS } from "#lib/constants/club.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import Button from "./Button.svelte";
 
 interface Props {

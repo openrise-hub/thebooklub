@@ -1,6 +1,6 @@
-import { type CadenceType, PURGE_DELAY_MS } from "$lib/constants/cadence";
-import type { SupportedLocale } from "$lib/constants/i18n";
-import type { CycleEvaluation, ReadingCycle } from "$lib/types/cycle";
+import { type CadenceType, PURGE_DELAY_MS } from "#lib/constants/cadence.ts";
+import type { SupportedLocale } from "#lib/constants/i18n.ts";
+import type { CycleEvaluation, ReadingCycle } from "#lib/types/cycle.ts";
 
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;

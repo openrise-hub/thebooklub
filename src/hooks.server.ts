@@ -1,17 +1,18 @@
-import { env } from "$env/dynamic/private";
-import { AUTH_COOKIE_NAME } from "$lib/constants/auth";
+import * as env from "$app/env/private";
+import { AUTH_COOKIE_NAME } from "#lib/constants/auth.ts";
 import {
 	type UserSession,
 	extractSessionToken,
 	isProtectedRoute,
 	verifySessionToken,
-} from "$lib/server/auth";
-import { resolveClerkUser } from "$lib/server/clerk";
-import { getDb } from "$lib/server/db/index";
-import { users } from "$lib/server/db/schema";
-import { validateEnv } from "$lib/server/env";
-import { resolveLocaleFromRequest, transformHtmlLang } from "$lib/server/i18n";
-import { type Handle, type RequestEvent, redirect } from "@sveltejs/kit";
+} from "#lib/server/auth.ts";
+import { resolveClerkUser } from "#lib/server/clerk.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { users } from "#lib/server/db/schema.ts";
+import { validateEnv } from "#lib/server/env.ts";
+import { resolveLocaleFromRequest, transformHtmlLang } from "#lib/server/i18n.ts";
+import { type RequestEvent, redirect } from "@sveltejs/kit";
+import type { Handle } from "@sveltejs/kit/hooks";
 import { eq } from "drizzle-orm";
 
 const CONTENT_SECURITY_POLICY = [

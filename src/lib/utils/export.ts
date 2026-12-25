@@ -1,5 +1,9 @@
-import { DEFAULT_EXPORT_FORMAT, EXPORT_MIME_TYPES, type ExportFormat } from "$lib/constants/export";
-import { downloadBlobFile, slugifyFilenamePart } from "$lib/utils/download";
+import {
+	DEFAULT_EXPORT_FORMAT,
+	EXPORT_MIME_TYPES,
+	type ExportFormat,
+} from "#lib/constants/export.ts";
+import { downloadBlobFile, slugifyFilenamePart } from "#lib/utils/download.ts";
 
 export interface ExportClubMetadata {
 	id: string;

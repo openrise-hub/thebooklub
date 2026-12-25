@@ -1,5 +1,5 @@
-import { AVATAR_SIZE_MAP } from "$lib/constants/avatars";
-import { extractInitials, getAvatarSeedColor, resolveAvatarSize } from "$lib/utils/gravatar";
+import { AVATAR_SIZE_MAP } from "#lib/constants/avatars.ts";
+import { extractInitials, getAvatarSeedColor, resolveAvatarSize } from "#lib/utils/gravatar.ts";
 import { describe, expect, it } from "vitest";
 
 describe("Avatar Component & Resolution Logic", () => {

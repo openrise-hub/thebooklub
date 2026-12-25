@@ -1,4 +1,4 @@
-import { isSpoiler } from "$lib/club/discussion";
+import { isSpoiler } from "#lib/club/discussion.ts";
 import { describe, expect, it } from "vitest";
 
 describe("SpoilerText Evaluation Logic", () => {

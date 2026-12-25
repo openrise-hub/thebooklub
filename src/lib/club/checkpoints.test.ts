@@ -1,6 +1,6 @@
-import { convertProgressToPage, evaluateCheckpointPace } from "$lib/club/checkpoints";
-import { buildClubCalendarIcs } from "$lib/server/ics";
-import { formatWebhookPayload, maskWebhookUrl, validateWebhookUrl } from "$lib/server/webhooks";
+import { convertProgressToPage, evaluateCheckpointPace } from "#lib/club/checkpoints.ts";
+import { buildClubCalendarIcs } from "#lib/server/ics.ts";
+import { formatWebhookPayload, maskWebhookUrl, validateWebhookUrl } from "#lib/server/webhooks.ts";
 import { describe, expect, it } from "vitest";
 
 describe("Checkpoints, Progress Conversion, ICS, and Webhook Utilities", () => {

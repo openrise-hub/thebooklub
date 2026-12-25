@@ -3,7 +3,7 @@ import {
 	LOCALE_COOKIE_MAX_AGE_SECONDS,
 	LOCALE_COOKIE_NAME,
 	type SupportedLocale,
-} from "$lib/constants/i18n";
+} from "#lib/constants/i18n.ts";
 import { getContext, hasContext, setContext } from "svelte";
 
 const LOCALE_CONTEXT_KEY = Symbol("thebooklub-locale");

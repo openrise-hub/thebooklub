@@ -1,14 +1,14 @@
-import type { ClubMemberRole } from "$lib/server/auth";
-import { isClubStaffRole, requireClubMember } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
+import type { ClubMemberRole } from "#lib/server/auth.ts";
+import { isClubStaffRole, requireClubMember } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
 import {
 	clubMembers,
 	readingCycles,
 	readingSprints,
 	sprintParticipants,
-} from "$lib/server/db/schema";
-import { loadClubSprintState } from "$lib/server/live-state";
-import { parseJsonObjectBody, readFiniteNumber, readString } from "$lib/server/validation";
+} from "#lib/server/db/schema.ts";
+import { loadClubSprintState } from "#lib/server/live-state.ts";
+import { parseJsonObjectBody, readFiniteNumber, readString } from "#lib/server/validation.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, desc, eq } from "drizzle-orm";
 

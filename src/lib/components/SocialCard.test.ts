@@ -2,7 +2,7 @@ import {
 	DEFAULT_SOCIAL_CARD_FORMAT,
 	SOCIAL_CARD_MAX_QUOTE_LENGTH,
 	type SocialCardFormat,
-} from "$lib/constants/social";
+} from "#lib/constants/social.ts";
 import { describe, expect, it } from "vitest";
 
 function computeStars(rating: number): Array<"full" | "half" | "empty"> {

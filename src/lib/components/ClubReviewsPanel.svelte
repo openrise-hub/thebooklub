@@ -1,8 +1,8 @@
 <script lang="ts">
-import { formatRating } from "$lib/club/review";
-import { type AdvancedCriteriaKey, CRITERIA_METADATA } from "$lib/constants/ratings";
-import { useI18n } from "$lib/i18n";
-import type { Review } from "$lib/types/review";
+import { formatRating } from "#lib/club/review.ts";
+import { type AdvancedCriteriaKey, CRITERIA_METADATA } from "#lib/constants/ratings.ts";
+import { useI18n } from "#lib/i18n/index.ts";
+import type { Review } from "#lib/types/review.ts";
 import Avatar from "./Avatar.svelte";
 import Button from "./Button.svelte";
 import ReviewBreakdown from "./ReviewBreakdown.svelte";

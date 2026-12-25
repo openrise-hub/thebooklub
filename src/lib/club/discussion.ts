@@ -2,7 +2,7 @@ import {
 	MESSAGE_MAX_LENGTH,
 	MESSAGE_MIN_LENGTH,
 	PAGE_REF_BOOK_WIDE,
-} from "$lib/constants/discussion";
+} from "#lib/constants/discussion.ts";
 
 export interface DiscussionValidationResult {
 	valid: boolean;

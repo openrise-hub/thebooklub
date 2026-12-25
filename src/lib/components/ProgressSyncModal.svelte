@@ -1,7 +1,7 @@
 <script lang="ts">
-import { type ProgressInputMode, convertProgressToPage } from "$lib/club/checkpoints";
-import { calculateProgressPercent } from "$lib/club/progress";
-import { useI18n } from "$lib/i18n";
+import { type ProgressInputMode, convertProgressToPage } from "#lib/club/checkpoints.ts";
+import { calculateProgressPercent } from "#lib/club/progress.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import { untrack } from "svelte";
 import Button from "./Button.svelte";
 import Modal from "./Modal.svelte";

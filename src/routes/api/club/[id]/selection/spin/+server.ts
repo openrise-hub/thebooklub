@@ -1,14 +1,14 @@
-import { pickRandomWinnerIndex } from "$lib/club/roulette";
-import { MAX_CANDIDATE_BOOKS, MIN_CANDIDATE_BOOKS } from "$lib/constants/club";
-import { ROULETTE_SPIN_DURATION_MS } from "$lib/constants/selection";
-import { requireClubModerator } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
+import { pickRandomWinnerIndex } from "#lib/club/roulette.ts";
+import { MAX_CANDIDATE_BOOKS, MIN_CANDIDATE_BOOKS } from "#lib/constants/club.ts";
+import { ROULETTE_SPIN_DURATION_MS } from "#lib/constants/selection.ts";
+import { requireClubModerator } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
 import {
 	isPlainObject,
 	parseJsonObjectBody,
 	readFiniteNumber,
 	readString,
-} from "$lib/server/validation";
+} from "#lib/server/validation.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 
 interface SpinCandidate {

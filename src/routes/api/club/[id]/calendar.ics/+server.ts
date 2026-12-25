@@ -1,7 +1,7 @@
-import { getDb } from "$lib/server/db/index";
-import { clubs, cycleCheckpoints, readingCycles, selectionPolls } from "$lib/server/db/schema";
-import { buildClubCalendarIcs } from "$lib/server/ics";
-import { constantTimeEqualStrings } from "$lib/server/timing-safe";
+import { getDb } from "#lib/server/db/index.ts";
+import { clubs, cycleCheckpoints, readingCycles, selectionPolls } from "#lib/server/db/schema.ts";
+import { buildClubCalendarIcs } from "#lib/server/ics.ts";
+import { constantTimeEqualStrings } from "#lib/server/timing-safe.ts";
 import type { RequestHandler } from "@sveltejs/kit";
 import { and, asc, desc, eq } from "drizzle-orm";
 

@@ -1,9 +1,9 @@
 <script lang="ts">
-import { type PollCandidate, formatPollCountdown } from "$lib/club/poll";
-import type { RankedChoiceTally } from "$lib/club/ranked-choice";
-import type { CandidateBook } from "$lib/club/selection";
-import { POLL_TICK_INTERVAL_MS } from "$lib/constants/selection";
-import { useI18n } from "$lib/i18n";
+import { type PollCandidate, formatPollCountdown } from "#lib/club/poll.ts";
+import type { RankedChoiceTally } from "#lib/club/ranked-choice.ts";
+import type { CandidateBook } from "#lib/club/selection.ts";
+import { POLL_TICK_INTERVAL_MS } from "#lib/constants/selection.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import { onDestroy, onMount, untrack } from "svelte";
 import Button from "./Button.svelte";
 

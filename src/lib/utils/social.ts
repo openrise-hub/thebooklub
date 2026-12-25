@@ -3,8 +3,8 @@ import {
 	SOCIAL_CARD_MIME_TYPE,
 	SOCIAL_CARD_PIXEL_RATIO,
 	type SocialCardFormat,
-} from "$lib/constants/social";
-import { downloadBlobFile, slugifyFilenamePart } from "$lib/utils/download";
+} from "#lib/constants/social.ts";
+import { downloadBlobFile, slugifyFilenamePart } from "#lib/utils/download.ts";
 import { toBlob } from "html-to-image";
 
 export function sanitizeSlug(input: string): string {

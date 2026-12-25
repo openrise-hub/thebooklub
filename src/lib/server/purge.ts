@@ -1,5 +1,5 @@
-import { PURGE_DELAY_MS } from "$lib/constants/cadence";
-import type { ReadingCycle } from "$lib/types/cycle";
+import { PURGE_DELAY_MS } from "#lib/constants/cadence.ts";
+import type { ReadingCycle } from "#lib/types/cycle.ts";
 import type { ServerEnv } from "./env";
 import { deletePdfObject } from "./storage";
 

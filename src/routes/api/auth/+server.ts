@@ -4,11 +4,11 @@ import {
 	PASSWORD_MIN_LENGTH,
 	SESSION_MAX_AGE_SECONDS,
 	USER_TYPE_DEFAULT,
-} from "$lib/constants/auth";
-import { type UserSession, createSessionToken, getGravatarUrl } from "$lib/server/auth";
-import { hashPassword, verifyPassword } from "$lib/server/db/crypto";
-import { getDb } from "$lib/server/db/index";
-import { clubMembers, clubs, users } from "$lib/server/db/schema";
+} from "#lib/constants/auth.ts";
+import { type UserSession, createSessionToken, getGravatarUrl } from "#lib/server/auth.ts";
+import { hashPassword, verifyPassword } from "#lib/server/db/crypto.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { clubMembers, clubs, users } from "#lib/server/db/schema.ts";
 import { type Cookies, type RequestHandler, json } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 

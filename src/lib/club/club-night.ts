@@ -1,4 +1,4 @@
-import { ADVANCED_CRITERIA_KEYS, type AdvancedCriteriaKey } from "$lib/constants/ratings";
+import { ADVANCED_CRITERIA_KEYS, type AdvancedCriteriaKey } from "#lib/constants/ratings.ts";
 
 export interface RevealedBallot {
 	userId: string;

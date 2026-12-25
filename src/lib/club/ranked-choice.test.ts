@@ -1,5 +1,5 @@
-import { tallyRankedChoice } from "$lib/club/ranked-choice";
-import { createCandidateBook } from "$lib/club/selection";
+import { tallyRankedChoice } from "#lib/club/ranked-choice.ts";
+import { createCandidateBook } from "#lib/club/selection.ts";
 import { describe, expect, it } from "vitest";
 
 const candidates = [

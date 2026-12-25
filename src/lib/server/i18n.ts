@@ -3,7 +3,7 @@ import {
 	LOCALE_COOKIE_NAME,
 	SUPPORTED_LOCALES,
 	type SupportedLocale,
-} from "$lib/constants/i18n";
+} from "#lib/constants/i18n.ts";
 import type { RequestEvent } from "@sveltejs/kit";
 
 interface LanguagePreference {

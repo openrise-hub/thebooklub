@@ -1,7 +1,7 @@
-import { requireClubMember } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
-import { clubMembers, discussions, readingCycles } from "$lib/server/db/schema";
-import { loadClubNightState } from "$lib/server/live-state";
+import { requireClubMember } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { clubMembers, discussions, readingCycles } from "#lib/server/db/schema.ts";
+import { loadClubNightState } from "#lib/server/live-state.ts";
 import { error, redirect } from "@sveltejs/kit";
 import { and, desc, eq } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";

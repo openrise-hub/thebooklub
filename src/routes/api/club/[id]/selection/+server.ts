@@ -1,20 +1,20 @@
-import { createCandidateBook, validateCandidateCount } from "$lib/club/selection";
+import { createCandidateBook, validateCandidateCount } from "#lib/club/selection.ts";
 import {
 	DEFAULT_POLL_HOURS,
 	DEFAULT_SELECTION_MODE,
 	type SelectionMode,
-} from "$lib/constants/selection";
-import { requireClubMember, requireClubModerator } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
-import { selectionNominations, selectionPolls } from "$lib/server/db/schema";
-import { safeJsonParse } from "$lib/server/json";
+} from "#lib/constants/selection.ts";
+import { requireClubMember, requireClubModerator } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { selectionNominations, selectionPolls } from "#lib/server/db/schema.ts";
+import { safeJsonParse } from "#lib/server/json.ts";
 import {
 	isPlainObject,
 	parseJsonObjectBody,
 	readFiniteNumber,
 	readString,
-} from "$lib/server/validation";
-import { dispatchClubWebhooks } from "$lib/server/webhooks";
+} from "#lib/server/validation.ts";
+import { dispatchClubWebhooks } from "#lib/server/webhooks.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 

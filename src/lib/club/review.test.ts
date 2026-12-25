@@ -1,4 +1,4 @@
-import type { ReviewCriteriaScores } from "$lib/types/review";
+import type { ReviewCriteriaScores } from "#lib/types/review.ts";
 import { describe, expect, it } from "vitest";
 import {
 	calculateAverageRating,
