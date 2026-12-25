@@ -1,12 +1,12 @@
 <script lang="ts">
 import { invalidateAll } from "$app/navigation";
-import type { ReadingCheckpoint } from "$lib/club/checkpoints";
-import { USER_TYPE_PDF_UPLOADER } from "$lib/constants/auth";
-import { CADENCE_TYPES, type CadenceType } from "$lib/constants/cadence";
-import { ROUTES } from "$lib/constants/routes";
-import { useI18n } from "$lib/i18n";
-import type { ClubMemberRole, UserSession } from "$lib/server/auth";
-import type { ReadingCycle } from "$lib/types/cycle";
+import type { ReadingCheckpoint } from "#lib/club/checkpoints.ts";
+import { USER_TYPE_PDF_UPLOADER } from "#lib/constants/auth.ts";
+import { CADENCE_TYPES, type CadenceType } from "#lib/constants/cadence.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { useI18n } from "#lib/i18n/index.ts";
+import type { ClubMemberRole, UserSession } from "#lib/server/auth.ts";
+import type { ReadingCycle } from "#lib/types/cycle.ts";
 import Button from "./Button.svelte";
 import ClubGatekeepingPanel from "./ClubGatekeepingPanel.svelte";
 import ClubIntegrationsPanel from "./ClubIntegrationsPanel.svelte";

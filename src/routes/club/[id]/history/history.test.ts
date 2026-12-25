@@ -1,13 +1,13 @@
-import type { UserSession } from "$lib/server/auth";
-import { getDb } from "$lib/server/db/index";
-import { discussions, reviews } from "$lib/server/db/schema";
+import type { UserSession } from "#lib/server/auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { discussions, reviews } from "#lib/server/db/schema.ts";
 import {
 	seedTestClub,
 	seedTestCycle,
 	seedTestMember,
 	seedTestUser,
-} from "$lib/server/test-fixtures";
-import type { ArchivedReadingCycle } from "$lib/types/cycle";
+} from "#lib/server/test-fixtures.ts";
+import type { ArchivedReadingCycle } from "#lib/types/cycle.ts";
 import type { RequestEvent } from "@sveltejs/kit";
 import { beforeAll, describe, expect, it } from "vitest";
 import { load } from "./+page.server";

@@ -1,5 +1,5 @@
-import type { UserSession } from "$lib/server/auth";
-import { seedTestClub, seedTestUser } from "$lib/server/test-fixtures";
+import type { UserSession } from "#lib/server/auth.ts";
+import { seedTestClub, seedTestUser } from "#lib/server/test-fixtures.ts";
 import type { RequestEvent } from "@sveltejs/kit";
 import { beforeAll, describe, expect, it } from "vitest";
 import { POST } from "./+server";

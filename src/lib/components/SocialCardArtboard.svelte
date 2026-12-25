@@ -1,6 +1,6 @@
 <script lang="ts">
-import type { SocialCardFormat } from "$lib/constants/social";
-import { useI18n } from "$lib/i18n";
+import type { SocialCardFormat } from "#lib/constants/social.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 
 interface Props {
 	clubName: string;

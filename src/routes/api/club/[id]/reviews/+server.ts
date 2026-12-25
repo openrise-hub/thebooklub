@@ -2,18 +2,18 @@ import {
 	calculateAverageRating,
 	calculateCriteriaAverages,
 	validateReview,
-} from "$lib/club/review";
-import { requireClubMember } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
-import { readingCycles, reviews } from "$lib/server/db/schema";
-import { safeJsonParse } from "$lib/server/json";
+} from "#lib/club/review.ts";
+import { requireClubMember } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { readingCycles, reviews } from "#lib/server/db/schema.ts";
+import { safeJsonParse } from "#lib/server/json.ts";
 import {
 	isPlainObject,
 	parseJsonObjectBody,
 	readFiniteNumber,
 	readString,
-} from "$lib/server/validation";
-import type { Review, ReviewCriteriaScores } from "$lib/types/review";
+} from "#lib/server/validation.ts";
+import type { Review, ReviewCriteriaScores } from "#lib/types/review.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, desc, eq } from "drizzle-orm";
 

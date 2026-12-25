@@ -1,6 +1,6 @@
 <script lang="ts">
-import { useI18n } from "$lib/i18n";
-import type { ReadingCycle } from "$lib/types/cycle";
+import { useI18n } from "#lib/i18n/index.ts";
+import type { ReadingCycle } from "#lib/types/cycle.ts";
 import BrandLogo from "./BrandLogo.svelte";
 import Button from "./Button.svelte";
 import Card from "./Card.svelte";

@@ -1,6 +1,6 @@
 <script lang="ts">
-import { isSpoiler } from "$lib/club/discussion";
-import { useI18n } from "$lib/i18n";
+import { isSpoiler } from "#lib/club/discussion.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 
 interface Props {
 	content: string;

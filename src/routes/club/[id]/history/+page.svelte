@@ -1,12 +1,12 @@
 <script lang="ts">
-import Button from "$lib/components/Button.svelte";
-import Card from "$lib/components/Card.svelte";
-import ClubPageHeader from "$lib/components/ClubPageHeader.svelte";
-import HistoryArchiveModals from "$lib/components/HistoryArchiveModals.svelte";
-import { STAR_MAX_RATING } from "$lib/constants/ratings";
-import { ROUTES } from "$lib/constants/routes";
-import { useI18n } from "$lib/i18n";
-import type { ArchivedReadingCycle } from "$lib/types/cycle";
+import Button from "#lib/components/Button.svelte";
+import Card from "#lib/components/Card.svelte";
+import ClubPageHeader from "#lib/components/ClubPageHeader.svelte";
+import HistoryArchiveModals from "#lib/components/HistoryArchiveModals.svelte";
+import { STAR_MAX_RATING } from "#lib/constants/ratings.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { useI18n } from "#lib/i18n/index.ts";
+import type { ArchivedReadingCycle } from "#lib/types/cycle.ts";
 import type { PageData } from "./$types";
 
 const { data }: { data: PageData } = $props();
@@ -154,7 +154,7 @@ function formatDateRange(startDate: number, endDate: number): string {
 				</div>
 
 				{#if viewMode === "shelf"}
-					{#await import("$lib/components/VisualBookshelf.svelte") then { default: VisualBookshelf }}
+					{#await import("#lib/components/VisualBookshelf.svelte") then { default: VisualBookshelf }}
 						<VisualBookshelf
 							books={shelfBooks}
 							onselectreviews={openCycleReviewsById}
@@ -249,7 +249,7 @@ function formatDateRange(startDate: number, endDate: number): string {
 				</div>
 				{/if}
 
-				{#await import("$lib/components/TasteDnaPanel.svelte") then { default: TasteDnaPanel }}
+				{#await import("#lib/components/TasteDnaPanel.svelte") then { default: TasteDnaPanel }}
 					<TasteDnaPanel dna={data.tasteDna} />
 				{/await}
 			{/if}
@@ -258,7 +258,7 @@ function formatDateRange(startDate: number, endDate: number): string {
 </div>
 
 {#if isWrappedOpen}
-	{#await import("$lib/components/WrappedModal.svelte") then { default: WrappedModal }}
+	{#await import("#lib/components/WrappedModal.svelte") then { default: WrappedModal }}
 		<WrappedModal
 			isOpen={isWrappedOpen}
 			clubName={data.club.name}

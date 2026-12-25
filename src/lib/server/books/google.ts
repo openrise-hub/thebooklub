@@ -1,6 +1,6 @@
-import { DEFAULT_SEARCH_RESULTS_LIMIT, GOOGLE_BOOKS_API_URL } from "$lib/constants/books";
-import type { NormalizedBook } from "$lib/types/book";
-import { sanitizeHttpUrl } from "$lib/utils/url";
+import { DEFAULT_SEARCH_RESULTS_LIMIT, GOOGLE_BOOKS_API_URL } from "#lib/constants/books.ts";
+import type { NormalizedBook } from "#lib/types/book.ts";
+import { sanitizeHttpUrl } from "#lib/utils/url.ts";
 
 const BOOK_FETCH_TIMEOUT_MS = 8000;
 

@@ -3,8 +3,8 @@ import {
 	PROTECTED_ROUTE_PREFIXES,
 	SESSION_CLOCK_SKEW_SECONDS,
 	SESSION_MAX_AGE_SECONDS,
-} from "$lib/constants/auth";
-import { getGravatarUrl } from "$lib/utils/gravatar";
+} from "#lib/constants/auth.ts";
+import { getGravatarUrl } from "#lib/utils/gravatar.ts";
 import type { RequestEvent } from "@sveltejs/kit";
 
 export { getGravatarUrl };

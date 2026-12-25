@@ -4,8 +4,8 @@ import {
 	QR_CODE_DEFAULT_WIDTH,
 	QR_CODE_ERROR_CORRECTION_LEVEL,
 	QR_CODE_HIGH_RES_WIDTH,
-} from "$lib/constants/qr";
-import { slugifyFilenamePart, triggerDownloadUrl } from "$lib/utils/download";
+} from "#lib/constants/qr.ts";
+import { slugifyFilenamePart, triggerDownloadUrl } from "#lib/utils/download.ts";
 import QRCode from "qrcode";
 
 export function buildClubInviteUrl(origin: string, inviteCode: string): string {

@@ -1,6 +1,6 @@
-import { isClubStaffRole, requireClubMember } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
-import { loadClubSelectionState } from "$lib/server/selection-loader";
+import { isClubStaffRole, requireClubMember } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { loadClubSelectionState } from "#lib/server/selection-loader.ts";
 import { error, redirect } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
 

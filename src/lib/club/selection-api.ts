@@ -1,6 +1,6 @@
-import type { PollCandidate } from "$lib/club/poll";
-import type { RankedChoiceTally } from "$lib/club/ranked-choice";
-import type { CandidateBook } from "$lib/club/selection";
+import type { PollCandidate } from "#lib/club/poll.ts";
+import type { RankedChoiceTally } from "#lib/club/ranked-choice.ts";
+import type { CandidateBook } from "#lib/club/selection.ts";
 
 export async function spinClubRoulette(
 	clubId: string,

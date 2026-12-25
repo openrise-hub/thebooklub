@@ -1,4 +1,4 @@
-import { env } from "$env/dynamic/private";
+import * as env from "$app/env/private";
 import { type Client, createClient } from "@libsql/client";
 import { type LibSQLDatabase, drizzle } from "drizzle-orm/libsql";
 import * as schema from "./schema";

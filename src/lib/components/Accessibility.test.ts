@@ -3,8 +3,8 @@ import {
 	WCAG_AAA_NORMAL_CONTRAST,
 	WCAG_AA_LARGE_CONTRAST,
 	WCAG_AA_NORMAL_CONTRAST,
-} from "$lib/constants/ui";
-import { getContrastRatio } from "$lib/utils/contrast";
+} from "#lib/constants/ui.ts";
+import { getContrastRatio } from "#lib/utils/contrast.ts";
 import { describe, expect, it, vi } from "vitest";
 
 describe("Accessibility & WCAG AA/AAA Compliance", () => {

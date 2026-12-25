@@ -1,8 +1,8 @@
-import { calculateProgressPercent } from "$lib/club/progress";
-import { requireClubMember } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
-import { clubMembers, readingCycles } from "$lib/server/db/schema";
-import { parseJsonObjectBody, readFiniteNumber } from "$lib/server/validation";
+import { calculateProgressPercent } from "#lib/club/progress.ts";
+import { requireClubMember } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { clubMembers, readingCycles } from "#lib/server/db/schema.ts";
+import { parseJsonObjectBody, readFiniteNumber } from "#lib/server/validation.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-import { LOCALE_LABELS, SUPPORTED_LOCALES, type SupportedLocale } from "$lib/constants/i18n";
-import { useI18n } from "$lib/i18n";
+import { LOCALE_LABELS, SUPPORTED_LOCALES, type SupportedLocale } from "#lib/constants/i18n.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/svelte/segmented-control";
 
 interface Props {

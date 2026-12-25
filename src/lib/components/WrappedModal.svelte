@@ -1,6 +1,6 @@
 <script lang="ts">
-import type { WrappedSlide } from "$lib/club/wrapped";
-import { useI18n } from "$lib/i18n";
+import type { WrappedSlide } from "#lib/club/wrapped.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/svelte/dialog";
 import { toPng } from "html-to-image";
 import Button from "./Button.svelte";

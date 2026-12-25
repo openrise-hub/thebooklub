@@ -1,8 +1,8 @@
 <script lang="ts">
-import { type AmbientPreset, AmbientSoundscapeController } from "$lib/audio/ambient";
-import { ROUTES } from "$lib/constants/routes";
-import { useI18n } from "$lib/i18n";
-import type { LiveSprintState } from "$lib/server/live-state";
+import { type AmbientPreset, AmbientSoundscapeController } from "#lib/audio/ambient.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { useI18n } from "#lib/i18n/index.ts";
+import type { LiveSprintState } from "#lib/server/live-state.ts";
 import { onDestroy, onMount, untrack } from "svelte";
 import Avatar from "./Avatar.svelte";
 import Button from "./Button.svelte";

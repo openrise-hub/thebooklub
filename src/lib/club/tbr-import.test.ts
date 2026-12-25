@@ -1,4 +1,4 @@
-import { parseTbrCsv } from "$lib/club/tbr-import";
+import { parseTbrCsv } from "#lib/club/tbr-import.ts";
 import { describe, expect, it } from "vitest";
 
 describe("TBR CSV Importer", () => {

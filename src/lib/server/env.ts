@@ -1,4 +1,4 @@
-import { MIN_AUTH_SECRET_LENGTH } from "$lib/constants/auth";
+import { MIN_AUTH_SECRET_LENGTH } from "#lib/constants/auth.ts";
 
 export interface ServerEnv {
 	AUTH_SECRET: string;

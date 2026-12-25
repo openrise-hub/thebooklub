@@ -4,9 +4,9 @@ import {
 	calculatePollTallies,
 	determinePollWinner,
 	formatPollCountdown,
-} from "$lib/club/poll";
-import { POLL_TICK_INTERVAL_MS } from "$lib/constants/selection";
-import { useI18n } from "$lib/i18n";
+} from "#lib/club/poll.ts";
+import { POLL_TICK_INTERVAL_MS } from "#lib/constants/selection.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import { onDestroy, onMount } from "svelte";
 import Button from "./Button.svelte";
 import PollOutcomeBanner from "./PollOutcomeBanner.svelte";

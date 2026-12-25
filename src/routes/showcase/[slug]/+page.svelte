@@ -1,9 +1,9 @@
 <script lang="ts">
-import Card from "$lib/components/Card.svelte";
-import ClubPageHeader from "$lib/components/ClubPageHeader.svelte";
-import VisualBookshelf from "$lib/components/VisualBookshelf.svelte";
-import { ROUTES } from "$lib/constants/routes";
-import { useI18n } from "$lib/i18n";
+import Card from "#lib/components/Card.svelte";
+import ClubPageHeader from "#lib/components/ClubPageHeader.svelte";
+import VisualBookshelf from "#lib/components/VisualBookshelf.svelte";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import type { PageData } from "./$types";
 
 const { data }: { data: PageData } = $props();

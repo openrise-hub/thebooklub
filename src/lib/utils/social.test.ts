@@ -5,7 +5,7 @@ import {
 	SOCIAL_CARD_MAX_QUOTE_LENGTH,
 	SOCIAL_CARD_MIME_TYPE,
 	SOCIAL_CARD_PIXEL_RATIO,
-} from "$lib/constants/social";
+} from "#lib/constants/social.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	captureCardAsPng,

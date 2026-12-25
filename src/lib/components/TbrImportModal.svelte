@@ -1,6 +1,6 @@
 <script lang="ts">
-import { type ImportedTbrBook, parseTbrCsv } from "$lib/club/tbr-import";
-import { useI18n } from "$lib/i18n";
+import { type ImportedTbrBook, parseTbrCsv } from "#lib/club/tbr-import.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import Button from "./Button.svelte";
 import Modal from "./Modal.svelte";
 

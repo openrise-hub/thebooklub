@@ -1,5 +1,5 @@
-import type { CandidateBook } from "$lib/club/selection";
-import { ROULETTE_MIN_ROTATIONS } from "$lib/constants/selection";
+import type { CandidateBook } from "#lib/club/selection.ts";
+import { ROULETTE_MIN_ROTATIONS } from "#lib/constants/selection.ts";
 
 export type { CandidateBook };
 

@@ -1,35 +1,35 @@
 <script lang="ts">
 import { goto, invalidateAll } from "$app/navigation";
-import type { PollCandidate } from "$lib/club/poll";
+import type { PollCandidate } from "#lib/club/poll.ts";
 import {
 	type CandidateBook,
 	createCandidateBook,
 	validateCandidateCount,
-} from "$lib/club/selection";
+} from "#lib/club/selection.ts";
 import {
 	activateClubCycle,
 	castClubPollVote,
 	castClubRankedVote,
 	spinClubRoulette,
-} from "$lib/club/selection-api";
-import type { ImportedTbrBook } from "$lib/club/tbr-import";
-import BookSearchModal from "$lib/components/BookSearchModal.svelte";
-import Button from "$lib/components/Button.svelte";
-import NominationTray from "$lib/components/NominationTray.svelte";
-import RankedChoicePoll from "$lib/components/RankedChoicePoll.svelte";
-import Roulette from "$lib/components/Roulette.svelte";
-import SelectionPoll from "$lib/components/SelectionPoll.svelte";
-import TbrImportModal from "$lib/components/TbrImportModal.svelte";
-import { MAX_CANDIDATE_BOOKS } from "$lib/constants/club";
-import { ROUTES } from "$lib/constants/routes";
+} from "#lib/club/selection-api.ts";
+import type { ImportedTbrBook } from "#lib/club/tbr-import.ts";
+import BookSearchModal from "#lib/components/BookSearchModal.svelte";
+import Button from "#lib/components/Button.svelte";
+import NominationTray from "#lib/components/NominationTray.svelte";
+import RankedChoicePoll from "#lib/components/RankedChoicePoll.svelte";
+import Roulette from "#lib/components/Roulette.svelte";
+import SelectionPoll from "#lib/components/SelectionPoll.svelte";
+import TbrImportModal from "#lib/components/TbrImportModal.svelte";
+import { MAX_CANDIDATE_BOOKS } from "#lib/constants/club.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
 import {
 	DEFAULT_POLL_HOURS,
 	DEFAULT_SELECTION_MODE,
 	POLL_DURATION_PRESETS_HOURS,
 	type SelectionMode,
-} from "$lib/constants/selection";
-import { useI18n } from "$lib/i18n";
-import type { NormalizedBook } from "$lib/types/book";
+} from "#lib/constants/selection.ts";
+import { useI18n } from "#lib/i18n/index.ts";
+import type { NormalizedBook } from "#lib/types/book.ts";
 import { Radio, RadioGroup } from "@ui-sdk/svelte/radio";
 import { toast } from "@ui-sdk/svelte/toast";
 import { untrack } from "svelte";

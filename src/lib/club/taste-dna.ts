@@ -1,6 +1,6 @@
-import type { SupportedLocale } from "$lib/constants/i18n";
-import { ADVANCED_CRITERIA_KEYS, type AdvancedCriteriaKey } from "$lib/constants/ratings";
-import type { ReviewCriteriaScores } from "$lib/types/review";
+import type { SupportedLocale } from "#lib/constants/i18n.ts";
+import { ADVANCED_CRITERIA_KEYS, type AdvancedCriteriaKey } from "#lib/constants/ratings.ts";
+import type { ReviewCriteriaScores } from "#lib/types/review.ts";
 
 export interface TasteReviewInput {
 	userId: string;

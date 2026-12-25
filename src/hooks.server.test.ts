@@ -1,4 +1,5 @@
-import type { RequestEvent, ResolveOptions } from "@sveltejs/kit";
+import type { RequestEvent } from "@sveltejs/kit";
+import type { ResolveOptions } from "@sveltejs/kit/hooks";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AUTH_COOKIE_NAME } from "./lib/constants/auth";
 import { LOCALE_COOKIE_NAME } from "./lib/constants/i18n";
@@ -8,20 +9,30 @@ const { mockEnv } = vi.hoisted(() => ({
 	mockEnv: {
 		AUTH_SECRET: "test-auth-secret-key-32-characters-minimum",
 		AUTH_PROVIDER: "local",
+		NODE_ENV: "test",
+		VERCEL: undefined,
+		CF_PAGES: undefined,
+		CLERK_SECRET_KEY: undefined,
+		CLERK_PUBLISHABLE_KEY: undefined,
+		PUBLIC_CLERK_PUBLISHABLE_KEY: undefined,
 		DATABASE_URL: "libsql://test.turso.io",
 		DATABASE_AUTH_TOKEN: "test-token",
 		R2_ACCOUNT_ID: "test-account",
 		R2_ACCESS_KEY_ID: "test-key",
 		R2_SECRET_ACCESS_KEY: "test-secret",
 		R2_BUCKET_NAME: "test-bucket",
+		R2_ENDPOINT: undefined,
+		R2_PUBLIC_URL: undefined,
+		CRON_SECRET: undefined,
+		GOOGLE_BOOKS_API_KEY: undefined,
+		GEMINI_API_KEY: undefined,
+		GEMINI_MODEL: undefined,
 	} as Record<string, string | undefined>,
 }));
 
-vi.mock("$env/dynamic/private", () => ({
-	env: mockEnv,
-}));
+vi.mock("$app/env/private", () => mockEnv);
 
-vi.mock("$lib/server/clerk", () => ({
+vi.mock("#lib/server/clerk.ts", () => ({
 	resolveClerkUser: vi.fn(async () => null),
 }));
 

@@ -4,7 +4,7 @@ import {
 	PRESIGNED_READ_EXPIRY_SECONDS,
 	PRESIGNED_UPLOAD_EXPIRY_SECONDS,
 	R2_DEFAULT_REGION,
-} from "$lib/constants/storage";
+} from "#lib/constants/storage.ts";
 import { type ServerEnv, isProductionEnv } from "./env";
 
 export interface R2Config {

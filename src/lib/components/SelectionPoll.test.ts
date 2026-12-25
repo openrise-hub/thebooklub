@@ -3,7 +3,7 @@ import {
 	calculatePollTallies,
 	determinePollWinner,
 	formatPollCountdown,
-} from "$lib/club/poll";
+} from "#lib/club/poll.ts";
 import { describe, expect, it } from "vitest";
 
 const samplePollCandidates: PollCandidate[] = [

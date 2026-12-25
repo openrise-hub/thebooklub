@@ -1,4 +1,4 @@
-import type { CandidateBook } from "$lib/club/selection";
+import type { CandidateBook } from "#lib/club/selection.ts";
 
 export interface RankedChoiceStanding {
 	candidateId: string;

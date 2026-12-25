@@ -1,12 +1,12 @@
-import type { UserSession } from "$lib/server/auth";
-import { getDb } from "$lib/server/db/index";
-import { clubMembers, readingCycles } from "$lib/server/db/schema";
+import type { UserSession } from "#lib/server/auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { clubMembers, readingCycles } from "#lib/server/db/schema.ts";
 import {
 	seedTestClub,
 	seedTestCycle,
 	seedTestMember,
 	seedTestUser,
-} from "$lib/server/test-fixtures";
+} from "#lib/server/test-fixtures.ts";
 import type { RequestEvent } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";

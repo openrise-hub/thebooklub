@@ -1,8 +1,8 @@
-import { isClubStaffRole, requireClubMember } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
-import { readingCycles, readingHighlights } from "$lib/server/db/schema";
-import { safeJsonParse } from "$lib/server/json";
-import { parseJsonObjectBody, readFiniteNumber, readString } from "$lib/server/validation";
+import { isClubStaffRole, requireClubMember } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { readingCycles, readingHighlights } from "#lib/server/db/schema.ts";
+import { safeJsonParse } from "#lib/server/json.ts";
+import { parseJsonObjectBody, readFiniteNumber, readString } from "#lib/server/validation.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, asc, desc, eq } from "drizzle-orm";
 

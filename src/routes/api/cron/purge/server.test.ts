@@ -1,5 +1,5 @@
-import type { ServerEnv } from "$lib/server/env";
-import { seedTestClub, seedTestCycle, seedTestUser } from "$lib/server/test-fixtures";
+import type { ServerEnv } from "#lib/server/env.ts";
+import { seedTestClub, seedTestCycle, seedTestUser } from "#lib/server/test-fixtures.ts";
 import type { RequestEvent } from "@sveltejs/kit";
 import { describe, expect, it } from "vitest";
 import { GET, POST } from "./+server";

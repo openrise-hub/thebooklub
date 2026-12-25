@@ -1,4 +1,4 @@
-import { INVITE_CODE_PATTERN } from "$lib/constants/club";
+import { INVITE_CODE_PATTERN } from "#lib/constants/club.ts";
 
 const ALPHANUMERIC_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 

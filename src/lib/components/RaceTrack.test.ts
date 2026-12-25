@@ -2,7 +2,7 @@ import {
 	calculateProgressPercent,
 	formatRacerTooltip,
 	groupMembersByPosition,
-} from "$lib/club/progress";
+} from "#lib/club/progress.ts";
 import { describe, expect, it } from "vitest";
 
 describe("RaceTrack Component Logic & Calculations", () => {

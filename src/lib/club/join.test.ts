@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from "$lib/constants/ui";
+import { STORAGE_KEYS } from "#lib/constants/ui.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	clearPendingClubCode,
@@ -7,7 +7,7 @@ import {
 	setPendingClubCode,
 } from "./join";
 
-vi.mock("$app/environment", () => ({
+vi.mock("$app/env", () => ({
 	browser: true,
 }));
 

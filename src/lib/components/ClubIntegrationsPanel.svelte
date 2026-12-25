@@ -1,10 +1,10 @@
 <script lang="ts">
 import { invalidateAll } from "$app/navigation";
-import type { ReadingCheckpoint } from "$lib/club/checkpoints";
-import { ROUTES } from "$lib/constants/routes";
-import { useI18n } from "$lib/i18n";
-import type { ClubMemberRole } from "$lib/server/auth";
-import type { ReadingCycle } from "$lib/types/cycle";
+import type { ReadingCheckpoint } from "#lib/club/checkpoints.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { useI18n } from "#lib/i18n/index.ts";
+import type { ClubMemberRole } from "#lib/server/auth.ts";
+import type { ReadingCycle } from "#lib/types/cycle.ts";
 import { toast } from "@ui-sdk/svelte/toast";
 import { onMount } from "svelte";
 import Button from "./Button.svelte";

@@ -1,15 +1,15 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
-import BrandLogo from "$lib/components/BrandLogo.svelte";
-import Button from "$lib/components/Button.svelte";
-import Card from "$lib/components/Card.svelte";
-import Input from "$lib/components/Input.svelte";
-import LanguageSwitch from "$lib/components/LanguageSwitch.svelte";
-import ThemeSwitch from "$lib/components/ThemeSwitch.svelte";
-import { CADENCE_TYPES, type CadenceType } from "$lib/constants/cadence";
-import { CLUB_NAME_MAX_LENGTH, CLUB_NAME_MIN_LENGTH } from "$lib/constants/club";
-import { ROUTES } from "$lib/constants/routes";
-import { useI18n } from "$lib/i18n";
+import BrandLogo from "#lib/components/BrandLogo.svelte";
+import Button from "#lib/components/Button.svelte";
+import Card from "#lib/components/Card.svelte";
+import Input from "#lib/components/Input.svelte";
+import LanguageSwitch from "#lib/components/LanguageSwitch.svelte";
+import ThemeSwitch from "#lib/components/ThemeSwitch.svelte";
+import { CADENCE_TYPES, type CadenceType } from "#lib/constants/cadence.ts";
+import { CLUB_NAME_MAX_LENGTH, CLUB_NAME_MIN_LENGTH } from "#lib/constants/club.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 
 const { t } = useI18n();
 let clubName = $state("");

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { page } from "$app/state";
-import { useI18n } from "$lib/i18n";
-import type { UserSession } from "$lib/server/auth";
+import { useI18n } from "#lib/i18n/index.ts";
+import type { UserSession } from "#lib/server/auth.ts";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/svelte/tabs";
 import { SignIn, SignUp, useClerkContext } from "svelte-clerk";
 import Button from "./Button.svelte";

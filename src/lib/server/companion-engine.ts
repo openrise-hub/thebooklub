@@ -1,4 +1,4 @@
-import type { SupportedLocale } from "$lib/constants/i18n";
+import type { SupportedLocale } from "#lib/constants/i18n.ts";
 import type { ServerEnv } from "./env";
 
 export type CompanionMode = "recap" | "prompts" | "recommend";

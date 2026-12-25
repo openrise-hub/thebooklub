@@ -1,14 +1,14 @@
 <script lang="ts">
-import { formatRating, validateReview } from "$lib/club/review";
+import { formatRating, validateReview } from "#lib/club/review.ts";
 import {
 	ADVANCED_CRITERIA_KEYS,
 	type AdvancedCriteriaKey,
 	CRITERIA_METADATA,
 	REVIEW_COMMENT_MAX_LENGTH,
-} from "$lib/constants/ratings";
-import { ROUTES } from "$lib/constants/routes";
-import { useI18n } from "$lib/i18n";
-import type { Review, ReviewCriteriaScores, ReviewPostResponse } from "$lib/types/review";
+} from "#lib/constants/ratings.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { useI18n } from "#lib/i18n/index.ts";
+import type { Review, ReviewCriteriaScores, ReviewPostResponse } from "#lib/types/review.ts";
 import { Radio, RadioGroup } from "@ui-sdk/svelte/radio";
 import Button from "./Button.svelte";
 import Modal from "./Modal.svelte";

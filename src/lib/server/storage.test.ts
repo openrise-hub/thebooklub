@@ -2,7 +2,7 @@ import {
 	MAX_PDF_SIZE_BYTES,
 	PRESIGNED_READ_EXPIRY_SECONDS,
 	PRESIGNED_UPLOAD_EXPIRY_SECONDS,
-} from "$lib/constants/storage";
+} from "#lib/constants/storage.ts";
 import { describe, expect, it } from "vitest";
 import type { ServerEnv } from "./env";
 import {

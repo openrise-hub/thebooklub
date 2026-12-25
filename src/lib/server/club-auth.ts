@@ -1,6 +1,6 @@
-import type { ClubMemberRole } from "$lib/server/auth";
-import type { getDb } from "$lib/server/db/index";
-import { type Club, type ClubMember, clubMembers, clubs } from "$lib/server/db/schema";
+import type { ClubMemberRole } from "#lib/server/auth.ts";
+import type { getDb } from "#lib/server/db/index.ts";
+import { type Club, type ClubMember, clubMembers, clubs } from "#lib/server/db/schema.ts";
 import { and, eq } from "drizzle-orm";
 
 export type ClubAccessResult =

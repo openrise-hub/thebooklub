@@ -1,5 +1,5 @@
-import { browser } from "$app/environment";
-import { STORAGE_KEYS } from "$lib/constants/ui";
+import { browser } from "$app/env";
+import { STORAGE_KEYS } from "#lib/constants/ui.ts";
 import { validateInviteCode } from "./validation";
 
 export function getPendingClubCode(): string | null {

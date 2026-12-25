@@ -3,7 +3,7 @@ import {
 	LOCALE_COOKIE_MAX_AGE_SECONDS,
 	LOCALE_COOKIE_NAME,
 	type SupportedLocale,
-} from "$lib/constants/i18n";
+} from "#lib/constants/i18n.ts";
 import en from "../../../messages/en.json";
 import es from "../../../messages/es.json";
 import { LocaleStore, createLocaleContext, getLocaleContext } from "./state.svelte";

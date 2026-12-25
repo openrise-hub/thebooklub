@@ -1,14 +1,14 @@
-import { USER_TYPE_PDF_UPLOADER } from "$lib/constants/auth";
-import { isClubScopedPdfKey, requireClubMember } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
-import { readingCycles } from "$lib/server/db/schema";
+import { USER_TYPE_PDF_UPLOADER } from "#lib/constants/auth.ts";
+import { isClubScopedPdfKey, requireClubMember } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { readingCycles } from "#lib/server/db/schema.ts";
 import {
 	deletePdfObject,
 	generatePresignedDownload,
 	generatePresignedUpload,
 	validatePdfUploadMetadata,
-} from "$lib/server/storage";
-import { parseJsonObjectBody, readFiniteNumber, readString } from "$lib/server/validation";
+} from "#lib/server/storage.ts";
+import { parseJsonObjectBody, readFiniteNumber, readString } from "#lib/server/validation.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 

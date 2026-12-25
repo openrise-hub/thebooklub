@@ -1,4 +1,4 @@
-import { buildClubInviteUrl, formatQrFilename } from "$lib/utils/qrcode";
+import { buildClubInviteUrl, formatQrFilename } from "#lib/utils/qrcode.ts";
 import { describe, expect, it } from "vitest";
 
 describe("QRCodeModal URL and Filename Logic", () => {

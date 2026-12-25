@@ -1,9 +1,9 @@
-import { validateDiscussionMessage } from "$lib/club/discussion";
-import { requireClubMember } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
-import { discussions } from "$lib/server/db/schema";
-import { parseJsonObjectBody, readFiniteNumber, readString } from "$lib/server/validation";
-import type { DiscussionMessage } from "$lib/types/discussion";
+import { validateDiscussionMessage } from "#lib/club/discussion.ts";
+import { requireClubMember } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { discussions } from "#lib/server/db/schema.ts";
+import { parseJsonObjectBody, readFiniteNumber, readString } from "#lib/server/validation.ts";
+import type { DiscussionMessage } from "#lib/types/discussion.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 import { asc, eq } from "drizzle-orm";
 

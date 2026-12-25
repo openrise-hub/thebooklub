@@ -1,12 +1,12 @@
 <script lang="ts">
 import { invalidateAll } from "$app/navigation";
-import { ROUTES } from "$lib/constants/routes";
-import { useI18n } from "$lib/i18n";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import type {
 	CompanionMode,
 	CompanionRecommendation,
 	CompanionResult,
-} from "$lib/server/companion-engine";
+} from "#lib/server/companion-engine.ts";
 import Button from "./Button.svelte";
 
 interface Props {

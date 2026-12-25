@@ -1,10 +1,10 @@
-import { generateInviteCode } from "$lib/club/generator";
-import { CADENCE_TYPES, type CadenceType } from "$lib/constants/cadence";
-import { CLUB_NAME_MAX_LENGTH, CLUB_NAME_MIN_LENGTH } from "$lib/constants/club";
-import { ROUTES } from "$lib/constants/routes";
-import { getDb } from "$lib/server/db/index";
-import { clubMembers, clubs } from "$lib/server/db/schema";
-import { parseJsonObjectBody, readBoolean, readString } from "$lib/server/validation";
+import { generateInviteCode } from "#lib/club/generator.ts";
+import { CADENCE_TYPES, type CadenceType } from "#lib/constants/cadence.ts";
+import { CLUB_NAME_MAX_LENGTH, CLUB_NAME_MIN_LENGTH } from "#lib/constants/club.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { clubMembers, clubs } from "#lib/server/db/schema.ts";
+import { parseJsonObjectBody, readBoolean, readString } from "#lib/server/validation.ts";
 import { type RequestHandler, json } from "@sveltejs/kit";
 
 export const POST: RequestHandler = async ({ request, locals }) => {

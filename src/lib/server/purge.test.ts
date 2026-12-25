@@ -1,6 +1,6 @@
-import { PURGE_DELAY_MS } from "$lib/constants/cadence";
-import type { NormalizedBook } from "$lib/types/book";
-import type { ReadingCycle } from "$lib/types/cycle";
+import { PURGE_DELAY_MS } from "#lib/constants/cadence.ts";
+import type { NormalizedBook } from "#lib/types/book.ts";
+import type { ReadingCycle } from "#lib/types/cycle.ts";
 import { describe, expect, it, vi } from "vitest";
 import type { ServerEnv } from "./env";
 import { evaluateCyclePurgeStatus, purgeSingleCycle, runPurgeProtocol } from "./purge";

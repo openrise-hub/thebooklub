@@ -1,6 +1,6 @@
 <script lang="ts">
-import { EXPORT_MIME_TYPES } from "$lib/constants/export";
-import { useI18n } from "$lib/i18n";
+import { EXPORT_MIME_TYPES } from "#lib/constants/export.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import {
 	type ClubExportPayload,
 	downloadTextBlob,
@@ -9,7 +9,7 @@ import {
 	exportProgressToCsv,
 	exportReviewsToCsv,
 	formatExportFilename,
-} from "$lib/utils/export";
+} from "#lib/utils/export.ts";
 import { toast } from "@ui-sdk/svelte/toast";
 import { onDestroy } from "svelte";
 import Button from "./Button.svelte";

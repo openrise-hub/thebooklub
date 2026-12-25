@@ -1,6 +1,6 @@
 <script lang="ts">
-import { DEFAULT_THEME, STORAGE_KEYS, THEMES, type Theme } from "$lib/constants/ui";
-import { type MessageKey, useI18n } from "$lib/i18n";
+import { DEFAULT_THEME, STORAGE_KEYS, THEMES, type Theme } from "#lib/constants/ui.ts";
+import { type MessageKey, useI18n } from "#lib/i18n/index.ts";
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/svelte/segmented-control";
 import { onMount } from "svelte";
 

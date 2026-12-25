@@ -4,7 +4,7 @@ import {
 	DEFAULT_AVATAR_FALLBACK,
 	DEFAULT_AVATAR_SIZE,
 	type GravatarFallbackMode,
-} from "$lib/constants/avatars";
+} from "#lib/constants/avatars.ts";
 
 export interface GravatarOptions {
 	size?: number | AvatarSizeName;

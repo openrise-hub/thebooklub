@@ -1,8 +1,8 @@
 <script lang="ts">
-import { useI18n } from "$lib/i18n";
-import { enqueueOfflineAction, getCachedBook, saveCachedBook } from "$lib/offline/reader-cache";
-import { type EpubChapter, parseEpubArchive } from "$lib/reader/epub";
-import { ROUTES } from "$lib/constants/routes";
+import { useI18n } from "#lib/i18n/index.ts";
+import { enqueueOfflineAction, getCachedBook, saveCachedBook } from "#lib/offline/reader-cache.ts";
+import { type EpubChapter, parseEpubArchive } from "#lib/reader/epub.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/svelte/dialog";
 import Button from "./Button.svelte";
 import ReaderHighlightsDrawer from "./ReaderHighlightsDrawer.svelte";

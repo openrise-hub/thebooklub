@@ -3,8 +3,8 @@ import {
 	PASSWORD_LEGACY_ITERATIONS,
 	PASSWORD_MAX_LENGTH,
 	PASSWORD_SALT_LENGTH_BYTES,
-} from "$lib/constants/auth";
-import { constantTimeEqualBytes } from "$lib/server/timing-safe";
+} from "#lib/constants/auth.ts";
+import { constantTimeEqualBytes } from "#lib/server/timing-safe.ts";
 
 const MIN_PBKDF2_ITERATIONS = 100000;
 const MAX_PBKDF2_ITERATIONS = 1000000;

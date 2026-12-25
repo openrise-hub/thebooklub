@@ -1,4 +1,4 @@
-import type { ReadingCheckpoint } from "$lib/club/checkpoints";
+import type { ReadingCheckpoint } from "#lib/club/checkpoints.ts";
 
 export interface ClubCalendarInput {
 	clubId: string;

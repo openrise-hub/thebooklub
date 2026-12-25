@@ -2,8 +2,8 @@ import {
 	MESSAGE_MAX_LENGTH,
 	MESSAGE_MIN_LENGTH,
 	PAGE_REF_BOOK_WIDE,
-} from "$lib/constants/discussion";
-import type { DiscussionMessage } from "$lib/types/discussion";
+} from "#lib/constants/discussion.ts";
+import type { DiscussionMessage } from "#lib/types/discussion.ts";
 import { describe, expect, it } from "vitest";
 import {
 	formatMessageTimestamp,

@@ -1,12 +1,12 @@
-import type { UserSession } from "$lib/server/auth";
-import { getDb } from "$lib/server/db/index";
-import { discussions } from "$lib/server/db/schema";
+import type { UserSession } from "#lib/server/auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
+import { discussions } from "#lib/server/db/schema.ts";
 import {
 	seedTestClub,
 	seedTestCycle,
 	seedTestMember,
 	seedTestUser,
-} from "$lib/server/test-fixtures";
+} from "#lib/server/test-fixtures.ts";
 import { describe, expect, it } from "vitest";
 import { load as loadShowcase } from "../../../../showcase/[slug]/+page.server";
 import { PATCH as patchShowcase } from "../showcase/+server";

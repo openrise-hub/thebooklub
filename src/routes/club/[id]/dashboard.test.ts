@@ -1,10 +1,10 @@
-import type { UserSession } from "$lib/server/auth";
+import type { UserSession } from "#lib/server/auth.ts";
 import {
 	seedTestClub,
 	seedTestCycle,
 	seedTestMember,
 	seedTestUser,
-} from "$lib/server/test-fixtures";
+} from "#lib/server/test-fixtures.ts";
 import type { RequestEvent } from "@sveltejs/kit";
 import { beforeAll, describe, expect, it } from "vitest";
 import { load } from "./+page.server";

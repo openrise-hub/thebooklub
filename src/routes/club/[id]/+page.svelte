@@ -1,34 +1,34 @@
 <script lang="ts">
 import { goto, invalidateAll } from "$app/navigation";
 import { page } from "$app/state";
-import { evaluateCycleState, formatCountdown } from "$lib/cadence/engine";
-import type { PollCandidate } from "$lib/club/poll";
-import { calculateProgressPercent, createProgressSynchronizer } from "$lib/club/progress";
-import { calculateAverageRating, calculateCriteriaAverages } from "$lib/club/review";
-import type { CandidateBook } from "$lib/club/selection";
+import { evaluateCycleState, formatCountdown } from "#lib/cadence/engine.ts";
+import type { PollCandidate } from "#lib/club/poll.ts";
+import { calculateProgressPercent, createProgressSynchronizer } from "#lib/club/progress.ts";
+import { calculateAverageRating, calculateCriteriaAverages } from "#lib/club/review.ts";
+import type { CandidateBook } from "#lib/club/selection.ts";
 import {
 	activateClubCycle,
 	castClubPollVote,
 	castClubRankedVote,
 	spinClubRoulette,
-} from "$lib/club/selection-api";
-import Avatar from "$lib/components/Avatar.svelte";
-import BrandLogo from "$lib/components/BrandLogo.svelte";
-import Button from "$lib/components/Button.svelte";
-import Card from "$lib/components/Card.svelte";
-import ClubDashboardHero from "$lib/components/ClubDashboardHero.svelte";
-import ClubPageHeader from "$lib/components/ClubPageHeader.svelte";
-import ClubReviewsPanel from "$lib/components/ClubReviewsPanel.svelte";
-import DiscussionFeed from "$lib/components/DiscussionFeed.svelte";
-import Modal from "$lib/components/Modal.svelte";
-import RaceTrack from "$lib/components/RaceTrack.svelte";
-import ReadingSprintBar from "$lib/components/ReadingSprintBar.svelte";
-import Roulette from "$lib/components/Roulette.svelte";
-import SelectionPoll from "$lib/components/SelectionPoll.svelte";
-import type { AdvancedCriteriaKey } from "$lib/constants/ratings";
-import { ROUTES } from "$lib/constants/routes";
-import { type MessageKey, useI18n } from "$lib/i18n";
-import type { Review } from "$lib/types/review";
+} from "#lib/club/selection-api.ts";
+import Avatar from "#lib/components/Avatar.svelte";
+import BrandLogo from "#lib/components/BrandLogo.svelte";
+import Button from "#lib/components/Button.svelte";
+import Card from "#lib/components/Card.svelte";
+import ClubDashboardHero from "#lib/components/ClubDashboardHero.svelte";
+import ClubPageHeader from "#lib/components/ClubPageHeader.svelte";
+import ClubReviewsPanel from "#lib/components/ClubReviewsPanel.svelte";
+import DiscussionFeed from "#lib/components/DiscussionFeed.svelte";
+import Modal from "#lib/components/Modal.svelte";
+import RaceTrack from "#lib/components/RaceTrack.svelte";
+import ReadingSprintBar from "#lib/components/ReadingSprintBar.svelte";
+import Roulette from "#lib/components/Roulette.svelte";
+import SelectionPoll from "#lib/components/SelectionPoll.svelte";
+import type { AdvancedCriteriaKey } from "#lib/constants/ratings.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { type MessageKey, useI18n } from "#lib/i18n/index.ts";
+import type { Review } from "#lib/types/review.ts";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/svelte/tabs";
 import { toast } from "@ui-sdk/svelte/toast";
 import { onDestroy } from "svelte";
@@ -165,9 +165,9 @@ $effect(() => {
 function switchTab(next: string | null) {
 	if (!isDashboardTab(next)) return;
 	activeTab = next;
-	const nextUrl = new URL(page.url);
+	const nextUrl = new URL(page.url.href);
 	nextUrl.searchParams.set("tab", next);
-	void goto(nextUrl, { replaceState: false, keepFocus: true, noScroll: true });
+	void goto(nextUrl, { replaceState: false, reset: false });
 }
 
 const cycleEvaluation = $derived(data.activeCycle ? evaluateCycleState(data.activeCycle) : null);
@@ -381,7 +381,7 @@ onDestroy(() => {
 									</div>
 								{:else if activeTab === "wiki"}
 								{#if data.activeCycle}
-									{#await import("$lib/components/ClubWikiPanel.svelte") then { default: ClubWikiPanel }}
+									{#await import("#lib/components/ClubWikiPanel.svelte") then { default: ClubWikiPanel }}
 										<ClubWikiPanel
 											clubId={data.club.id}
 											currentUserId={signedInUser?.id ?? null}
@@ -397,7 +397,7 @@ onDestroy(() => {
 									</div>
 								{/if}
 							{:else if activeTab === "companion"}
-								{#await import("$lib/components/AiCompanionPanel.svelte") then { default: AiCompanionPanel }}
+								{#await import("#lib/components/AiCompanionPanel.svelte") then { default: AiCompanionPanel }}
 									<AiCompanionPanel
 										clubId={data.club.id}
 										currentPage={userProgress?.page ?? 0}
@@ -440,7 +440,7 @@ onDestroy(() => {
 									{/if}
 
 									{#if data.activePoll?.mode === "ranked"}
-										{#await import("$lib/components/RankedChoicePoll.svelte") then { default: RankedChoicePoll }}
+										{#await import("#lib/components/RankedChoicePoll.svelte") then { default: RankedChoicePoll }}
 											<RankedChoicePoll
 												candidates={data.activePoll.candidates}
 												endsAt={data.activePoll.endsAt}
@@ -494,7 +494,7 @@ onDestroy(() => {
 									</div>
 								</div>
 							{:else if activeTab === "settings"}
-								{#await import("$lib/components/ClubSettingsPanel.svelte") then { default: ClubSettingsPanel }}
+								{#await import("#lib/components/ClubSettingsPanel.svelte") then { default: ClubSettingsPanel }}
 									<ClubSettingsPanel
 										clubId={data.club.id}
 										clubName={data.club.name}
@@ -524,7 +524,7 @@ onDestroy(() => {
 </div>
 
 {#if isProgressModalOpen && data.activeCycle}
-	{#await import("$lib/components/ProgressSyncModal.svelte") then { default: ProgressSyncModal }}
+	{#await import("#lib/components/ProgressSyncModal.svelte") then { default: ProgressSyncModal }}
 		<ProgressSyncModal
 			isOpen={isProgressModalOpen}
 			bookTitle={data.activeCycle.book.title}
@@ -538,7 +538,7 @@ onDestroy(() => {
 
 {#if isPdfReaderOpen && data.activeCycle}
 	{#if data.activeCycle.pdfKey?.endsWith(".epub")}
-		{#await import("$lib/components/EpubViewer.svelte") then { default: EpubViewer }}
+		{#await import("#lib/components/EpubViewer.svelte") then { default: EpubViewer }}
 			<EpubViewer
 				isOpen={isPdfReaderOpen}
 				clubId={data.club.id}
@@ -554,7 +554,7 @@ onDestroy(() => {
 			/>
 		{/await}
 	{:else}
-		{#await import("$lib/components/PDFViewer.svelte") then { default: PDFViewer }}
+		{#await import("#lib/components/PDFViewer.svelte") then { default: PDFViewer }}
 			<PDFViewer
 				isOpen={isPdfReaderOpen}
 				clubId={data.club.id}
@@ -573,7 +573,7 @@ onDestroy(() => {
 {/if}
 
 {#if isReviewModalOpen && data.activeCycle}
-	{#await import("$lib/components/ReviewModal.svelte") then { default: ReviewModal }}
+	{#await import("#lib/components/ReviewModal.svelte") then { default: ReviewModal }}
 		<ReviewModal
 			isOpen={isReviewModalOpen}
 			clubId={data.club.id}
@@ -587,7 +587,7 @@ onDestroy(() => {
 {/if}
 
 {#if isQrModalOpen}
-	{#await import("$lib/components/QRCodeModal.svelte") then { default: QRCodeModal }}
+	{#await import("#lib/components/QRCodeModal.svelte") then { default: QRCodeModal }}
 		<QRCodeModal
 			isOpen={isQrModalOpen}
 			clubName={data.club.name}
@@ -598,7 +598,7 @@ onDestroy(() => {
 {/if}
 
 {#if isExportModalOpen}
-	{#await import("$lib/components/ExportModal.svelte") then { default: ExportModal }}
+	{#await import("#lib/components/ExportModal.svelte") then { default: ExportModal }}
 		<ExportModal
 			isOpen={isExportModalOpen}
 			clubName={data.club.name}
@@ -614,7 +614,7 @@ onDestroy(() => {
 		title={t("dashboard_share_book_card")}
 		onclose={() => (isSocialModalOpen = false)}
 	>
-		{#await import("$lib/components/SocialCard.svelte") then { default: SocialCard }}
+		{#await import("#lib/components/SocialCard.svelte") then { default: SocialCard }}
 			<SocialCard
 				clubName={data.club.name}
 				bookTitle={data.activeCycle.book.title}

@@ -1,5 +1,5 @@
-import { PROGRESS_DEBOUNCE_MS } from "$lib/constants/cadence";
-import { ROUTES } from "$lib/constants/routes";
+import { PROGRESS_DEBOUNCE_MS } from "#lib/constants/cadence.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
 
 export interface ProgressSyncPayload {
 	currentPage: number;

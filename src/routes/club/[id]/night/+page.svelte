@@ -1,12 +1,12 @@
 <script lang="ts">
-import Avatar from "$lib/components/Avatar.svelte";
-import Button from "$lib/components/Button.svelte";
-import Card from "$lib/components/Card.svelte";
-import ClubPageHeader from "$lib/components/ClubPageHeader.svelte";
-import { ADVANCED_CRITERIA_KEYS, type AdvancedCriteriaKey } from "$lib/constants/ratings";
-import { ROUTES } from "$lib/constants/routes";
-import { type MessageKey, useI18n } from "$lib/i18n";
-import type { LiveClubNightState } from "$lib/server/live-state";
+import Avatar from "#lib/components/Avatar.svelte";
+import Button from "#lib/components/Button.svelte";
+import Card from "#lib/components/Card.svelte";
+import ClubPageHeader from "#lib/components/ClubPageHeader.svelte";
+import { ADVANCED_CRITERIA_KEYS, type AdvancedCriteriaKey } from "#lib/constants/ratings.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { type MessageKey, useI18n } from "#lib/i18n/index.ts";
+import type { LiveClubNightState } from "#lib/server/live-state.ts";
 import { onDestroy, onMount } from "svelte";
 import type { PageData } from "./$types";
 

@@ -1,6 +1,6 @@
-import { normalizeInviteCode, validateInviteCode } from "$lib/club/validation";
-import { ROUTES } from "$lib/constants/routes";
-import { STORAGE_KEYS } from "$lib/constants/ui";
+import { normalizeInviteCode, validateInviteCode } from "#lib/club/validation.ts";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { STORAGE_KEYS } from "#lib/constants/ui.ts";
 import { describe, expect, it } from "vitest";
 
 describe("Landing Page Logic", () => {

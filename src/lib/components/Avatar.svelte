@@ -1,11 +1,11 @@
 <script lang="ts">
-import type { AvatarSizeName, GravatarFallbackMode } from "$lib/constants/avatars";
+import type { AvatarSizeName, GravatarFallbackMode } from "#lib/constants/avatars.ts";
 import {
 	extractInitials,
 	getAvatarSeedColor,
 	getGravatarUrl,
 	resolveAvatarSize,
-} from "$lib/utils/gravatar";
+} from "#lib/utils/gravatar.ts";
 
 interface Props {
 	src?: string;

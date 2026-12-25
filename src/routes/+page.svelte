@@ -1,18 +1,18 @@
 <script lang="ts">
 import { goto, invalidateAll } from "$app/navigation";
 import { page } from "$app/state";
-import { resolvePendingClubJoin, setPendingClubCode } from "$lib/club/join";
-import { normalizeInviteCode, validateInviteCode } from "$lib/club/validation";
-import AuthModal from "$lib/components/AuthModal.svelte";
-import BrandLogo from "$lib/components/BrandLogo.svelte";
-import Button from "$lib/components/Button.svelte";
-import Card from "$lib/components/Card.svelte";
-import Input from "$lib/components/Input.svelte";
-import LanguageSwitch from "$lib/components/LanguageSwitch.svelte";
-import MultiClubHub from "$lib/components/MultiClubHub.svelte";
-import ThemeSwitch from "$lib/components/ThemeSwitch.svelte";
-import { ROUTES } from "$lib/constants/routes";
-import { useI18n } from "$lib/i18n";
+import { resolvePendingClubJoin, setPendingClubCode } from "#lib/club/join.ts";
+import { normalizeInviteCode, validateInviteCode } from "#lib/club/validation.ts";
+import AuthModal from "#lib/components/AuthModal.svelte";
+import BrandLogo from "#lib/components/BrandLogo.svelte";
+import Button from "#lib/components/Button.svelte";
+import Card from "#lib/components/Card.svelte";
+import Input from "#lib/components/Input.svelte";
+import LanguageSwitch from "#lib/components/LanguageSwitch.svelte";
+import MultiClubHub from "#lib/components/MultiClubHub.svelte";
+import ThemeSwitch from "#lib/components/ThemeSwitch.svelte";
+import { ROUTES } from "#lib/constants/routes.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();

@@ -3,7 +3,7 @@ import {
 	STAR_MAX_RATING,
 	STAR_MIN_RATING,
 	STAR_STEP_INCREMENT,
-} from "$lib/constants/ratings";
+} from "#lib/constants/ratings.ts";
 import { describe, expect, it } from "vitest";
 import {
 	calculateAverageRating,

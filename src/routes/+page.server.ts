@@ -1,8 +1,8 @@
-import { calculateProgressPercent } from "$lib/club/progress";
-import type { CadenceType } from "$lib/constants/cadence";
-import type { ClubMemberRole } from "$lib/server/auth";
-import { isClubStaffRole, normalizeClubRole } from "$lib/server/club-auth";
-import { getDb } from "$lib/server/db/index";
+import { calculateProgressPercent } from "#lib/club/progress.ts";
+import type { CadenceType } from "#lib/constants/cadence.ts";
+import type { ClubMemberRole } from "#lib/server/auth.ts";
+import { isClubStaffRole, normalizeClubRole } from "#lib/server/club-auth.ts";
+import { getDb } from "#lib/server/db/index.ts";
 import {
 	clubJoinRequests,
 	clubMembers,
@@ -12,8 +12,8 @@ import {
 	rankedBallots,
 	readingCycles,
 	selectionPolls,
-} from "$lib/server/db/schema";
-import { safeParseStringArray } from "$lib/server/json";
+} from "#lib/server/db/schema.ts";
+import { safeParseStringArray } from "#lib/server/json.ts";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";
 

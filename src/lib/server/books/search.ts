@@ -1,5 +1,5 @@
-import { MIN_SEARCH_QUERY_LENGTH } from "$lib/constants/books";
-import type { BookSearchResponse } from "$lib/types/book";
+import { MIN_SEARCH_QUERY_LENGTH } from "#lib/constants/books.ts";
+import type { BookSearchResponse } from "#lib/types/book.ts";
 import { fetchGoogleBooks } from "./google";
 import { fetchOpenLibrary } from "./openlibrary";
 

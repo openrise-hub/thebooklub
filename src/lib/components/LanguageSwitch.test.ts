@@ -1,5 +1,5 @@
-import { DEFAULT_LOCALE, LOCALE_COOKIE_NAME, SUPPORTED_LOCALES } from "$lib/constants/i18n";
-import { LocaleStore, getLocale, setLocale, t } from "$lib/i18n";
+import { DEFAULT_LOCALE, LOCALE_COOKIE_NAME, SUPPORTED_LOCALES } from "#lib/constants/i18n.ts";
+import { LocaleStore, getLocale, setLocale, t } from "#lib/i18n/index.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("LanguageSwitch & Reactive Locale State", () => {

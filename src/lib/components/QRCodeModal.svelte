@@ -1,13 +1,13 @@
 <script lang="ts">
-import { COPY_FEEDBACK_DURATION_MS } from "$lib/constants/qr";
-import { useI18n } from "$lib/i18n";
+import { COPY_FEEDBACK_DURATION_MS } from "#lib/constants/qr.ts";
+import { useI18n } from "#lib/i18n/index.ts";
 import {
 	buildClubInviteUrl,
 	copyToClipboard,
 	downloadQrDataUrl,
 	formatQrFilename,
 	generateQrPngDataUrl,
-} from "$lib/utils/qrcode";
+} from "#lib/utils/qrcode.ts";
 import { toast } from "@ui-sdk/svelte/toast";
 import { onDestroy } from "svelte";
 import Button from "./Button.svelte";
