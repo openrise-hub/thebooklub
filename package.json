@@ -23,7 +23,7 @@
 		"@emnapi/runtime": "1.11.3",
 		"@sveltejs/adapter-auto": "7.0.1",
 		"@sveltejs/adapter-cloudflare": "^7.2.10",
-		"@sveltejs/adapter-vercel": "6.3.5",
+		"@sveltejs/adapter-vercel": "7.0.5",
 		"@sveltejs/kit": "2.70.4",
 		"@sveltejs/vite-plugin-svelte": "7.4.0",
 		"@testing-library/svelte": "^5.4.2",
