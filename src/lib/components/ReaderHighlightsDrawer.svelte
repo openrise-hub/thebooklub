@@ -247,12 +247,23 @@ async function handleDelete(highlightId: string) {
 
 	<div class="highlights-list">
 		{#if isLoading}
-			<p class="empty-copy">{t("highlights_loading")}</p>
+			<div class="skeleton-stack" aria-busy="true" aria-label={t("highlights_loading")}>
+				{#each [1, 2] as item (item)}
+					<div class="highlight-card skeleton-card">
+						<div class="card-meta">
+							<span class="skeleton-block skel-avatar"></span>
+							<span class="skeleton-block skel-name"></span>
+						</div>
+						<span class="skeleton-block skel-line"></span>
+						<span class="skeleton-block skel-line short"></span>
+					</div>
+				{/each}
+			</div>
 		{:else if highlights.length === 0}
 			<p class="empty-copy">{t("highlights_empty")}</p>
 		{:else}
 			{#each highlights as item (item.id)}
-				<article class={`highlight-card accent-${item.color}`}>
+				<article class="highlight-card">
 					<div class="card-meta">
 						<div class="author-row">
 							<Avatar src={item.avatarUrl ?? undefined} username={item.username} alt={item.username} size="sm" />
@@ -332,7 +343,6 @@ async function handleDelete(highlightId: string) {
 		margin: 0;
 		font-size: 0.95rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-primary);
 	}
 
@@ -399,7 +409,6 @@ async function handleDelete(highlightId: string) {
 	.field-label {
 		font-size: 0.72rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -487,7 +496,6 @@ async function handleDelete(highlightId: string) {
 
 	.highlight-card {
 		border: 2px solid var(--border-color);
-		border-left-width: 6px;
 		border-radius: var(--radius-sm);
 		background-color: var(--bg-surface-elevated);
 		padding: 10px;
@@ -496,17 +504,30 @@ async function handleDelete(highlightId: string) {
 		gap: 6px;
 	}
 
-	.accent-yellow {
-		border-left-color: var(--color-yellow-base);
+	.skeleton-stack {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
 	}
-	.accent-purple {
-		border-left-color: var(--brand-primary);
+
+	.skel-avatar {
+		width: 24px;
+		height: 24px;
+		border-radius: 50%;
 	}
-	.accent-blue {
-		border-left-color: var(--color-blue-base);
+
+	.skel-name {
+		width: 96px;
+		height: 12px;
 	}
-	.accent-green {
-		border-left-color: var(--color-green-base);
+
+	.skel-line {
+		width: 100%;
+		height: 12px;
+	}
+
+	.skel-line.short {
+		width: 72%;
 	}
 
 	.card-meta {
@@ -547,6 +568,8 @@ async function handleDelete(highlightId: string) {
 
 	.highlight-quote {
 		margin: 0;
+		padding-left: 10px;
+		border-left: 3px solid var(--brand-primary);
 		font-size: 0.86rem;
 		font-weight: 700;
 		font-style: italic;

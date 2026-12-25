@@ -147,6 +147,8 @@ body {
 	background-image: var(--bg-stage-gradient);
 	background-attachment: fixed;
 	color: var(--text-primary);
+	accent-color: var(--brand-primary);
+	caret-color: var(--brand-primary);
 	font-family: var(--font-sans);
 	font-size: 15px;
 	line-height: 1.5;
@@ -155,6 +157,25 @@ body {
 	transition:
 		background-color 150ms var(--ease-out),
 		color 150ms var(--ease-out);
+}
+
+::selection {
+	background-color: var(--color-yellow-base);
+	color: var(--color-yellow-text);
+}
+
+@media (pointer: fine) {
+	html {
+		overscroll-behavior: none;
+	}
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+	input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+	textarea,
+	select {
+		font-size: 16px;
+	}
 }
 
 a {
@@ -243,8 +264,6 @@ select:focus-visible,
 	color: var(--brand-text);
 	font-weight: 800;
 	text-decoration: none;
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
 	border: var(--border-chunky);
 	border-radius: var(--radius-md);
 	box-shadow: 0 4px 0 var(--border-color);
@@ -330,6 +349,23 @@ select:focus-visible,
 	flex-shrink: 0;
 }
 
+.skeleton-block {
+	display: block;
+	background-color: var(--bg-surface-elevated);
+	border-radius: var(--radius-sm);
+	animation: skeletonPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes skeletonPulse {
+	0%,
+	100% {
+		opacity: 0.55;
+	}
+	50% {
+		opacity: 1;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,
@@ -338,5 +374,10 @@ select:focus-visible,
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
 		scroll-behavior: auto !important;
+	}
+
+	.skeleton-block {
+		animation: none;
+		opacity: 0.7;
 	}
 }

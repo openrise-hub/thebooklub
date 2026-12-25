@@ -226,7 +226,6 @@ const { t } = useI18n();
 		font-weight: 800;
 		font-size: 0.95rem;
 		margin: 0;
-		text-transform: uppercase;
 		letter-spacing: -0.01em;
 		color: var(--text-primary);
 		white-space: nowrap;
@@ -259,7 +258,6 @@ const { t } = useI18n();
 	}
 
 	.jumper-label {
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 

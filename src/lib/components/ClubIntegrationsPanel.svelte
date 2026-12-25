@@ -264,8 +264,9 @@ onMount(() => {
 				<input
 					type="url"
 					bind:value={hookUrl}
-					placeholder="https://discord.com/api/webhooks/..."
+					placeholder="https://discord.com/api/webhooks/…"
 					aria-label={t("webhooks_url_label")}
+					spellcheck={false}
 					class="field-input wide"
 					required
 				/>
@@ -350,7 +351,6 @@ onMount(() => {
 		margin: 0;
 		font-size: 1.05rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-primary);
 	}
 
@@ -427,10 +427,10 @@ onMount(() => {
 		border: 2px solid var(--border-color);
 		border-radius: var(--radius-sm);
 		font-size: 0.85rem;
+		overflow-wrap: anywhere;
 	}
 
 	.provider-pill {
-		text-transform: uppercase;
 		margin-right: 8px;
 		color: var(--brand-primary);
 	}

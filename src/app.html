@@ -3,21 +3,30 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="theme-color" content="#46178f" />
+		<meta name="theme-color" content="#381272" />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<link rel="icon" type="image/svg+xml" href="/icon.svg" />
 		<meta property="csp-nonce" />
 		<script>
 			(() => {
+				const themeColors = {
+					classic: "#381272",
+					midnight: "#0c061d",
+					bookshelf: "#3b1a0e",
+				};
+				let resolved = "classic";
 				try {
 					const storedTheme = localStorage.getItem("thebooklub_theme");
 					if (storedTheme === "midnight" || storedTheme === "bookshelf" || storedTheme === "classic") {
-						document.documentElement.setAttribute("data-theme", storedTheme);
-					} else {
-						document.documentElement.setAttribute("data-theme", "classic");
+						resolved = storedTheme;
 					}
 				} catch {
-					document.documentElement.setAttribute("data-theme", "classic");
+					resolved = "classic";
+				}
+				document.documentElement.setAttribute("data-theme", resolved);
+				const meta = document.querySelector('meta[name="theme-color"]');
+				if (meta) {
+					meta.setAttribute("content", themeColors[resolved]);
 				}
 			})();
 		</script>

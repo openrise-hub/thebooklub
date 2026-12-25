@@ -71,7 +71,7 @@ async function handleCreateClub(event: SubmitEvent) {
 		<div class="header-container">
 			<a href={ROUTES.HOME} class="brand-link">
 				<BrandLogo size={30} />
-				<span class="brand-title">{t("app_name")}</span>
+				<span class="brand-title" translate="no">{t("app_name")}</span>
 			</a>
 			<div class="header-actions">
 				<LanguageSwitch />
@@ -173,7 +173,7 @@ async function handleCreateClub(event: SubmitEvent) {
 								</span>
 							</div>
 							<div class="toggle-switch-badge">
-								{advancedReviews ? t("cadence_status_active").toUpperCase() : t("common_standard").toUpperCase()}
+								{advancedReviews ? t("cadence_status_active") : t("common_standard")}
 							</div>
 						</button>
 					</div>
@@ -196,7 +196,7 @@ async function handleCreateClub(event: SubmitEvent) {
 								<span class="toggle-desc">{t("wizard_approval_desc")}</span>
 							</div>
 							<div class="toggle-switch-badge">
-								{requireApproval ? t("cadence_status_active").toUpperCase() : t("common_standard").toUpperCase()}
+								{requireApproval ? t("cadence_status_active") : t("common_standard")}
 							</div>
 						</button>
 					</div>
@@ -311,7 +311,6 @@ async function handleCreateClub(event: SubmitEvent) {
 		font-family: var(--font-display);
 		font-size: 2.25rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		letter-spacing: -0.02em;
 		color: var(--text-on-stage);
 		text-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
@@ -377,7 +376,6 @@ async function handleCreateClub(event: SubmitEvent) {
 		font-family: var(--font-sans);
 		font-weight: 800;
 		font-size: 1.05rem;
-		text-transform: uppercase;
 		letter-spacing: 0.03em;
 		color: var(--text-primary);
 	}
@@ -427,7 +425,6 @@ async function handleCreateClub(event: SubmitEvent) {
 		font-family: var(--font-sans);
 		font-weight: 800;
 		font-size: 1rem;
-		text-transform: uppercase;
 	}
 
 	.cadence-desc {

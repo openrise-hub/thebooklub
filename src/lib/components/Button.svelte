@@ -80,7 +80,6 @@ const {
 		min-width: 40px;
 		font-family: var(--font-display);
 		font-weight: 800;
-		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		border: var(--border-chunky);
 		border-radius: var(--radius-md);

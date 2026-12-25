@@ -207,7 +207,6 @@ const { t } = useI18n();
 		font-family: var(--font-sans);
 		font-size: 0.85rem;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.reviews-list,
@@ -320,7 +319,6 @@ const { t } = useI18n();
 		font-family: var(--font-sans);
 		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -343,7 +341,6 @@ const { t } = useI18n();
 		font-size: 0.8rem;
 		font-weight: 800;
 		color: var(--text-muted);
-		text-transform: uppercase;
 		letter-spacing: 0.03em;
 	}
 
@@ -368,7 +365,6 @@ const { t } = useI18n();
 		font-family: var(--font-sans);
 		font-weight: 800;
 		font-size: 0.75rem;
-		text-transform: uppercase;
 	}
 
 	.no-items-text {

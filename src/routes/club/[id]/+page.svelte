@@ -22,6 +22,7 @@ import ClubReviewsPanel from "$lib/components/ClubReviewsPanel.svelte";
 import DiscussionFeed from "$lib/components/DiscussionFeed.svelte";
 import Modal from "$lib/components/Modal.svelte";
 import RaceTrack from "$lib/components/RaceTrack.svelte";
+import ReadingSprintBar from "$lib/components/ReadingSprintBar.svelte";
 import Roulette from "$lib/components/Roulette.svelte";
 import SelectionPoll from "$lib/components/SelectionPoll.svelte";
 import type { AdvancedCriteriaKey } from "$lib/constants/ratings";
@@ -271,6 +272,7 @@ onDestroy(() => {
 			<button
 				type="button"
 				class="badge code-badge"
+				translate="no"
 				aria-label="Open invite QR code for {data.club.inviteCode}"
 				onclick={() => (isQrModalOpen = true)}
 			>
@@ -326,19 +328,17 @@ onDestroy(() => {
 				</section>
 			{/if}
 
-			{#await import("$lib/components/ReadingSprintBar.svelte") then { default: ReadingSprintBar }}
-				<ReadingSprintBar
-					clubId={data.club.id}
-					currentUserId={signedInUser?.id ?? null}
-					currentPage={userProgress?.page ?? 0}
-					totalPages={data.activeCycle?.book.pageCount || 1}
-					userRole={data.club.userRole}
-					initialSprint={data.initialSprint ?? null}
-					onprogresschange={(nextPage) => {
-						currentMemberPage = nextPage;
-					}}
-				/>
-			{/await}
+			<ReadingSprintBar
+				clubId={data.club.id}
+				currentUserId={signedInUser?.id ?? null}
+				currentPage={userProgress?.page ?? 0}
+				totalPages={data.activeCycle?.book.pageCount || 1}
+				userRole={data.club.userRole}
+				initialSprint={data.initialSprint ?? null}
+				onprogresschange={(nextPage) => {
+					currentMemberPage = nextPage;
+				}}
+			/>
 
 			<section class="tabs-section">
 				<Tabs
@@ -354,18 +354,18 @@ onDestroy(() => {
 					</TabsList>
 
 					<TabsPanel value={activeTab} class="booklub-tab-content-panel">
-						<Card padding="lg">
-							{#if activeTab === "discussion"}
-								{#if data.activeCycle}
-									<DiscussionFeed
-										clubId={data.club.id}
-										cycleId={data.activeCycle.id}
-										currentUser={signedInUser}
-										currentReadingPage={userProgress?.page || 0}
-										totalPages={data.activeCycle.book.pageCount || 1}
-										initialMessages={data.initialDiscussions}
-									/>
-								{:else}
+						{#if activeTab === "discussion" && data.activeCycle}
+							<DiscussionFeed
+								clubId={data.club.id}
+								cycleId={data.activeCycle.id}
+								currentUser={signedInUser}
+								currentReadingPage={userProgress?.page || 0}
+								totalPages={data.activeCycle.book.pageCount || 1}
+								initialMessages={data.initialDiscussions}
+							/>
+						{:else}
+							<Card padding="lg">
+								{#if activeTab === "discussion"}
 									<div class="panel-placeholder">
 										<h3 class="panel-heading">{t("dashboard_no_active_cycle")}</h3>
 										<p class="panel-text">
@@ -379,8 +379,7 @@ onDestroy(() => {
 											</div>
 										{/if}
 									</div>
-								{/if}
-							{:else if activeTab === "wiki"}
+								{:else if activeTab === "wiki"}
 								{#if data.activeCycle}
 									{#await import("$lib/components/ClubWikiPanel.svelte") then { default: ClubWikiPanel }}
 										<ClubWikiPanel
@@ -515,7 +514,8 @@ onDestroy(() => {
 									/>
 								{/await}
 							{/if}
-						</Card>
+							</Card>
+						{/if}
 					</TabsPanel>
 				</Tabs>
 			</section>
@@ -650,7 +650,6 @@ onDestroy(() => {
 		font-family: var(--font-sans);
 		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		padding: 4px 10px;
 		border-radius: var(--radius-sm);
@@ -773,7 +772,6 @@ onDestroy(() => {
 		font-weight: 800;
 		font-size: 0.92rem;
 		color: var(--text-primary);
-		text-transform: uppercase;
 		letter-spacing: 0.03em;
 		transition:
 			transform 110ms var(--ease-out),

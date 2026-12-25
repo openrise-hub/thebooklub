@@ -627,7 +627,6 @@ function handleTiebreaker(tied: Array<PollCandidate | CandidateBook>) {
 	.subsection-heading {
 		font-size: 0.82rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		color: var(--text-muted);
 		margin: 0;

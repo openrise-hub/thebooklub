@@ -252,7 +252,6 @@ onMount(() => {
 		margin: 0;
 		font-size: 1.25rem;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.wiki-subtitle {
@@ -276,7 +275,6 @@ onMount(() => {
 		color: var(--text-primary);
 		font-weight: 800;
 		font-size: 0.78rem;
-		text-transform: uppercase;
 		cursor: pointer;
 	}
 
@@ -310,7 +308,6 @@ onMount(() => {
 	.field-label {
 		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -357,7 +354,6 @@ onMount(() => {
 	.page-badge {
 		font-size: 0.7rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		padding: 2px 7px;
 		border-radius: 4px;
 		border: 1.5px solid var(--border-color);

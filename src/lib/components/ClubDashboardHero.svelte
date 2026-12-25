@@ -54,7 +54,6 @@ const { t } = useI18n();
 
 			<div class="hero-details">
 				<div class="hero-top-badges">
-					<span class="status-pill active">{t("hero_active_cycle")}</span>
 					<span class="status-pill countdown">
 						{countdownString}
 					</span>
@@ -190,23 +189,17 @@ const { t } = useI18n();
 		font-family: var(--font-sans);
 		font-weight: 800;
 		font-size: 0.8rem;
-		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		padding: 4px 10px;
 		border-radius: var(--radius-sm);
 		border: 2px solid var(--border-color);
 	}
 
-	.status-pill.active {
-		background-color: var(--brand-primary);
-		color: #ffffff;
-		border-color: var(--brand-shadow);
-	}
-
 	.status-pill.countdown {
 		background-color: var(--color-yellow-base);
 		color: var(--color-yellow-text);
 		border-color: var(--color-yellow-shadow);
+		font-variant-numeric: tabular-nums;
 	}
 
 	.book-main-title {
@@ -255,11 +248,11 @@ const { t } = useI18n();
 
 	.progress-label-text {
 		color: var(--text-primary);
-		text-transform: uppercase;
 	}
 
 	.progress-pages {
 		color: var(--brand-primary);
+		font-variant-numeric: tabular-nums;
 	}
 
 	.progress-track {

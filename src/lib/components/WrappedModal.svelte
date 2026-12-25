@@ -145,7 +145,6 @@ async function handleDownloadSlide() {
 		margin: 0;
 		font-size: 1.05rem;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.progress-dots {

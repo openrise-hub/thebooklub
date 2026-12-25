@@ -294,7 +294,6 @@ onDestroy(() => {
 	.section-title {
 		font-size: 0.85rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		color: var(--text-muted);
 	}

@@ -268,7 +268,6 @@ onMount(() => {
 		margin: 0;
 		font-size: 1.05rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-primary);
 	}
 
@@ -288,7 +287,6 @@ onMount(() => {
 		margin: 0;
 		font-size: 0.85rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -331,7 +329,6 @@ onMount(() => {
 	.role-pill {
 		font-size: 0.7rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		padding: 2px 7px;
 		border-radius: 4px;
 		border: 1.5px solid var(--border-color);

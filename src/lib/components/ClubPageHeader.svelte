@@ -97,7 +97,6 @@ const { clubName, stackedTitle = true, leading, badges, actions }: Props = $prop
 		font-family: var(--font-display);
 		font-size: 1.05rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		letter-spacing: -0.01em;
 		color: var(--text-primary);
 		margin: 0;

@@ -482,7 +482,6 @@ onDestroy(() => {
 		color: var(--color-yellow-text);
 		font-size: 0.78rem;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.night-main {
@@ -511,7 +510,6 @@ onDestroy(() => {
 		font-family: var(--font-display);
 		font-size: 2rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-on-stage);
 		text-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
 	}
@@ -575,7 +573,6 @@ onDestroy(() => {
 		margin: 0;
 		font-size: 1.1rem;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.section-desc,
@@ -616,7 +613,6 @@ onDestroy(() => {
 	.countdown-caption {
 		margin: 10px 0 0;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.locked-avatars {
@@ -652,7 +648,6 @@ onDestroy(() => {
 	.field-label {
 		font-size: 0.8rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -715,7 +710,6 @@ onDestroy(() => {
 	.stat-label {
 		font-size: 0.72rem;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.stat-val {
@@ -777,7 +771,6 @@ onDestroy(() => {
 	.spotlight-tag {
 		font-size: 0.72rem;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.speaker-topic {

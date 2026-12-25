@@ -506,7 +506,7 @@ onDestroy(() => {
 	:global(.booklub-pdf-backdrop) {
 		position: fixed;
 		inset: 0;
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface-elevated);
 	}
 
 	:global(.booklub-pdf-dialog) {
@@ -519,7 +519,7 @@ onDestroy(() => {
 		margin: 0;
 		padding: 0;
 		border: none;
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface-elevated);
 		color: var(--text-primary);
 		overscroll-behavior: contain;
 	}
@@ -527,7 +527,7 @@ onDestroy(() => {
 	.pdf-viewer-overlay {
 		width: 100%;
 		height: 100%;
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface-elevated);
 		color: var(--text-primary);
 		display: flex;
 		flex-direction: column;
@@ -637,7 +637,6 @@ onDestroy(() => {
 		font-family: var(--font-sans);
 		font-weight: 800;
 		font-size: 1.25rem;
-		text-transform: uppercase;
 		color: var(--text-primary);
 		margin: 0;
 	}

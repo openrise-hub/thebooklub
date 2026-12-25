@@ -172,8 +172,6 @@ function handleSetActive() {
 			</div>
 
 			<div class="winner-card" style="border-color: {winningCandidate.colorHex};">
-				<div class="winner-stripe" style="background-color: {winningCandidate.colorHex};"></div>
-
 				<div class="winner-cover-box">
 					{#if winningCandidate.coverUrl}
 						<img src={winningCandidate.coverUrl} alt={winningCandidate.title} class="winner-cover-img" />
@@ -317,14 +315,6 @@ function handleSetActive() {
 		position: relative;
 		overflow: hidden;
 		text-align: left;
-	}
-
-	.winner-stripe {
-		position: absolute;
-		left: 0;
-		top: 0;
-		bottom: 0;
-		width: 8px;
 	}
 
 	.winner-cover-box {

@@ -150,7 +150,7 @@ async function handleSignOut() {
 		<div class="header-container">
 			<div class="brand">
 				<BrandLogo size={30} />
-				<span class="brand-title">{t("app_name")}</span>
+				<span class="brand-title" translate="no">{t("app_name")}</span>
 			</div>
 			<div class="header-actions">
 				{#if data.user}
@@ -185,72 +185,118 @@ async function handleSignOut() {
 		</div>
 	</header>
 
-	<main id="main-content" class="landing-main" tabindex="-1">
+	<main id="main-content" class="landing-main" class:signed-in={Boolean(data.user)} tabindex="-1">
 		{#if data.user}
 			<MultiClubHub
 				myClubs={data.myClubs ?? []}
 				pendingJoinRequests={data.pendingJoinRequests ?? []}
 			/>
-		{/if}
-		<div class="landing-hero-container">
-			<div class="hero-brand-block">
-				<BrandLogo size={54} />
-				<h1 class="hero-title">{t("app_name")}</h1>
-				<p class="hero-tagline">
-					{t("landing_hero_tagline")}
-				</p>
-			</div>
 
-			{#if noticeMessage}
-				<div class="notice-banner" role="alert">
-					{noticeMessage}
+			<section class="hub-join-section" aria-label={t("landing_welcome_title")}>
+				{#if noticeMessage}
+					<div class="notice-banner" role="alert">
+						{noticeMessage}
+					</div>
+				{/if}
+
+				<Card padding="md" class="hub-join-card">
+					<form onsubmit={handleJoinSubmit} class="compact-join-form">
+						<div class="compact-form-header">
+							<h2 class="compact-form-title">{t("landing_welcome_title")}</h2>
+							<p class="compact-form-subtitle">{t("landing_join_box_desc")}</p>
+						</div>
+
+						<div class="compact-join-controls">
+							<div class="pin-input-shell compact-pin-input">
+								<Input
+									id="club-code-input"
+									label={t("landing_welcome_title")}
+									hideLabel={true}
+									placeholder={t("landing_code_placeholder")}
+									maxlength={9}
+									spellcheck={false}
+									bind:value={clubCode}
+									oninput={handleCodeInput}
+									error={errorMessage}
+									required
+								/>
+							</div>
+
+							<Button
+								type="submit"
+								variant="purple"
+								shape="enter"
+								size="md"
+								disabled={isSubmitting}
+							>
+								{isSubmitting ? t("landing_joining") : t("landing_join_button")}
+							</Button>
+						</div>
+					</form>
+				</Card>
+			</section>
+		{:else}
+			<div class="landing-hero-container">
+				<div class="hero-brand-block">
+					<BrandLogo size={54} />
+					<h1 class="hero-title" translate="no">{t("app_name")}</h1>
+					<p class="hero-tagline">
+						{t("landing_hero_tagline")}
+					</p>
 				</div>
-			{/if}
 
-			<Card padding="md" ribbon={true} class="landing-card">
-				<form onsubmit={handleJoinSubmit} class="join-form">
-					<div class="form-header">
-						<h2 class="form-title">{t("landing_welcome_title")}</h2>
-						<p class="form-subtitle">{t("landing_join_box_desc")}</p>
+				{#if noticeMessage}
+					<div class="notice-banner" role="alert">
+						{noticeMessage}
 					</div>
+				{/if}
 
-					<div class="pin-input-shell">
-						<Input
-							id="club-code-input"
-							label={t("landing_welcome_title")}
-							hideLabel={true}
-							placeholder={t("landing_code_placeholder")}
-							maxlength={9}
-							bind:value={clubCode}
-							oninput={handleCodeInput}
-							error={errorMessage}
-							required
-						/>
-					</div>
+				<Card padding="md" ribbon={true} class="landing-card">
+					<form onsubmit={handleJoinSubmit} class="join-form">
+						<div class="form-header">
+							<h2 class="form-title">{t("landing_welcome_title")}</h2>
+							<p class="form-subtitle">{t("landing_join_box_desc")}</p>
+						</div>
 
-					<Button
-						type="submit"
-						variant="purple"
-						shape="enter"
-						size="md"
-						fullWidth
-						disabled={isSubmitting}
-					>
-						{isSubmitting ? t("landing_joining") : t("landing_join_button")}
-					</Button>
-				</form>
-			</Card>
+						<div class="pin-input-shell">
+							<Input
+								id="club-code-input"
+								label={t("landing_welcome_title")}
+								hideLabel={true}
+								placeholder={t("landing_code_placeholder")}
+								maxlength={9}
+								spellcheck={false}
+								bind:value={clubCode}
+								oninput={handleCodeInput}
+								error={errorMessage}
+								required
+							/>
+						</div>
 
-			<div class="secondary-actions">
-				<a href={ROUTES.CLUB_NEW} class="create-club-link">
-					<span>{t("landing_create_prompt")} {t("landing_create_link")}</span>
-					<svg class="link-arrow" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-						<path d="M4 10 H16" />
-						<path d="M11.5 5.5 L16 10 L11.5 14.5" />
-					</svg>
-				</a>
+						<Button
+							type="submit"
+							variant="purple"
+							shape="enter"
+							size="md"
+							fullWidth
+							disabled={isSubmitting}
+						>
+							{isSubmitting ? t("landing_joining") : t("landing_join_button")}
+						</Button>
+					</form>
+				</Card>
+
+				<div class="secondary-actions">
+					<a href={ROUTES.CLUB_NEW} class="create-club-link">
+						<span>{t("landing_create_prompt")} {t("landing_create_link")}</span>
+						<svg class="link-arrow" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M4 10 H16" />
+							<path d="M11.5 5.5 L16 10 L11.5 14.5" />
+						</svg>
+					</a>
+				</div>
 			</div>
-		</div>
+		{/if}
 	</main>
 
 	<AuthModal
@@ -340,6 +386,67 @@ async function handleSignOut() {
 		padding: 24px 16px 40px;
 	}
 
+	.landing-main.signed-in {
+		justify-content: flex-start;
+		padding-top: 28px;
+	}
+
+	.hub-join-section {
+		width: 100%;
+		max-width: 1080px;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	:global(.hub-join-card) {
+		width: 100%;
+	}
+
+	.compact-join-form {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 18px;
+		flex-wrap: wrap;
+	}
+
+	.compact-form-header {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 220px;
+		flex: 1;
+	}
+
+	.compact-form-title {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: 1.05rem;
+		font-weight: 800;
+		color: var(--text-primary);
+		letter-spacing: -0.01em;
+	}
+
+	.compact-form-subtitle {
+		margin: 0;
+		font-family: var(--font-sans);
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: var(--text-muted);
+	}
+
+	.compact-join-controls {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+		flex-wrap: wrap;
+	}
+
+	.compact-pin-input {
+		width: 220px;
+	}
+
 	.landing-hero-container {
 		width: 100%;
 		max-width: 380px;
@@ -383,12 +490,13 @@ async function handleSignOut() {
 
 	.hero-tagline {
 		font-family: var(--font-sans);
-		font-size: 0.9rem;
+		font-size: 0.92rem;
 		font-weight: 700;
 		color: var(--text-on-stage-muted);
 		margin: 0;
-		max-width: 340px;
+		max-width: 360px;
 		line-height: 1.4;
+		text-wrap: balance;
 	}
 
 	:global(.landing-card) {
@@ -420,7 +528,6 @@ async function handleSignOut() {
 		font-family: var(--font-display);
 		font-size: 1.08rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-primary);
 		margin: 0;
 		letter-spacing: -0.01em;
@@ -480,12 +587,22 @@ async function handleSignOut() {
 	}
 
 	@media (max-width: 600px) {
+		.landing-header {
+			padding: 10px 14px;
+		}
+
+		.header-actions {
+			width: 100%;
+			justify-content: space-between;
+			gap: 8px;
+		}
+
 		.hero-title {
 			font-size: 1.65rem;
 		}
 
 		.landing-main {
-			padding: 18px 14px 32px;
+			padding: 20px 14px 32px;
 		}
 	}
 </style>

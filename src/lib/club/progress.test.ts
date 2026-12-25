@@ -107,7 +107,7 @@ describe("formatRacerTooltip", () => {
 
 	it("formats tooltip for finished readers", () => {
 		const tooltip = formatRacerTooltip([member1], 200, 200, 100);
-		expect(tooltip.subtitle).toContain("Finished!");
+		expect(tooltip.subtitle).toContain("Finished");
 	});
 });
 

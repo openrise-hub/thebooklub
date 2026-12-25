@@ -16,6 +16,7 @@ let {
 	required = false,
 	maxlength,
 	autocomplete = "off",
+	spellcheck,
 	oninput,
 }: {
 	value?: string;
@@ -31,6 +32,7 @@ let {
 	required?: boolean;
 	maxlength?: number;
 	autocomplete?: HTMLInputAttributes["autocomplete"];
+	spellcheck?: boolean;
 	oninput?: (event: Event) => void;
 } = $props();
 </script>
@@ -54,6 +56,7 @@ let {
 		{required}
 		{maxlength}
 		{autocomplete}
+		spellcheck={spellcheck ?? (type === "email" || type === "url" ? false : undefined)}
 		{oninput}
 		bind:value
 		class="chunky-input"
@@ -85,7 +88,6 @@ let {
 		font-weight: 800;
 		font-size: 0.78rem;
 		color: var(--text-primary);
-		text-transform: uppercase;
 		letter-spacing: 0.03em;
 	}
 

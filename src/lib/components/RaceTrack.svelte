@@ -181,7 +181,6 @@ const paceStatus = $derived(
 
 	.pace-delta {
 		color: var(--brand-primary);
-		text-transform: uppercase;
 	}
 
 	.milestone-pin {
@@ -219,9 +218,9 @@ const paceStatus = $derived(
 		font-family: var(--font-sans);
 		font-size: 1.15rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		letter-spacing: -0.01em;
-		color: var(--text-primary);
+		color: var(--text-on-stage);
+		text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
 		margin: 0;
 	}
 
@@ -229,7 +228,7 @@ const paceStatus = $derived(
 		font-family: var(--font-sans);
 		font-size: 0.85rem;
 		font-weight: 700;
-		color: var(--text-muted);
+		color: var(--text-on-stage-muted);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -269,7 +268,6 @@ const paceStatus = $derived(
 		font-family: var(--font-sans);
 		font-size: 0.72rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 		white-space: nowrap;
 	}

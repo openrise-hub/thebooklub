@@ -273,7 +273,7 @@ async function handleSubmitReview(event: SubmitEvent) {
 	}
 
 	.book-banner {
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface-elevated);
 		border: 2px solid var(--border-color);
 		border-radius: 6px;
 		padding: 10px 14px;
@@ -286,7 +286,6 @@ async function handleSubmitReview(event: SubmitEvent) {
 		font-size: 0.75rem;
 		font-weight: 700;
 		color: var(--text-muted);
-		text-transform: uppercase;
 		letter-spacing: 0.5px;
 	}
 
@@ -322,7 +321,7 @@ async function handleSubmitReview(event: SubmitEvent) {
 		min-width: 44px;
 		min-height: 44px;
 		padding: 6px 8px;
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface-elevated);
 		border: 2px solid var(--border-color);
 		border-radius: 6px;
 		font-size: 0.8rem;
@@ -403,7 +402,7 @@ async function handleSubmitReview(event: SubmitEvent) {
 	}
 
 	.criterion-card {
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface-elevated);
 		border: 2px solid var(--border-color);
 		border-radius: 6px;
 		padding: 10px 12px;
@@ -518,7 +517,7 @@ async function handleSubmitReview(event: SubmitEvent) {
 		padding: 10px 12px;
 		border: var(--border-chunky);
 		border-radius: 6px;
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface-elevated);
 		color: var(--text-primary);
 		font-size: 0.95rem;
 		font-family: inherit;

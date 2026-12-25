@@ -166,7 +166,6 @@ function handleConfirmImport() {
 	.paste-label {
 		font-size: 0.8rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
