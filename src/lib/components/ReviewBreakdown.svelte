@@ -146,7 +146,6 @@ function formatScore(score: number): string {
 		font-size: 0.75rem;
 		font-weight: 800;
 		color: var(--text-secondary);
-		text-transform: uppercase;
 		letter-spacing: 0.5px;
 	}
 
@@ -202,6 +201,7 @@ function formatScore(score: number): string {
 	.score-val {
 		font-size: 0.95rem;
 		font-weight: 800;
+		font-variant-numeric: tabular-nums;
 	}
 
 	.score-denom {
@@ -212,7 +212,7 @@ function formatScore(score: number): string {
 
 	.criterion-bar-track {
 		height: 12px;
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface-elevated);
 		border: 2px solid var(--border-color);
 		border-radius: 6px;
 		overflow: hidden;

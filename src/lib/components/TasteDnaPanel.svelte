@@ -170,7 +170,6 @@ function ringPoints(level: number): string {
 		margin: 0;
 		font-size: 1.35rem;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.dna-subtitle {
@@ -188,7 +187,6 @@ function ringPoints(level: number): string {
 	.picker-label {
 		font-size: 0.78rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -244,7 +242,6 @@ function ringPoints(level: number): string {
 		fill: var(--text-primary);
 		font-size: 10px;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.radar-club-area {
@@ -302,7 +299,6 @@ function ringPoints(level: number): string {
 		margin: 0;
 		font-size: 0.9rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 

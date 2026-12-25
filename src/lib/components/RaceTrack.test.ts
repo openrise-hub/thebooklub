@@ -83,6 +83,6 @@ describe("RaceTrack Component Logic & Calculations", () => {
 		const tooltip = formatRacerTooltip(finished, 300, 300, 100);
 
 		expect(tooltip.title).toBe("CharlieNovels");
-		expect(tooltip.subtitle).toContain("Finished!");
+		expect(tooltip.subtitle).toContain("Finished");
 	});
 });

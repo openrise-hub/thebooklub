@@ -76,7 +76,6 @@ const { t } = useI18n();
 		font-weight: 800;
 		text-decoration: none;
 		color: var(--brand-primary);
-		text-transform: uppercase;
 	}
 
 	.showcase-pill {
@@ -87,7 +86,6 @@ const { t } = useI18n();
 		color: var(--color-green-text);
 		font-size: 0.78rem;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.showcase-main {
@@ -129,7 +127,6 @@ const { t } = useI18n();
 	.tile-label {
 		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -148,7 +145,6 @@ const { t } = useI18n();
 		color: #ffffff;
 		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.current-title {
@@ -168,7 +164,6 @@ const { t } = useI18n();
 		font-family: var(--font-display);
 		font-size: 1.45rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-on-stage);
 		text-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
 	}

@@ -441,7 +441,6 @@ async function handleDeletePdf() {
 		margin: 0;
 		font-size: 1.05rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-primary);
 	}
 
@@ -479,7 +478,6 @@ async function handleDeletePdf() {
 	.field-label {
 		font-size: 0.8rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 

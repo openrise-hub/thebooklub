@@ -294,7 +294,6 @@ function formatDateRange(startDate: number, endDate: number): string {
 		font-family: var(--font-sans);
 		font-weight: 800;
 		font-size: 0.95rem;
-		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		border: var(--border-chunky);
 		border-radius: var(--radius-md);
@@ -328,7 +327,6 @@ function formatDateRange(startDate: number, endDate: number): string {
 		font-family: var(--font-sans);
 		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		padding: 3px 8px;
 		border-radius: var(--radius-sm);
@@ -374,7 +372,6 @@ function formatDateRange(startDate: number, endDate: number): string {
 		font-size: 2.1rem;
 		font-weight: 800;
 		letter-spacing: -0.02em;
-		text-transform: uppercase;
 		color: var(--text-on-stage);
 		text-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
 		margin: 0;
@@ -413,6 +410,7 @@ function formatDateRange(startDate: number, endDate: number): string {
 		font-family: var(--font-sans);
 		font-size: 1.35rem;
 		font-weight: 800;
+		font-variant-numeric: tabular-nums;
 		color: var(--text-primary);
 		display: flex;
 		align-items: center;
@@ -423,7 +421,6 @@ function formatDateRange(startDate: number, endDate: number): string {
 		font-family: var(--font-sans);
 		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 		letter-spacing: 0.04em;
 	}
@@ -622,7 +619,6 @@ function formatDateRange(startDate: number, endDate: number): string {
 		font-family: var(--font-sans);
 		font-size: 1.5rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-primary);
 		margin: 0;
 	}

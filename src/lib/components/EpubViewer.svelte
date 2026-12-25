@@ -333,7 +333,7 @@ function handleSelectParagraph(paragraph: string) {
 	:global(.booklub-epub-backdrop) {
 		position: fixed;
 		inset: 0;
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface-elevated);
 	}
 
 	:global(.booklub-epub-dialog) {
@@ -346,7 +346,7 @@ function handleSelectParagraph(paragraph: string) {
 		margin: 0;
 		padding: 0;
 		border: none;
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface-elevated);
 		color: var(--text-primary);
 	}
 
@@ -385,7 +385,6 @@ function handleSelectParagraph(paragraph: string) {
 		margin: 0;
 		font-size: 0.95rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-primary);
 	}
 
@@ -405,7 +404,6 @@ function handleSelectParagraph(paragraph: string) {
 
 	.control-label {
 		color: var(--text-muted);
-		text-transform: uppercase;
 	}
 
 	.control-val {
@@ -446,7 +444,7 @@ function handleSelectParagraph(paragraph: string) {
 		flex: 1;
 		overflow-y: auto;
 		padding: 28px 20px 64px;
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface-elevated);
 		color: var(--text-primary);
 	}
 

@@ -304,7 +304,6 @@ onDestroy(() => {
 		font-size: 0.8rem;
 		font-weight: 800;
 		color: var(--text-muted);
-		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
 

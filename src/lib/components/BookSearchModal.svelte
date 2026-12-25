@@ -549,7 +549,6 @@ function handleConfirmSelection() {
 		font-family: var(--font-sans);
 		font-weight: 800;
 		font-size: 0.72rem;
-		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		padding: 2px 8px;
 		border-radius: var(--radius-sm);

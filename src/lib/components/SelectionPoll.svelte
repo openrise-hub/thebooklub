@@ -119,14 +119,11 @@ async function handleVote(candidateId: string) {
 				class:is-voted={isUserChoice}
 				class:is-tied={countdown.isExpired && isTied}
 				class:is-winner={countdown.isExpired && isWinner}
-				style="border-left-color: {candidate.colorHex};"
 			>
-				<div class="card-color-stripe" style="background-color: {candidate.colorHex};"></div>
-
 				<div class="poll-card-top">
 					<div class="poll-cover-box">
 						{#if candidate.coverUrl}
-							<img src={candidate.coverUrl} alt={candidate.title} class="poll-cover-img" />
+							<img src={candidate.coverUrl} alt={candidate.title} width="56" height="80" class="poll-cover-img" />
 						{:else}
 							<div class="poll-cover-fallback">
 								<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
@@ -137,14 +134,11 @@ async function handleVote(candidateId: string) {
 					</div>
 
 					<div class="poll-card-info">
-						<div class="badge-row">
-							<span class="option-pill" style="color: {candidate.colorHex};">
-								Option
-							</span>
-							{#if isUserChoice}
-								<span class="voted-tag">✓ Your Vote</span>
-							{/if}
-						</div>
+						{#if isUserChoice}
+							<div class="badge-row">
+								<span class="voted-tag">Your vote</span>
+							</div>
+						{/if}
 						<h4 class="candidate-title">{candidate.title}</h4>
 						<p class="candidate-author">by {candidate.author}</p>
 						<span class="candidate-pages">{candidate.totalPages} pages</span>
@@ -242,7 +236,6 @@ async function handleVote(candidateId: string) {
 	.ballot-status-badge {
 		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		background-color: var(--bg-surface-elevated);
 		border: 2px solid var(--border-color);
 		border-radius: var(--radius-sm);
@@ -303,7 +296,6 @@ async function handleVote(candidateId: string) {
 		gap: 14px;
 		background-color: var(--bg-surface);
 		border: var(--border-chunky);
-		border-left-width: 6px;
 		border-radius: var(--radius-md);
 		padding: 16px;
 		box-shadow: 0 4px 0 var(--border-color);
@@ -371,16 +363,9 @@ async function handleVote(candidateId: string) {
 		gap: 6px;
 	}
 
-	.option-pill {
-		font-size: 0.7rem;
-		font-weight: 800;
-		text-transform: uppercase;
-	}
-
 	.voted-tag {
 		font-size: 0.68rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		background-color: var(--brand-primary);
 		color: #ffffff;
 		padding: 1px 6px;

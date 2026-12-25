@@ -162,6 +162,7 @@ async function handleSubmit(event: SubmitEvent) {
 								id="auth-username"
 								label={t("auth_username_label")}
 								placeholder="reader_hero"
+								spellcheck={false}
 								bind:value={username}
 								required
 								disabled={isLoading}
@@ -255,7 +256,6 @@ async function handleSubmit(event: SubmitEvent) {
 		font-family: var(--font-sans);
 		font-weight: 800;
 		font-size: 0.82rem;
-		text-transform: uppercase;
 		letter-spacing: 0.03em;
 		padding: 6px 10px;
 		border-radius: var(--radius-sm);

@@ -76,7 +76,6 @@ const { t } = useI18n();
 	.tie-tag {
 		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--color-yellow-base);
 	}
 
@@ -108,7 +107,6 @@ const { t } = useI18n();
 	.winner-tag {
 		font-size: 0.72rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--color-green-base);
 	}
 

@@ -86,63 +86,72 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 		</Card>
 	{:else}
 		<div class="hub-grid">
-			{#each myClubs as club, idx (club.id)}
-				<Card padding="md" class={`hub-club-card club-stripe-${idx % 4}`}>
-					<div class="club-card-top">
-						<div class="club-cover-thumb">
-							{#if club.activeCycle?.bookCoverUrl}
-								<img
-									src={club.activeCycle.bookCoverUrl}
-									alt={club.activeCycle.bookTitle}
-									width="64"
-									height="92"
-									class="cover-img"
-								/>
-							{:else}
-								<div class="cover-fallback" aria-hidden="true">
-									<BrandLogo size={28} />
-								</div>
-							{/if}
-						</div>
-
-						<div class="club-meta">
-							<div class="club-badges-row">
-								<span class="role-badge role-{club.role}">{club.role}</span>
-								<span class="meta-badge">{club.memberCount} {t("hub_members_label")}</span>
-								{#if club.needsMyVote}
-									<span class="alert-badge vote-badge">{t("hub_vote_needed")}</span>
-								{:else if club.hasOpenPoll}
-									<span class="meta-badge poll-badge">{t("hub_poll_open")}</span>
-								{/if}
-								{#if club.pendingRequestCount > 0}
-									<span class="alert-badge req-badge">
-										{club.pendingRequestCount} {t("hub_pending_short")}
-									</span>
+			{#each myClubs as club (club.id)}
+				<Card padding="md" class="hub-club-card">
+					<a href={ROUTES.CLUB_DASHBOARD(club.id)} class="club-card-link">
+						<div class="club-card-top">
+							<div class="club-cover-thumb">
+								{#if club.activeCycle?.bookCoverUrl}
+									<img
+										src={club.activeCycle.bookCoverUrl}
+										alt={club.activeCycle.bookTitle}
+										width="60"
+										height="88"
+										class="cover-img"
+									/>
+								{:else}
+									<div class="cover-fallback" aria-hidden="true">
+										<BrandLogo size={28} />
+									</div>
 								{/if}
 							</div>
 
-							<h3 class="club-title">{club.name}</h3>
-
-							{#if club.activeCycle}
-								<p class="club-book">
-									<strong>{club.activeCycle.bookTitle}</strong>
-									{#if club.activeCycle.bookAuthors.length > 0}
-										<span> {t("hero_by_authors", { authors: club.activeCycle.bookAuthors.join(", ") })}</span>
+							<div class="club-meta">
+								<div class="club-badges-row">
+									<span class="meta-text">{club.role}</span>
+									<span class="meta-sep" aria-hidden="true">/</span>
+									<span class="meta-count tabular-num">
+										{club.memberCount} {club.memberCount === 1 ? t("hub_member_singular") : t("hub_members_label")}
+									</span>
+									{#if club.needsMyVote}
+										<span class="alert-badge vote-badge">{t("hub_vote_needed")}</span>
 									{/if}
-								</p>
-							{:else}
-								<p class="club-book muted">{t("dashboard_no_active_cycle")}</p>
-							{/if}
+									{#if club.pendingRequestCount > 0}
+										<span class="alert-badge req-badge tabular-num">
+											{club.pendingRequestCount} {t("hub_pending_short")}
+										</span>
+									{/if}
+								</div>
+
+								<h3 class="club-title">{club.name}</h3>
+
+								{#if club.activeCycle}
+									<p class="club-book">
+										<strong>{club.activeCycle.bookTitle}</strong>
+										{#if club.activeCycle.bookAuthors.length > 0}
+											<span> {t("hero_by_authors", { authors: club.activeCycle.bookAuthors.join(", ") })}</span>
+										{/if}
+									</p>
+								{:else}
+									<p class="club-book muted">{t("dashboard_no_active_cycle")}</p>
+								{/if}
+							</div>
+
+							<span class="row-chevron" aria-hidden="true">
+								<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+									<path d="M7.5 4.5 L13 10 L7.5 15.5" />
+								</svg>
+							</span>
 						</div>
-					</div>
+					</a>
 
 					{#if club.activeCycle}
 						<div class="hub-progress-block">
 							<div class="progress-row">
-								<span class="progress-stat">
+								<span class="progress-stat tabular-num">
 									{t("hero_progress_pages", { page: club.currentPage, total: club.activeCycle.pageCount, percent: club.activeCycle.progressPercent })}
 								</span>
-								<span class="messages-stat">
+								<span class="messages-stat tabular-num">
 									{club.spoilerSafeMessageCount} {t("hub_safe_messages")}
 								</span>
 							</div>
@@ -166,7 +175,7 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 									type="number"
 									min="0"
 									max={club.activeCycle.pageCount}
-									class="quick-page-input"
+									class="quick-page-input tabular-num"
 									value={getPageInput(club)}
 									oninput={(e) => {
 										quickPages = { ...quickPages, [club.id]: e.currentTarget.value };
@@ -180,24 +189,7 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 								>
 									{t("hub_update_page_btn")}
 								</Button>
-								<a href={ROUTES.CLUB_DASHBOARD(club.id)} class="open-club-link">
-									<span>{t("hub_open_club")}</span>
-									<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-										<path d="M4 10 H16" />
-										<path d="M11.5 5.5 L16 10 L11.5 14.5" />
-									</svg>
-								</a>
 							</div>
-						</div>
-					{:else}
-						<div class="hub-footer-row">
-							<a href={ROUTES.CLUB_DASHBOARD(club.id)} class="open-club-link">
-								<span>{t("hub_open_club")}</span>
-								<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-									<path d="M4 10 H16" />
-									<path d="M11.5 5.5 L16 10 L11.5 14.5" />
-								</svg>
-							</a>
 						</div>
 					{/if}
 				</Card>
@@ -229,7 +221,6 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 		font-family: var(--font-display);
 		font-size: 1.65rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-on-stage);
 		text-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
 	}
@@ -255,7 +246,6 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 		font-family: var(--font-display);
 		font-weight: 800;
 		font-size: 0.85rem;
-		text-transform: uppercase;
 		text-decoration: none;
 		transition: transform 110ms var(--ease-out);
 	}
@@ -279,7 +269,6 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 	.pending-label {
 		font-size: 0.82rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-primary);
 	}
 
@@ -309,45 +298,59 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
-		padding-top: 28px;
-		transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
+	}
+
+	.club-card-link {
+		display: block;
+		text-decoration: none;
+		color: inherit;
+		border-radius: var(--radius-sm);
+		padding: 4px;
+		margin: -4px;
+		min-height: 44px;
+		transition: background-color 120ms var(--ease-out);
 	}
 
 	@media (hover: hover) and (pointer: fine) {
-		:global(.hub-club-card:hover) {
-			transform: translateY(-3px);
+		.club-card-link:hover {
+			background-color: var(--bg-surface-elevated);
 		}
-	}
-
-	:global(.hub-club-card)::before {
-		content: "";
-		position: absolute;
-		top: 0;
-		left: 0;
-		right: 0;
-		height: 8px;
-	}
-
-	:global(.club-stripe-0)::before {
-		background-color: var(--color-red-base);
-	}
-
-	:global(.club-stripe-1)::before {
-		background-color: var(--color-blue-base);
-	}
-
-	:global(.club-stripe-2)::before {
-		background-color: var(--color-yellow-base);
-	}
-
-	:global(.club-stripe-3)::before {
-		background-color: var(--color-green-base);
 	}
 
 	.club-card-top {
 		display: flex;
 		gap: 14px;
-		align-items: flex-start;
+		align-items: center;
+	}
+
+	.row-chevron {
+		flex-shrink: 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		color: var(--text-muted);
+	}
+
+	.meta-text {
+		font-size: 0.78rem;
+		font-weight: 700;
+		color: var(--text-muted);
+		text-transform: capitalize;
+	}
+
+	.meta-count {
+		font-size: 0.78rem;
+		font-weight: 700;
+		color: var(--text-muted);
+	}
+
+	.meta-sep {
+		color: var(--text-muted);
+		font-size: 0.75rem;
+	}
+
+	.tabular-num {
+		font-variant-numeric: tabular-nums;
 	}
 
 	.club-cover-thumb {
@@ -390,31 +393,12 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 		gap: 6px;
 	}
 
-	.role-badge,
-	.meta-badge,
 	.alert-badge {
-		font-size: 0.7rem;
+		font-size: 0.72rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		padding: 2px 7px;
 		border-radius: 4px;
 		border: 1.5px solid var(--border-color);
-	}
-
-	.role-admin {
-		background-color: var(--brand-primary);
-		color: #ffffff;
-	}
-
-	.role-moderator {
-		background-color: var(--color-blue-base);
-		color: var(--color-blue-text);
-	}
-
-	.role-member,
-	.meta-badge {
-		background-color: var(--bg-surface-elevated);
-		color: var(--text-muted);
 	}
 
 	.vote-badge {
@@ -430,7 +414,7 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 
 	.club-title {
 		margin: 0;
-		font-size: 1.15rem;
+		font-size: 1.12rem;
 		font-weight: 800;
 		color: var(--text-primary);
 		overflow: hidden;
@@ -443,6 +427,7 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 		font-size: 0.85rem;
 		color: var(--text-primary);
 		line-height: 1.35;
+		overflow-wrap: anywhere;
 	}
 
 	.club-book.muted {
@@ -488,8 +473,7 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 		transition: transform 0.25s ease;
 	}
 
-	.quick-progress-row,
-	.hub-footer-row {
+	.quick-progress-row {
 		display: flex;
 		align-items: center;
 		gap: 8px;
@@ -508,27 +492,6 @@ async function handleQuickProgressSave(club: HubClubSummary) {
 		font-family: var(--font-sans);
 		font-weight: 800;
 		text-align: center;
-	}
-
-	.open-club-link {
-		margin-left: auto;
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		min-height: 44px;
-		padding: 6px 14px;
-		border: 2px solid var(--border-color);
-		border-radius: var(--radius-sm);
-		background-color: var(--bg-surface-elevated);
-		color: var(--text-primary);
-		font-weight: 800;
-		font-size: 0.85rem;
-		text-decoration: none;
-	}
-
-	.open-club-link:hover {
-		background-color: var(--brand-primary);
-		color: #ffffff;
 	}
 
 	.hub-empty {

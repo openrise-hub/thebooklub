@@ -246,11 +246,23 @@ async function handleSubmit(event: SubmitEvent) {
 
 	<div class="discussion-stream" aria-label={t("discussions_title")}>
 		{#if isLoadingMessages && messages.length === 0}
-			<Card padding="lg" class="empty-discussion-card">
-				<div class="empty-state" role="status">
-					<h4 class="empty-title">{t("common_loading")}</h4>
-				</div>
-			</Card>
+			<div class="messages-list" aria-busy="true" aria-label={t("common_loading")}>
+				{#each [1, 2] as item (item)}
+					<Card padding="md" class="message-card">
+						<div class="message-layout">
+							<span class="skeleton-block skel-avatar"></span>
+							<div class="message-body">
+								<div class="message-meta-row">
+									<span class="skeleton-block skel-author"></span>
+									<span class="skeleton-block skel-badge"></span>
+								</div>
+								<span class="skeleton-block skel-line"></span>
+								<span class="skeleton-block skel-line short"></span>
+							</div>
+						</div>
+					</Card>
+				{/each}
+			</div>
 		{:else if loadError && messages.length === 0}
 			<Card padding="lg" class="empty-discussion-card">
 				<div class="empty-state" role="alert">
@@ -388,7 +400,7 @@ async function handleSubmit(event: SubmitEvent) {
 		border-radius: 4px;
 		font-size: 0.9rem;
 		font-weight: 800;
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface-elevated);
 		color: var(--text-primary);
 		text-align: center;
 	}
@@ -433,7 +445,7 @@ async function handleSubmit(event: SubmitEvent) {
 		padding: 12px;
 		border: var(--border-chunky);
 		border-radius: 6px;
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface);
 		color: var(--text-primary);
 		font-size: 0.95rem;
 		line-height: 1.5;
@@ -456,6 +468,7 @@ async function handleSubmit(event: SubmitEvent) {
 
 	.char-counter {
 		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
 		font-weight: 700;
 		color: var(--text-muted);
 	}
@@ -473,10 +486,10 @@ async function handleSubmit(event: SubmitEvent) {
 		align-items: center;
 		gap: 8px;
 		padding: 8px 12px;
-		background-color: #fee2e2;
-		border: 2px solid var(--color-red);
-		border-radius: 4px;
-		color: #991b1b;
+		background-color: var(--color-red-base);
+		border: 2px solid var(--color-red-shadow);
+		border-radius: var(--radius-sm);
+		color: var(--color-red-text);
 		font-size: 0.85rem;
 		font-weight: 700;
 	}
@@ -498,6 +511,32 @@ async function handleSubmit(event: SubmitEvent) {
 		gap: 12px;
 	}
 
+	.skel-avatar {
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		flex-shrink: 0;
+	}
+
+	.skel-author {
+		width: 128px;
+		height: 14px;
+	}
+
+	.skel-badge {
+		width: 68px;
+		height: 20px;
+	}
+
+	.skel-line {
+		width: 100%;
+		height: 13px;
+	}
+
+	.skel-line.short {
+		width: 68%;
+	}
+
 	.message-layout {
 		display: flex;
 		gap: 14px;
@@ -506,6 +545,7 @@ async function handleSubmit(event: SubmitEvent) {
 
 	.message-body {
 		flex: 1;
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
@@ -523,6 +563,7 @@ async function handleSubmit(event: SubmitEvent) {
 		display: flex;
 		align-items: center;
 		gap: 8px;
+		min-width: 0;
 	}
 
 	.author-name {
@@ -535,6 +576,7 @@ async function handleSubmit(event: SubmitEvent) {
 		font-size: 0.8rem;
 		font-weight: 600;
 		color: var(--text-muted);
+		font-variant-numeric: tabular-nums;
 	}
 
 	.page-badge {
@@ -543,8 +585,7 @@ async function handleSubmit(event: SubmitEvent) {
 		padding: 3px 8px;
 		border: 2px solid var(--border-color);
 		border-radius: 4px;
-		text-transform: uppercase;
-		letter-spacing: 0.5px;
+		font-variant-numeric: tabular-nums;
 	}
 
 	.page-badge.page-specific {
@@ -553,14 +594,15 @@ async function handleSubmit(event: SubmitEvent) {
 	}
 
 	.page-badge.book-wide {
-		background-color: var(--bg-primary);
-		color: var(--text-secondary);
+		background-color: var(--bg-surface-elevated);
+		color: var(--text-primary);
 	}
 
 	.message-text-content {
 		color: var(--text-primary);
 		font-size: 0.95rem;
 		line-height: 1.5;
+		overflow-wrap: anywhere;
 	}
 
 	.empty-state {

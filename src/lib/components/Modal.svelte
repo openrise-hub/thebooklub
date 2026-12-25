@@ -136,7 +136,6 @@ function handleOpenChange(next: boolean) {
 		font-family: var(--font-display);
 		font-weight: 800;
 		font-size: 1rem;
-		text-transform: uppercase;
 		letter-spacing: 0.02em;
 		color: var(--text-primary);
 		margin: 0;

@@ -7,6 +7,19 @@ import { onMount } from "svelte";
 const { t } = useI18n();
 let currentTheme = $state<Theme>(DEFAULT_THEME);
 
+const THEME_META_COLORS: Record<Theme, string> = {
+	classic: "#381272",
+	midnight: "#0c061d",
+	bookshelf: "#3b1a0e",
+};
+
+function syncThemeColorMeta(theme: Theme) {
+	const meta = document.querySelector('meta[name="theme-color"]');
+	if (meta) {
+		meta.setAttribute("content", THEME_META_COLORS[theme]);
+	}
+}
+
 onMount(() => {
 	try {
 		const stored = localStorage.getItem(STORAGE_KEYS.THEME) as Theme | null;
@@ -21,6 +34,7 @@ onMount(() => {
 	} catch {
 		currentTheme = DEFAULT_THEME;
 	}
+	syncThemeColorMeta(currentTheme);
 });
 
 function handleThemeChange(next: string | null) {
@@ -30,6 +44,7 @@ function handleThemeChange(next: string | null) {
 	try {
 		document.documentElement.setAttribute("data-theme", theme);
 		localStorage.setItem(STORAGE_KEYS.THEME, theme);
+		syncThemeColorMeta(theme);
 	} catch {
 		return;
 	}
@@ -82,7 +97,6 @@ const themeKeys: Record<Theme, MessageKey> = {
 		font-family: var(--font-sans);
 		font-size: 0.78rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		letter-spacing: 0.03em;
 		color: var(--text-muted);
 		cursor: pointer;

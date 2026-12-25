@@ -376,7 +376,6 @@ onDestroy(() => {
 		font-family: var(--font-display);
 		font-size: 1.05rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-primary);
 	}
 
@@ -385,6 +384,7 @@ onDestroy(() => {
 		font-family: var(--font-display);
 		font-size: 0.8rem;
 		font-weight: 800;
+		font-variant-numeric: tabular-nums;
 		padding: 4px 11px;
 		border: 2px solid var(--border-color);
 		border-radius: 999px;
@@ -417,6 +417,7 @@ onDestroy(() => {
 	.club-night-link {
 		display: inline-flex;
 		align-items: center;
+		gap: 6px;
 		min-height: 44px;
 		padding: 8px 16px;
 		border: var(--border-chunky);
@@ -427,7 +428,6 @@ onDestroy(() => {
 		font-family: var(--font-display);
 		font-size: 0.85rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		text-decoration: none;
 		transition: transform 110ms var(--ease-out);
 	}
@@ -475,7 +475,6 @@ onDestroy(() => {
 	.ambient-label {
 		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 

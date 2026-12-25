@@ -194,7 +194,6 @@ async function handleNominate(rec: CompanionRecommendation) {
 		margin: 0;
 		font-size: 1.2rem;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.companion-desc {

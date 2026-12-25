@@ -90,7 +90,7 @@ export function formatRacerTooltip(
 		subtitle =
 			members.length > 1
 				? `${members.length} Tied • Finished (100%)`
-				: `Finished! (${page} / ${totalPages})`;
+				: `Finished (${page} / ${totalPages})`;
 	} else {
 		subtitle =
 			members.length > 1

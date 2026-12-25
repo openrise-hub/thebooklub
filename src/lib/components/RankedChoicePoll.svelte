@@ -124,7 +124,7 @@ async function handleSubmitBallot() {
 			{#each orderedIds as cid, index (cid)}
 				{@const book = candidateById.get(cid)}
 				{#if book}
-					<li class="ranking-item" style="border-left-color: {book.colorHex};">
+					<li class="ranking-item">
 						<span class="rank-pill">#{index + 1}</span>
 						<div class="book-info">
 							<strong class="book-title">{book.title}</strong>
@@ -287,7 +287,6 @@ async function handleSubmitBallot() {
 	.status-badge {
 		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		background-color: var(--bg-surface-elevated);
 		border: 2px solid var(--border-color);
 		border-radius: var(--radius-sm);
@@ -343,7 +342,6 @@ async function handleSubmitBallot() {
 		padding: 12px 14px;
 		background-color: var(--bg-surface);
 		border: var(--border-chunky);
-		border-left-width: 6px;
 		border-radius: var(--radius-md);
 		box-shadow: 0 3px 0 var(--border-color);
 	}
@@ -426,7 +424,6 @@ async function handleSubmitBallot() {
 		margin: 0;
 		font-size: 1.05rem;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.ballot-count {
@@ -454,7 +451,6 @@ async function handleSubmitBallot() {
 	.outcome-tag {
 		font-size: 0.72rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--color-green-base);
 	}
 
@@ -496,7 +492,6 @@ async function handleSubmitBallot() {
 		justify-content: space-between;
 		font-size: 0.85rem;
 		font-weight: 800;
-		text-transform: uppercase;
 	}
 
 	.standings-list {
@@ -526,7 +521,7 @@ async function handleSubmitBallot() {
 
 	.standing-track {
 		height: 12px;
-		background-color: var(--bg-primary);
+		background-color: var(--bg-surface-elevated);
 		border: 1.5px solid var(--border-color);
 		border-radius: 4px;
 		overflow: hidden;

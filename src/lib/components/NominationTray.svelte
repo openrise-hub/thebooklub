@@ -102,15 +102,13 @@ function handleMoveDown(index: number) {
 		<div class="candidates-grid" role="list">
 			{#each candidates as book, index (book.id)}
 				<div
-					class="candidate-card theme-{book.themeColor}"
+					class="candidate-card"
 					role="listitem"
 					aria-label="{book.title} by {book.author}"
 				>
-					<div class="card-color-stripe" style="background-color: {book.colorHex};"></div>
-
 					<div class="candidate-cover-box">
 						{#if book.coverUrl}
-							<img src={book.coverUrl} alt={book.title} class="candidate-cover-img" />
+							<img src={book.coverUrl} alt={book.title} width="48" height="68" class="candidate-cover-img" />
 						{:else}
 							<div class="candidate-cover-fallback">
 								<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
@@ -121,8 +119,9 @@ function handleMoveDown(index: number) {
 					</div>
 
 					<div class="candidate-details">
-						<div class="candidate-index-pill" style="border-color: {book.colorHex};">
-							Option #{index + 1}
+						<div class="candidate-index-pill">
+							<span class="swatch-dot" style="background-color: {book.colorHex};" aria-hidden="true"></span>
+							<span>Option #{index + 1}</span>
 						</div>
 						<h4 class="candidate-title">{book.title}</h4>
 						<p class="candidate-author">by {book.author}</p>
@@ -271,14 +270,6 @@ function handleMoveDown(index: number) {
 		overflow: hidden;
 	}
 
-	.card-color-stripe {
-		position: absolute;
-		left: 0;
-		top: 0;
-		bottom: 0;
-		width: 6px;
-	}
-
 	.candidate-cover-box {
 		width: 48px;
 		height: 68px;
@@ -315,14 +306,20 @@ function handleMoveDown(index: number) {
 
 	.candidate-index-pill {
 		display: inline-flex;
+		align-items: center;
+		gap: 6px;
 		align-self: flex-start;
-		font-size: 0.7rem;
+		font-size: 0.72rem;
 		font-weight: 800;
-		text-transform: uppercase;
-		background-color: var(--bg-surface-elevated);
-		border-left: 3px solid;
-		padding: 1px 6px;
-		border-radius: 4px;
+		color: var(--text-muted);
+	}
+
+	.swatch-dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		border: 1px solid var(--border-color);
+		flex-shrink: 0;
 	}
 
 	.candidate-title {

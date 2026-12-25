@@ -204,7 +204,6 @@ async function handleSave() {
 	.field-label {
 		font-size: 0.8rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -247,7 +246,6 @@ async function handleSave() {
 	.preview-label {
 		font-size: 0.8rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
